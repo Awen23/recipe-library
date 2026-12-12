@@ -1,76 +1,89 @@
-import type { Interest, Sort, Verdict } from '../api/generated'
 import {
-  interestLabels,
-  levels,
-  sortLabels,
-  verdictLabels,
-} from '../recipes/labels'
+  Interest,
+  type ListRecipesParams,
+  Sort,
+  Verdict,
+} from '../api/generated'
 
-/** What the library's URL holds. The names are the API's, so it's sent as is:
- * `/?search=leek&interest=curious` asks `GET /api/recipes?search=leek&…`. */
+/** What the library's URL holds, under the API's names: `/?search=leek&
+ * interest=curious` asks `GET /api/recipes?search=leek&interest=curious`. */
 export interface LibrarySearch {
-  search?: string
-  interest?: Interest[]
-  verdict?: Verdict[]
+  search: string
+  interest: Interest[]
+  verdict: Verdict[]
   cooked?: boolean
   has_ingredients?: boolean
-  include_not_for_me?: boolean
-  sort?: Sort
-  descending?: boolean
+  sort: Sort
+  descending: boolean
 }
 
-/** Read the URL's query, keeping only what the library understands. Every key is
- * returned, even when unset, so a bad value in the URL can't slip through. */
+/** What an empty URL means. These values are left out of the URL. */
+export const DEFAULTS = {
+  search: '',
+  interest: [],
+  verdict: [],
+  sort: 'name',
+  descending: false,
+} satisfies Partial<LibrarySearch>
+
+/** The filters, all off. The search and sort aren't filters. */
+export const NO_FILTERS = {
+  interest: [],
+  verdict: [],
+  cooked: undefined,
+  has_ingredients: undefined,
+} satisfies Partial<LibrarySearch>
+
+/** Read the URL's query, keeping only what the library understands. The router
+ * also re-reads values it has already read, so `true` is as good as "true". */
 export function parseLibrarySearch(
   raw: Record<string, unknown>,
 ): LibrarySearch {
   return {
-    search: text(raw.search),
-    interest: list(raw.interest, levels(interestLabels)),
-    verdict: list(raw.verdict, levels(verdictLabels)),
+    search:
+      typeof raw.search === 'string' ? raw.search.trim() : DEFAULTS.search,
+    interest: list(raw.interest, Object.values(Interest)),
+    verdict: list(raw.verdict, Object.values(Verdict)),
     cooked: flag(raw.cooked),
     has_ingredients: flag(raw.has_ingredients),
-    include_not_for_me: flag(raw.include_not_for_me) || undefined,
-    sort: oneOf<Sort>(raw.sort, levels(sortLabels)),
-    descending: flag(raw.descending) || undefined,
+    sort:
+      Object.values(Sort).find((sort) => sort === raw.sort) ?? DEFAULTS.sort,
+    descending: flag(raw.descending) ?? DEFAULTS.descending,
   }
 }
 
-/** Whether anything narrows the list, besides the search. */
+/** Whether any filter is on. */
 export function isFiltered(search: LibrarySearch): boolean {
-  return Boolean(
-    search.interest?.length ||
-    search.verdict?.length ||
+  return (
+    search.interest.length > 0 ||
+    search.verdict.length > 0 ||
     search.cooked !== undefined ||
-    search.has_ingredients !== undefined ||
-    search.include_not_for_me,
+    search.has_ingredients !== undefined
   )
 }
 
-function text(value: unknown): string | undefined {
-  return typeof value === 'string' ? value.trim() || undefined : undefined
+/** The API's query for `search`. Named one by one, because the router keeps keys
+ * it doesn't know, and the API refuses them. */
+export function toApiParams(search: LibrarySearch): ListRecipesParams {
+  return {
+    search: search.search || undefined,
+    interest: search.interest,
+    verdict: search.verdict,
+    cooked: search.cooked,
+    has_ingredients: search.has_ingredients,
+    sort: search.sort,
+    descending: search.descending || undefined,
+  }
 }
 
-// The router also re-checks values it has already read, so true is as good as
-// "true".
 function flag(value: unknown): boolean | undefined {
   if (value === true || value === 'true') return true
   if (value === false || value === 'false') return false
   return undefined
 }
 
-function oneOf<Level extends string>(
-  value: unknown,
-  allowed: Level[],
-): Level | undefined {
-  return allowed.find((level) => level === value)
-}
-
-function list<Level extends Interest | Verdict>(
-  value: unknown,
-  allowed: Level[],
-): Level[] | undefined {
+// In the order the API lists them, whatever order the URL has.
+function list<Value extends string>(value: unknown, allowed: Value[]): Value[] {
   const values = Array.isArray(value) ? value : [value]
-  const kept = allowed.filter((level) => values.includes(level))
-  return kept.length ? kept : undefined
+  return allowed.filter((level) => values.includes(level))
 }

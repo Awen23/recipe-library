@@ -1,52 +1,43 @@
 import { useId } from 'react'
 
 import styles from './Choices.module.css'
+import type { Option } from './options'
 
-interface ManyProps<Level extends string> {
+interface Props<Value> {
   legend: string
-  labels: Record<Level, string>
-  chosen: Level[]
-  onChange: (chosen: Level[]) => void
+  options: Option<Value>[]
 }
 
-/** Checkboxes shown as chips: any number of `labels` can be chosen. */
-export function ChooseMany<Level extends string>({
+/** Checkboxes shown as chips: any number of `options` can be chosen. */
+export function ChooseMany<Value>({
   legend,
-  labels,
+  options,
   chosen,
   onChange,
-}: ManyProps<Level>) {
-  const entries = Object.entries(labels) as [Level, string][]
+}: Props<Value> & { chosen: Value[]; onChange: (chosen: Value[]) => void }) {
   return (
-    <fieldset className={styles.group}>
-      <legend className={styles.legend}>{legend}</legend>
-      {entries.map(([level, label]) => (
-        <label key={level} className={styles.chip}>
+    <Chips legend={legend}>
+      {options.map(({ value, label }) => (
+        <Chip key={label} label={label}>
           <input
             type="checkbox"
-            checked={chosen.includes(level)}
+            className="visually-hidden"
+            checked={chosen.includes(value)}
             onChange={(event) =>
+              // Kept in the options' order, whatever order they're ticked in.
               onChange(
-                event.target.checked
-                  ? entries
-                      .map(([l]) => l)
-                      .filter((l) => l === level || chosen.includes(l))
-                  : chosen.filter((l) => l !== level),
+                options
+                  .map((option) => option.value)
+                  .filter((v) =>
+                    v === value ? event.target.checked : chosen.includes(v),
+                  ),
               )
             }
           />
-          {label}
-        </label>
+        </Chip>
       ))}
-    </fieldset>
+    </Chips>
   )
-}
-
-interface OneProps<Value> {
-  legend: string
-  options: { label: string; value: Value }[]
-  chosen: Value
-  onChange: (chosen: Value) => void
 }
 
 /** Radio buttons shown as chips: exactly one of `options` is chosen. */
@@ -55,22 +46,51 @@ export function ChooseOne<Value>({
   options,
   chosen,
   onChange,
-}: OneProps<Value>) {
+}: Props<Value> & { chosen: Value; onChange: (chosen: Value) => void }) {
   const name = useId()
+  return (
+    <Chips legend={legend}>
+      {options.map(({ value, label }) => (
+        <Chip key={label} label={label}>
+          <input
+            type="radio"
+            className="visually-hidden"
+            name={name}
+            checked={value === chosen}
+            onChange={() => onChange(value)}
+          />
+        </Chip>
+      ))}
+    </Chips>
+  )
+}
+
+function Chips({
+  legend,
+  children,
+}: {
+  legend: string
+  children: React.ReactNode
+}) {
   return (
     <fieldset className={styles.group}>
       <legend className={styles.legend}>{legend}</legend>
-      {options.map((option) => (
-        <label key={option.label} className={styles.chip}>
-          <input
-            type="radio"
-            name={name}
-            checked={option.value === chosen}
-            onChange={() => onChange(option.value)}
-          />
-          {option.label}
-        </label>
-      ))}
+      {children}
     </fieldset>
+  )
+}
+
+function Chip({
+  label,
+  children,
+}: {
+  label: string
+  children: React.ReactNode
+}) {
+  return (
+    <label className={styles.chip}>
+      {children}
+      {label}
+    </label>
   )
 }

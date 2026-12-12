@@ -88,7 +88,7 @@ describe('the library', () => {
     const box = await screen.findByRole('searchbox')
     expect(box).toHaveValue('leek')
 
-    await router.navigate({ to: '/', search: {} })
+    router.history.push('/')
 
     await waitFor(() => expect(box).toHaveValue(''))
   })

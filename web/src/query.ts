@@ -18,7 +18,7 @@ export function stringifyQuery(values: Record<string, unknown>): string {
   const query = new URLSearchParams()
   for (const [key, value] of Object.entries(values)) {
     for (const item of Array.isArray(value) ? value : [value]) {
-      if (item !== undefined) query.append(key, String(item))
+      if (item != null) query.append(key, String(item))
     }
   }
   const text = query.toString()

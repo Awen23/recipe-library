@@ -29,20 +29,8 @@
   gap: 0.5rem;
 }
 
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  font-size: 0.9rem;
-}
-
-.clear {
-  padding: 0.3rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
+.hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
 }

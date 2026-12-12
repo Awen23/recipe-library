@@ -3,10 +3,11 @@ import {
   createRoute,
   createRouter,
   type RouterHistory,
+  stripSearchParams,
 } from '@tanstack/react-router'
 
 import { Library } from './library/Library'
-import { parseLibrarySearch } from './library/search'
+import { DEFAULTS, parseLibrarySearch } from './library/search'
 import { parseQuery, stringifyQuery } from './query'
 
 const rootRoute = createRootRoute()
@@ -15,6 +16,7 @@ const libraryRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   validateSearch: parseLibrarySearch,
+  search: { middlewares: [stripSearchParams(DEFAULTS)] },
   component: Library,
 })
 

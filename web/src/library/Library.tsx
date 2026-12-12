@@ -4,7 +4,7 @@ import { useCallback } from 'react'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
 import { RecipeCard } from './RecipeCard'
-import { isFiltered, type LibrarySearch } from './search'
+import { isFiltered, type LibrarySearch, NO_FILTERS } from './search'
 import { SearchBox } from './SearchBox'
 import { SortControl } from './SortControl'
 import { useRecipes } from './useRecipes'
@@ -13,21 +13,23 @@ const route = getRouteApi('/')
 
 /** The whole library: search, filters and sort over the matching recipes. */
 export function Library() {
-  const query = route.useSearch()
+  const params = route.useSearch()
   const navigate = route.useNavigate()
-  const recipes = useRecipes(query)
-  const search = query.search ?? ''
+  const recipes = useRecipes(params)
+  const filtered = isFiltered(params)
 
+  // Each filter or sort change can be undone with the back button; the search
+  // replaces itself as it's typed.
   const change = useCallback(
-    (changes: Partial<LibrarySearch>) =>
+    (changes: Partial<LibrarySearch>, replace = false) =>
       navigate({
         search: (previous) => ({ ...previous, ...changes }),
-        replace: true,
+        replace,
       }),
     [navigate],
   )
   const setSearch = useCallback(
-    (text: string) => change({ search: text || undefined }),
+    (search: string) => change({ search }, true),
     [change],
   )
 
@@ -40,12 +42,12 @@ export function Library() {
         <h1 className={styles.title}>Recipe Library</h1>
         <SearchBox
           className={styles.search}
-          value={search}
+          value={params.search}
           onSearch={setSearch}
         />
       </header>
       <main>
-        <Filters search={query} onChange={change} />
+        <Filters search={params} onChange={change} />
         <div className={styles.toolbar}>
           <p className={styles.status} aria-live="polite">
             {recipes.isPending
@@ -54,11 +56,11 @@ export function Library() {
                 ? ''
                 : searching
                   ? 'Searching…'
-                  : countText(recipes.data.length, search, isFiltered(query))}
+                  : countText(recipes.data.length, params.search, filtered)}
           </p>
           <SortControl
-            sort={query.sort ?? 'name'}
-            descending={query.descending ?? false}
+            sort={params.sort}
+            descending={params.descending}
             onChange={change}
           />
         </div>
@@ -66,6 +68,16 @@ export function Library() {
           <p className={styles.status} role="alert">
             The recipes couldn’t be loaded. Is the API running?
           </p>
+        )}
+        {recipes.data?.length === 0 && filtered && (
+          <div className={styles.empty}>
+            {(params.interest.length > 0 || params.verdict.length > 0) && (
+              <p>Rating filters only find recipes you’ve rated.</p>
+            )}
+            <button type="button" onClick={() => change(NO_FILTERS)}>
+              Clear filters
+            </button>
+          </div>
         )}
         {recipes.data && (
           <ul className={styles.grid} aria-busy={searching}>

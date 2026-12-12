@@ -1,6 +1,12 @@
-import type { Sort } from '../api/generated'
-import { levels, sortLabels } from '../recipes/labels'
+import { Sort } from '../api/generated'
+import { optionsOf } from './options'
 import styles from './SortControl.module.css'
+
+const SORTS = optionsOf(Object.values(Sort), {
+  name: 'Name',
+  interest: 'Interest',
+  verdict: 'Verdict',
+})
 
 interface Props {
   sort: Sort
@@ -15,35 +21,41 @@ export function SortControl({ sort, descending, onChange }: Props) {
       <label>
         Sort by{' '}
         <select
-          className={styles.select}
           value={sort}
           onChange={(event) =>
             onChange({
-              sort: levels(sortLabels).find((s) => s === event.target.value),
+              sort: SORTS.find((s) => s.value === event.target.value)?.value,
             })
           }
         >
-          {levels(sortLabels).map((level) => (
-            <option key={level} value={level}>
-              {sortLabels[level]}
+          {SORTS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
             </option>
           ))}
         </select>
       </label>
       <button
         type="button"
-        className={styles.direction}
-        onClick={() => onChange({ descending: !descending || undefined })}
+        aria-pressed={descending}
+        title={sort === 'name' ? undefined : 'Unrated recipes stay last'}
+        onClick={() => onChange({ descending: !descending })}
       >
+        <span className="visually-hidden">Reverse order: </span>
         {directionText(sort, descending)}
-        <span className="visually-hidden"> (click to reverse)</span>
       </button>
     </div>
   )
 }
 
-// Ratings are listed keenest first, so "ascending" reads as most keen first.
+// The API lists ratings keenest first, so that's the forward order.
 function directionText(sort: Sort, descending: boolean): string {
-  if (sort === 'name') return descending ? 'Z to A' : 'A to Z'
-  return descending ? 'Least keen first' : 'Keenest first'
+  switch (sort) {
+    case 'name':
+      return descending ? 'Z to A' : 'A to Z'
+    case 'interest':
+      return descending ? 'Least keen first' : 'Keenest first'
+    case 'verdict':
+      return descending ? 'Least liked first' : 'Favourites first'
+  }
 }

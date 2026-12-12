@@ -18,6 +18,7 @@
 .chip {
   display: inline-flex;
   align-items: center;
+  gap: 0.3rem;
   padding: 0.3rem 0.75rem;
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -26,10 +27,15 @@
   cursor: pointer;
 }
 
+/* A tick as well as the colour, which forced-colors mode takes away. */
 .chip:has(input:checked) {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
+}
+
+.chip:has(input:checked)::before {
+  content: '✓';
 }
 
 .chip:has(input:focus-visible) {
@@ -37,11 +43,10 @@
   outline-offset: 2px;
 }
 
-/* The chip is the control; the input stays for keyboards and screen readers. */
-.chip input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
+@media (forced-colors: active) {
+  .chip:has(input:checked) {
+    border: 2px solid Highlight;
+  }
 }
 
 @media (width < 36rem) {

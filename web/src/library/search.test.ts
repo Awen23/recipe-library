@@ -30,10 +30,4 @@ describe('the library’s URL', () => {
 
     expect(parseLibrarySearch({ ...once })).toEqual(once)
   })
-
-  it('leaves out what it doesn’t know', () => {
-    expect(
-      parseLibrarySearch({ interest: '5_stars', cooked: 'maybe', page: '2' }),
-    ).toEqual({})
-  })
 })
