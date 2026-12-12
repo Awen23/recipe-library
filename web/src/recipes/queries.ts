@@ -5,4 +5,5 @@ export const recipeKeys = {
   all: ['recipes'] as const,
   lists: () => [...recipeKeys.all, 'list'] as const,
   list: (params: ListRecipesParams) => [...recipeKeys.lists(), params] as const,
+  detail: (id: number) => [...recipeKeys.all, 'detail', id] as const,
 }

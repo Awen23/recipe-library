@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import {
   type Interest,
+  type RecipeDetailsResponse,
   type RecipeSummaryResponse,
   setInterest,
   setVerdict,
@@ -13,12 +14,12 @@ import { recipeKeys } from './queries'
 export type RatingChange =
   { interest: Interest | null } | { verdict: Verdict | null }
 
-/** Rate recipe `id`. Lists show it at once and keep the card where it is, even
- * if it no longer belongs, so nothing jumps; they're fetched again when next
+/** Rate recipe `id`. It shows at once; lists keep the card where it is, even
+ * if it no longer belongs, so nothing jumps, and are fetched again when next
  * shown. */
 export function useRate(id: number) {
   const queryClient = useQueryClient()
-  const show = (change: RatingChange) =>
+  const show = (change: RatingChange) => {
     queryClient.setQueriesData<RecipeSummaryResponse[]>(
       { queryKey: recipeKeys.lists() },
       (list) =>
@@ -26,6 +27,11 @@ export function useRate(id: number) {
           recipe.id === id ? { ...recipe, ...change } : recipe,
         ),
     )
+    queryClient.setQueryData<RecipeDetailsResponse>(
+      recipeKeys.detail(id),
+      (recipe) => recipe && { ...recipe, ...change },
+    )
+  }
 
   return useMutation({
     // One recipe's ratings are saved in the order they were made.

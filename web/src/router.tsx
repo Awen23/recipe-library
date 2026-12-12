@@ -3,24 +3,51 @@ import {
   createRoute,
   createRouter,
   type RouterHistory,
+  type SearchSchemaInput,
   stripSearchParams,
 } from '@tanstack/react-router'
 
 import { Library } from './library/Library'
-import { DEFAULTS, parseLibrarySearch } from './library/search'
+import {
+  DEFAULTS,
+  type LibrarySearch,
+  parseLibrarySearch,
+} from './library/search'
 import { parseQuery, stringifyQuery } from './query'
+import { RecipeDetails } from './recipes/RecipeDetails'
 
 const rootRoute = createRootRoute()
 
+/** The library, whose search and filters every page keeps in the URL. */
 const libraryRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '/',
-  validateSearch: parseLibrarySearch,
+  id: '_library',
+  // Links may leave out any of it: what's missing means the default.
+  validateSearch: (raw: Partial<LibrarySearch> & SearchSchemaInput) =>
+    parseLibrarySearch(raw),
   search: { middlewares: [stripSearchParams(DEFAULTS)] },
   component: Library,
 })
 
-const routeTree = rootRoute.addChildren([libraryRoute])
+const listRoute = createRoute({
+  getParentRoute: () => libraryRoute,
+  path: '/',
+})
+
+/** A recipe, opened over the library. */
+const recipeRoute = createRoute({
+  getParentRoute: () => libraryRoute,
+  path: 'recipes/$id',
+  params: {
+    parse: ({ id }) => ({ id: Number(id) }),
+    stringify: ({ id }) => ({ id: String(id) }),
+  },
+  component: RecipeDetails,
+})
+
+const routeTree = rootRoute.addChildren([
+  libraryRoute.addChildren([listRoute, recipeRoute]),
+])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */
 export function createAppRouter(history?: RouterHistory) {

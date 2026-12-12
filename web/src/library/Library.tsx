@@ -1,4 +1,4 @@
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Outlet } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
 import { Filters } from './Filters'
@@ -9,7 +9,7 @@ import { SearchBox } from './SearchBox'
 import { SortControl } from './SortControl'
 import { useRecipes } from './useRecipes'
 
-const route = getRouteApi('/')
+const route = getRouteApi('/_library')
 
 /** The whole library: search, filters and sort over the matching recipes. */
 export function Library() {
@@ -89,6 +89,7 @@ export function Library() {
           </ul>
         )}
       </main>
+      <Outlet />
     </div>
   )
 }

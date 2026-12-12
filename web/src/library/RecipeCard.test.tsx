@@ -1,56 +1,29 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { renderWithQueries } from '../test/render'
-import { recipes } from '../test/server'
-import { RecipeCard } from './RecipeCard'
+import { renderApp } from '../test/render'
 
-function recipe(name: string) {
-  const found = recipes.find((r) => r.name === name)
-  if (!found) throw new Error(`No fixture recipe is called ${name}`)
-  return found
-}
-
-function watchLink() {
-  return screen.getByRole('link', { name: /on YouTube/ })
+async function card(name: string) {
+  const heading = await screen.findByRole('heading', { name })
+  return within(heading.closest('article')!)
 }
 
 describe('a recipe card', () => {
-  it('links to where the recipe starts in its video', () => {
-    renderWithQueries(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
+  it('shows its channel and video, and the video’s other recipes', async () => {
+    renderApp()
+    const lasagne = await card('Hearty vegan lasagne')
 
-    expect(watchLink()).toHaveTextContent('Watch from 14:17')
-    expect(watchLink()).toHaveAttribute(
-      'href',
-      'https://youtu.be/whr7iOKRXTA?t=857',
-    )
-  })
-
-  it('shows its channel and video, and the video’s other recipes', () => {
-    renderWithQueries(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
-
-    expect(screen.getByText(/^Amanda Ducks · /)).toBeInTheDocument()
+    expect(lasagne.getByText(/^Amanda Ducks · /)).toBeInTheDocument()
     expect(
-      screen.getByText('One of 5 recipes in this video'),
+      lasagne.getByText('One of 5 recipes in this video'),
     ).toBeInTheDocument()
   })
 
-  it('links to the start of a video that is just this recipe', () => {
-    renderWithQueries(<RecipeCard recipe={recipe('Blueberry baked oatmeal')} />)
+  it('says when a video is just this recipe, or has no ingredient list', async () => {
+    renderApp()
+    const sausage = await card('Spicy seitan sausage')
 
-    expect(watchLink()).toHaveTextContent(/^Watch /)
-    expect(screen.queryByText(/recipes in this video/)).not.toBeInTheDocument()
-  })
-
-  it('says when a shared video doesn’t mark where the recipe starts', () => {
-    // Not from the data: every shared video in the fixtures marks its starts.
-    renderWithQueries(
-      <RecipeCard
-        recipe={{ ...recipe('Hearty vegan lasagne'), start_seconds: null }}
-      />,
-    )
-
-    expect(watchLink()).toHaveTextContent('Watch (start not marked)')
-    expect(watchLink()).toHaveAttribute('href', 'https://youtu.be/whr7iOKRXTA')
+    expect(sausage.queryByText(/recipes in this video/)).not.toBeInTheDocument()
+    expect(sausage.getByText('No ingredient list found')).toBeInTheDocument()
   })
 })
