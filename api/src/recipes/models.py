@@ -43,6 +43,7 @@ class RecipeSummary:
     video_title: str
     channel: str
     thumbnail_url: str
+    embeddable: bool  # whether the creator lets other sites play it
     start_seconds: int | None  # None when it isn't known
     recipes_in_video: int  # this one included
     interest: Interest | None

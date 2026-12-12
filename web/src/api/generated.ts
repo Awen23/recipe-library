@@ -69,6 +69,7 @@ export interface RecipeDetailsResponse {
   video_title: string;
   channel: string;
   thumbnail_url: string;
+  embeddable: boolean;
   start_seconds: number | null;
   recipes_in_video: number;
   interest: Interest | null;
@@ -87,6 +88,7 @@ export interface RecipeSummaryResponse {
   video_title: string;
   channel: string;
   thumbnail_url: string;
+  embeddable: boolean;
   start_seconds: number | null;
   recipes_in_video: number;
   interest: Interest | null;

@@ -4,6 +4,13 @@ export function watchUrl(videoId: string, startSeconds: number | null): string {
   return startSeconds === null ? url : `${url}?t=${startSeconds}`
 }
 
+/** A player for `videoId` that starts playing, at `startSeconds` when it's known.
+ * The no-cookie domain leaves cookies unset until it plays. */
+export function embedUrl(videoId: string, startSeconds: number | null): string {
+  const url = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1`
+  return startSeconds === null ? url : `${url}&start=${startSeconds}`
+}
+
 /** The video's thumbnail at 320 and 480 pixels wide, for an `<img srcSet>`. */
 export function thumbnailSrcSet(videoId: string): string {
   const base = `https://i.ytimg.com/vi/${videoId}`

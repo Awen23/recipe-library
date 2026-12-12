@@ -48,6 +48,7 @@ def test_listing_answers_with_each_recipes_summary(
             ),
             "channel": "A Japanese Vegan's Kitchen CH",
             "thumbnail_url": "https://i.ytimg.com/vi/eG0tXlljTtI/mqdefault.jpg",
+            "embeddable": False,  # its creator turned embedding off
             "start_seconds": None,
             "recipes_in_video": 1,
             "interest": None,

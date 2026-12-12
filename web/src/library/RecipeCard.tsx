@@ -2,9 +2,12 @@ import { Link, linkOptions } from '@tanstack/react-router'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { RatingControls } from '../recipes/RatingControls'
+import { VideoPlayer } from '../recipes/VideoPlayer'
 import { WatchLink } from '../recipes/WatchLink'
 import { thumbnailSrcSet } from '../recipes/youtube'
 import styles from './RecipeCard.module.css'
+
+const THUMBNAIL_SIZES = '(width < 36rem) 8rem, 20rem'
 
 interface Props {
   recipe: RecipeSummaryResponse
@@ -23,17 +26,25 @@ export function RecipeCard({ recipe }: Props) {
       className={styles.card}
       data-interest={recipe.interest ?? undefined}
     >
-      {/* A second way to the same recipe, so it's left out of tabbing. */}
-      <Link {...details} tabIndex={-1} aria-hidden>
-        <img
+      {recipe.embeddable ? (
+        <VideoPlayer
           className={styles.thumbnail}
-          src={recipe.thumbnail_url}
-          srcSet={thumbnailSrcSet(recipe.video_id)}
-          sizes="(width < 36rem) 8rem, 20rem"
-          alt=""
-          loading="lazy"
+          recipe={recipe}
+          sizes={THUMBNAIL_SIZES}
         />
-      </Link>
+      ) : (
+        // A second way to the same recipe, so it's left out of tabbing.
+        <Link {...details} tabIndex={-1} aria-hidden>
+          <img
+            className={styles.thumbnail}
+            src={recipe.thumbnail_url}
+            srcSet={thumbnailSrcSet(recipe.video_id)}
+            sizes={THUMBNAIL_SIZES}
+            alt=""
+            loading="lazy"
+          />
+        </Link>
+      )}
       <div className={styles.body}>
         <h2 className={styles.name}>
           <Link {...details}>{recipe.name}</Link>

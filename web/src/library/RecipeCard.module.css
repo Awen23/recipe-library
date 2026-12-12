@@ -54,7 +54,7 @@
 }
 
 /* Still here until the list changes, but faded: it won't be next time. */
-.card[data-interest='not_for_me'] :is(.thumbnail, .name) {
+.card[data-interest='not_for_me'] :is(.thumbnail:not([data-playing]), .name) {
   opacity: 0.45;
 }
 
@@ -64,8 +64,18 @@
     flex-direction: row;
   }
 
-  .card > a:first-child {
+  .card > :first-child {
     flex: 0 0 8rem;
+  }
+
+  /* A playing video takes the card's whole width. */
+  .card:has([data-playing]) {
+    flex-direction: column;
+  }
+
+  .card:has([data-playing]) > :first-child {
+    flex: none;
+    height: auto;
   }
 
   .thumbnail {

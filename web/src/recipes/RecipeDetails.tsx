@@ -7,6 +7,7 @@ import { RatingControls } from './RatingControls'
 import styles from './RecipeDetails.module.css'
 import { useRecipe } from './useRecipe'
 import { ExternalLink } from './ExternalLink'
+import { VideoPlayer } from './VideoPlayer'
 import { WatchLink } from './WatchLink'
 
 const route = getRouteApi('/_library/recipes/$id')
@@ -92,7 +93,11 @@ function errorText(error: Error): string {
 function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
   return (
     <>
-      <img className={styles.thumbnail} src={recipe.thumbnail_url} alt="" />
+      {recipe.embeddable ? (
+        <VideoPlayer className={styles.video} recipe={recipe} sizes="40rem" />
+      ) : (
+        <img className={styles.thumbnail} src={recipe.thumbnail_url} alt="" />
+      )}
       <p className={styles.muted}>
         {recipe.channel} · {recipe.video_title}
       </p>

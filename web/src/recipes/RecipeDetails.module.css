@@ -50,6 +50,12 @@
   object-fit: cover;
 }
 
+.video {
+  margin-bottom: 0.6rem;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
 .muted {
   margin: 0 0 0.5rem;
   color: var(--muted);

@@ -134,6 +134,7 @@ class RecipeSummaryResponse(BaseModel):
     video_title: str
     channel: str
     thumbnail_url: str
+    embeddable: bool  # whether the creator lets other sites play it
     start_seconds: int | None  # null when it isn't known
     recipes_in_video: int  # this one included
     interest: Interest | None
@@ -149,6 +150,7 @@ class RecipeSummaryResponse(BaseModel):
             video_title=recipe.video_title,
             channel=recipe.channel,
             thumbnail_url=recipe.thumbnail_url,
+            embeddable=recipe.embeddable,
             start_seconds=recipe.start_seconds,
             recipes_in_video=recipe.recipes_in_video,
             interest=recipe.interest,

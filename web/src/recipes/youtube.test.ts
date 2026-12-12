@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatTime, watchUrl } from './youtube'
+import { embedUrl, formatTime, watchUrl } from './youtube'
 
 describe('watchUrl', () => {
   it('starts where the recipe starts', () => {
@@ -11,6 +11,20 @@ describe('watchUrl', () => {
 
   it('starts at the beginning when the start isn’t known', () => {
     expect(watchUrl('eG0tXlljTtI', null)).toBe('https://youtu.be/eG0tXlljTtI')
+  })
+})
+
+describe('embedUrl', () => {
+  it('plays from where the recipe starts', () => {
+    expect(embedUrl('whr7iOKRXTA', 857)).toBe(
+      'https://www.youtube-nocookie.com/embed/whr7iOKRXTA?autoplay=1&start=857',
+    )
+  })
+
+  it('plays from the beginning when the start isn’t known', () => {
+    expect(embedUrl('eG0tXlljTtI', null)).toBe(
+      'https://www.youtube-nocookie.com/embed/eG0tXlljTtI?autoplay=1',
+    )
   })
 })
 

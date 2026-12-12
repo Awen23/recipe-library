@@ -431,6 +431,10 @@
             "type": "string",
             "title": "Thumbnail Url"
           },
+          "embeddable": {
+            "type": "boolean",
+            "title": "Embeddable"
+          },
           "start_seconds": {
             "anyOf": [
               {
@@ -528,6 +532,7 @@
           "video_title",
           "channel",
           "thumbnail_url",
+          "embeddable",
           "start_seconds",
           "recipes_in_video",
           "interest",
@@ -565,6 +570,10 @@
           "thumbnail_url": {
             "type": "string",
             "title": "Thumbnail Url"
+          },
+          "embeddable": {
+            "type": "boolean",
+            "title": "Embeddable"
           },
           "start_seconds": {
             "anyOf": [
@@ -614,6 +623,7 @@
           "video_title",
           "channel",
           "thumbnail_url",
+          "embeddable",
           "start_seconds",
           "recipes_in_video",
           "interest",
