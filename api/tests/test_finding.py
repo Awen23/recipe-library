@@ -1,12 +1,15 @@
-"""Searching and filtering recipes with `find_recipes`."""
+"""Finding recipes with `find_recipes`, and reading one with `get_recipe`."""
 
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine, select, update
 
+from recipes.models import Line
 from recipes.storage import (
+    NoSuchRecipeError,
     find_recipes,
+    get_recipe,
     recipes,
     set_interest,
     set_verdict,
@@ -51,6 +54,12 @@ def test_a_search_finds_recipes_by_name_or_ingredient(filled: Engine) -> None:
 def test_a_search_finds_recipes_by_name_alone(filled: Engine) -> None:
     # The sausage has no ingredients written down, so only its name can match.
     assert names(filled, search="sausage") == ["Spicy seitan sausage"]
+
+
+def test_each_word_of_a_search_can_be_anywhere(filled: Engine) -> None:
+    # "leek" is a line of the enchiladas, and "tofu" is in its name.
+    assert names(filled, search="leek tofu") == ["Tofu enchiladas"]
+    assert names(filled, search="tofu leek") == ["Tofu enchiladas"]
 
 
 @pytest.mark.parametrize("search", ["  LEEK ", "tofu enchiladas"])
@@ -163,6 +172,7 @@ def test_a_summary_has_what_a_list_shows(filled: Engine) -> None:
     assert (summary.interest, summary.verdict) == ("curious", None)
     assert summary.has_ingredients is True
     assert summary.start_seconds is not None  # it starts at its chapter
+    assert summary.recipes_in_video == 5  # with four others, all in chapters
 
 
 def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> None:
@@ -253,3 +263,26 @@ def test_recipes_can_be_sorted_by_verdict(filled: Engine) -> None:
         assert found[:4] == first
         assert "Tofu burger patties" in found[4:]
         assert found[4:] == sorted(found[4:], key=str.lower)
+
+
+def test_a_recipes_details_have_its_written_recipe(filled: Engine) -> None:
+    enchiladas = recipe_id(filled, "Tofu enchiladas")
+
+    details = get_recipe(filled, enchiladas)
+
+    assert details.summary.name == "Tofu enchiladas"
+    assert details.ingredients is not None
+    assert Line("1 leek") in details.ingredients
+    assert details.source == "description"
+
+
+def test_a_recipe_without_a_written_recipe_has_no_lines(filled: Engine) -> None:
+    details = get_recipe(filled, recipe_id(filled, "Spicy seitan sausage"))
+
+    assert (details.ingredients, details.method) == (None, None)
+
+
+def test_details_of_a_recipe_that_isnt_stored_raise(filled: Engine) -> None:
+    """Not from the data: an ID no recipe has."""
+    with pytest.raises(NoSuchRecipeError):
+        get_recipe(filled, 9999)

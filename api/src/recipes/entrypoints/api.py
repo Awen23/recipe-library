@@ -11,13 +11,22 @@ from datetime import datetime
 from typing import Annotated, Any, TypedDict
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Query, Request
+from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine
 
 from recipes import storage
-from recipes.models import Interest, Ratings, RecipeSummary, Sort, Verdict
+from recipes.models import (
+    Interest,
+    Line,
+    Ratings,
+    RecipeDetails,
+    RecipeSummary,
+    Sort,
+    Source,
+    Verdict,
+)
 
 
 class State(TypedDict):
@@ -59,6 +68,9 @@ app = FastAPI(
     lifespan=lifespan,
     generate_unique_id_function=lambda route: route.name,
 )
+
+# Every route is under /api, so the UI's own pages can be served beside them.
+api = APIRouter(prefix="/api")
 
 
 def get_engine(request: Request) -> Engine:
@@ -122,6 +134,7 @@ class RecipeSummaryResponse(BaseModel):
     channel: str
     thumbnail_url: str
     start_seconds: int | None  # null when it isn't known
+    recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
     has_ingredients: bool
@@ -136,9 +149,38 @@ class RecipeSummaryResponse(BaseModel):
             channel=recipe.channel,
             thumbnail_url=recipe.thumbnail_url,
             start_seconds=recipe.start_seconds,
+            recipes_in_video=recipe.recipes_in_video,
             interest=recipe.interest,
             verdict=recipe.verdict,
             has_ingredients=recipe.has_ingredients,
+        )
+
+
+class LineResponse(BaseModel):
+    text: str
+    note: bool  # a note the creator wrote among the lines, like "*soaked overnight"
+
+    @classmethod
+    def all_of(cls, lines: list[Line] | None) -> list[LineResponse] | None:
+        if lines is None:
+            return None
+        return [cls(text=line.text, note=line.note) for line in lines]
+
+
+class RecipeDetailsResponse(RecipeSummaryResponse):
+    ingredients: list[LineResponse] | None  # null when none were found
+    method: list[LineResponse] | None
+    source: Source | None
+    source_url: str | None  # the page they came from, or the page to look at
+
+    @classmethod
+    def from_details(cls, details: RecipeDetails) -> RecipeDetailsResponse:
+        return cls(
+            **RecipeSummaryResponse.of(details.summary).model_dump(),
+            ingredients=LineResponse.all_of(details.ingredients),
+            method=LineResponse.all_of(details.method),
+            source=details.source,
+            source_url=details.source_url,
         )
 
 
@@ -147,7 +189,7 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {
 }
 
 
-@app.get("/recipes")
+@api.get("/recipes")
 def list_recipes(
     filters: Annotated[RecipeFilters, Query()], engine: DatabaseEngine
 ) -> list[RecipeSummaryResponse]:
@@ -167,7 +209,13 @@ def list_recipes(
     return [RecipeSummaryResponse.of(recipe) for recipe in found]
 
 
-@app.put("/recipes/{recipe_id}/interest", responses=NOT_FOUND)
+@api.get("/recipes/{recipe_id}", responses=NOT_FOUND)
+def get_recipe(recipe_id: int, engine: DatabaseEngine) -> RecipeDetailsResponse:
+    """A recipe with its ingredients and method, and where they came from."""
+    return RecipeDetailsResponse.from_details(storage.get_recipe(engine, recipe_id))
+
+
+@api.put("/recipes/{recipe_id}/interest", responses=NOT_FOUND)
 def set_interest(
     recipe_id: int, body: InterestBody, engine: DatabaseEngine
 ) -> RatingsResponse:
@@ -176,7 +224,7 @@ def set_interest(
     return RatingsResponse.of(storage.set_interest(engine, recipe_id, body.interest))
 
 
-@app.put("/recipes/{recipe_id}/verdict", responses=NOT_FOUND)
+@api.put("/recipes/{recipe_id}/verdict", responses=NOT_FOUND)
 def set_verdict(
     recipe_id: int, body: VerdictBody, engine: DatabaseEngine
 ) -> RatingsResponse:
@@ -189,3 +237,6 @@ def set_verdict(
 def no_such_recipe(_request: Request, error: storage.NoSuchRecipeError) -> JSONResponse:
     # The same shape as FastAPI's own errors.
     return JSONResponse({"detail": f"No recipe has the ID {error}."}, status_code=404)
+
+
+app.include_router(api)

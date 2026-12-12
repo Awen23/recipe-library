@@ -28,6 +28,8 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Integer,
     MetaData,
+    Row,
+    Select,
     String,
     Table,
     Text,
@@ -52,9 +54,11 @@ from recipes.models import (
     Interest,
     Line,
     Ratings,
+    RecipeDetails,
     RecipeName,
     RecipeSummary,
     Sort,
+    Source,
     StoredPage,
     Verdict,
     VideoToFill,
@@ -164,7 +168,7 @@ recipe_links = Table(
 # Who set a group of recipe fields: plain code, AI, or a correction by hand.
 SET_BY = ("code", "ai", "hand")
 # Where a recipe's written recipe was found.
-SOURCES = ("link", "description", "comment")
+SOURCES = get_args(Source.__value__)
 
 
 def _one_of(column: str, allowed: Sequence[str]) -> CheckConstraint:
@@ -582,6 +586,9 @@ def _rate(
     return Ratings(row.interest, row.verdict, row.updated_at)
 
 
+_HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
+
+
 def find_recipes(
     engine: Engine,
     *,
@@ -598,12 +605,12 @@ def find_recipes(
     (see `_order`).
 
     "not_for_me" recipes are left out unless `include_not_for_me` is set or
-    `interest` names them. `cooked` means having a verdict.
+    `interest` names them. Every word of `search` must be in the name or a line.
+    `cooked` means having a verdict.
     """
-    has_lines = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
     conditions: list[ColumnElement[bool]] = [videos.c.removed_at.is_(None)]
-    if search and (term := search.strip()):
-        conditions.append(_mentions(term))
+    # Each word may be anywhere: "leek pasta" finds pasta with a leek line.
+    conditions.extend(_mentions(word) for word in (search or "").split())
     if interest:
         conditions.append(recipe_ratings.c.interest.in_(interest))
     elif not include_not_for_me:
@@ -615,43 +622,81 @@ def find_recipes(
         has_verdict = recipe_ratings.c.verdict.is_not(None)
         conditions.append(has_verdict if cooked else not_(has_verdict))
     if has_ingredients is not None:
-        conditions.append(has_lines if has_ingredients else not_(has_lines))
+        conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
 
-    query = (
-        select(
-            recipes.c.id,
-            recipes.c.name,
-            recipes.c.video_id,
-            videos.c.title.label("video_title"),
-            channels.c.title.label("channel"),
-            videos.c.thumbnail_url,
-            recipes.c.start_seconds,
-            recipe_ratings.c.interest,
-            recipe_ratings.c.verdict,
-            has_lines.label("has_ingredients"),
-        )
-        # Outer, to keep the recipes I haven't rated.
-        .select_from(recipes.join(videos).join(channels).outerjoin(recipe_ratings))
-        .where(*conditions)
-        .order_by(*_order(sort, descending))
-    )
+    query = _summaries().where(*conditions).order_by(*_order(sort, descending))
     with engine.connect() as connection:
         rows = connection.execute(query).all()
-    return [
-        RecipeSummary(
-            id=row.id,
-            name=row.name,
-            video_id=row.video_id,
-            video_title=row.video_title,
-            channel=row.channel,
-            thumbnail_url=row.thumbnail_url,
-            start_seconds=row.start_seconds,
-            interest=row.interest,
-            verdict=row.verdict,
-            has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
+    return [_summary(row) for row in rows]
+
+
+def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
+    """A recipe with its written recipe. Raises `NoSuchRecipeError` if there's no
+    recipe with this ID."""
+    query = (
+        _summaries()
+        .add_columns(
+            recipes.c.ingredients,
+            recipes.c.method,
+            recipes.c.source,
+            recipes.c.source_url,
         )
-        for row in rows
-    ]
+        .where(recipes.c.id == recipe_id)
+    )
+    with engine.connect() as connection:
+        row = connection.execute(query).one_or_none()
+    if row is None:
+        raise NoSuchRecipeError(recipe_id)
+    return RecipeDetails(
+        summary=_summary(row),
+        ingredients=_from_lines(row.ingredients),
+        method=_from_lines(row.method),
+        source=row.source,
+        source_url=row.source_url,
+    )
+
+
+def _summaries() -> Select[Any]:
+    """The columns a `RecipeSummary` is made from, for every recipe."""
+    same_video = recipes.alias("same_video")
+    recipes_in_video = (
+        select(func.count())
+        .where(same_video.c.video_id == recipes.c.video_id)
+        .scalar_subquery()
+    )
+    columns = select(
+        recipes.c.id,
+        recipes.c.name,
+        recipes.c.video_id,
+        videos.c.title.label("video_title"),
+        channels.c.title.label("channel"),
+        videos.c.thumbnail_url,
+        recipes.c.start_seconds,
+        recipes_in_video.label("recipes_in_video"),
+        recipe_ratings.c.interest,
+        recipe_ratings.c.verdict,
+        _HAS_LINES.label("has_ingredients"),
+    )
+    # Outer, to keep the recipes I haven't rated.
+    return columns.select_from(
+        recipes.join(videos).join(channels).outerjoin(recipe_ratings)
+    )
+
+
+def _summary(row: Row[Any]) -> RecipeSummary:
+    return RecipeSummary(
+        id=row.id,
+        name=row.name,
+        video_id=row.video_id,
+        video_title=row.video_title,
+        channel=row.channel,
+        thumbnail_url=row.thumbnail_url,
+        start_seconds=row.start_seconds,
+        recipes_in_video=row.recipes_in_video,
+        interest=row.interest,
+        verdict=row.verdict,
+        has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
+    )
 
 
 def _order(sort: Sort, descending: bool) -> list[ColumnElement[Any]]:
@@ -695,6 +740,10 @@ def _mentions(term: str) -> ColumnElement[bool]:
 
 def _lines(lines: Sequence[Line] | None) -> list[dict[str, Any]] | None:
     return None if lines is None else [asdict(line) for line in lines]
+
+
+def _from_lines(stored: list[dict[str, Any]] | None) -> list[Line] | None:
+    return None if stored is None else [Line(**line) for line in stored]
 
 
 def _insert(

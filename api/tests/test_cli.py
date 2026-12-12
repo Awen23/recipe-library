@@ -105,4 +105,4 @@ def test_openapi_prints_the_apis_schema(capsys: pytest.CaptureFixture[str]) -> N
     assert cli.main(["openapi"]) == 0
 
     schema = json.loads(capsys.readouterr().out)
-    assert "/recipes" in schema["paths"]
+    assert "/api/recipes" in schema["paths"]
