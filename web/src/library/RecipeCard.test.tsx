@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
+import { renderWithQueries } from '../test/render'
 import { recipes } from '../test/server'
 import { RecipeCard } from './RecipeCard'
 
@@ -16,7 +17,7 @@ function watchLink() {
 
 describe('a recipe card', () => {
   it('links to where the recipe starts in its video', () => {
-    render(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
+    renderWithQueries(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
 
     expect(watchLink()).toHaveTextContent('Watch from 14:17')
     expect(watchLink()).toHaveAttribute(
@@ -26,7 +27,7 @@ describe('a recipe card', () => {
   })
 
   it('shows its channel and video, and the video’s other recipes', () => {
-    render(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
+    renderWithQueries(<RecipeCard recipe={recipe('Hearty vegan lasagne')} />)
 
     expect(screen.getByText(/^Amanda Ducks · /)).toBeInTheDocument()
     expect(
@@ -35,7 +36,7 @@ describe('a recipe card', () => {
   })
 
   it('links to the start of a video that is just this recipe', () => {
-    render(<RecipeCard recipe={recipe('Blueberry baked oatmeal')} />)
+    renderWithQueries(<RecipeCard recipe={recipe('Blueberry baked oatmeal')} />)
 
     expect(watchLink()).toHaveTextContent(/^Watch /)
     expect(screen.queryByText(/recipes in this video/)).not.toBeInTheDocument()
@@ -43,7 +44,7 @@ describe('a recipe card', () => {
 
   it('says when a shared video doesn’t mark where the recipe starts', () => {
     // Not from the data: every shared video in the fixtures marks its starts.
-    render(
+    renderWithQueries(
       <RecipeCard
         recipe={{ ...recipe('Hearty vegan lasagne'), start_seconds: null }}
       />,

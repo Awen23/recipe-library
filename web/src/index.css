@@ -6,6 +6,9 @@
   --border: #e3dfd8;
   --accent: #b2451f;
   --on-accent: #ffffff;
+  --want: #2f7d4f;
+  --curious: #8a5a00;
+  --error: #b3261e;
 
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
@@ -23,6 +26,9 @@
     --border: #5a554d;
     --accent: #f08a5d;
     --on-accent: #1a1917;
+    --want: #7fd1a0;
+    --curious: #f2c46b;
+    --error: #ff8a80;
   }
 }
 

@@ -1,4 +1,5 @@
 import type { RecipeSummaryResponse } from '../api/generated'
+import { RatingControls } from '../recipes/RatingControls'
 import styles from './RecipeCard.module.css'
 import { formatTime, thumbnailSrcSet, watchUrl } from './youtube'
 
@@ -35,6 +36,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeSummaryResponse }) {
             {recipe.name} on YouTube (opens in a new tab)
           </span>
         </a>
+        <RatingControls recipe={recipe} />
       </div>
     </article>
   )

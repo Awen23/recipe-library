@@ -1,0 +1,55 @@
+.rating {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.interest {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.interest > button {
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+}
+
+.interest > button[aria-pressed='true'] {
+  border-color: transparent;
+  color: var(--on-accent);
+}
+
+.interest > button[aria-pressed='true']::before {
+  content: '✓ ';
+}
+
+.want_to_cook[aria-pressed='true'] {
+  background: var(--want);
+}
+
+.curious[aria-pressed='true'] {
+  background: var(--curious);
+}
+
+.not_for_me[aria-pressed='true'] {
+  background: var(--muted);
+}
+
+.verdict {
+  justify-self: start;
+  max-width: 100%;
+  font-size: 0.8rem;
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+  font-size: 0.8rem;
+}
+
+@media (forced-colors: active) {
+  .interest > button[aria-pressed='true'] {
+    border: 2px solid Highlight;
+  }
+}
