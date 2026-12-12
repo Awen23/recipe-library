@@ -1,0 +1,178 @@
+"""Searching and filtering recipes with `find_recipes`."""
+
+from typing import Any
+
+import pytest
+from sqlalchemy import Engine, select, update
+
+from recipes.storage import (
+    find_recipes,
+    recipes,
+    set_interest,
+    set_verdict,
+    videos,
+)
+
+
+def recipe_id(engine: Engine, name: str) -> int:
+    with engine.connect() as connection:
+        found = connection.scalar(select(recipes.c.id).where(recipes.c.name == name))
+    assert found is not None, name
+    return found
+
+
+def names(engine: Engine, **filters: Any) -> list[str]:
+    return [recipe.name for recipe in find_recipes(engine, **filters)]
+
+
+def test_with_no_filters_every_recipe_is_found_by_name(filled: Engine) -> None:
+    found = names(filled)
+
+    assert len(found) == 14
+    assert found == sorted(found)
+
+
+def test_a_search_finds_recipes_by_an_ingredient(filled: Engine) -> None:
+    # "1 leek" is a line of the enchiladas' sauce; no recipe's name has it.
+    assert names(filled, search="leek") == ["Tofu enchiladas"]
+
+
+def test_a_search_finds_recipes_by_name_or_ingredient(filled: Engine) -> None:
+    # Garlic is in the name of the tofu, and in the ingredients of all of these.
+    assert names(filled, search="garlic") == [
+        "Hearty vegan lasagne",
+        "Peanut sweet potato stew",
+        "Sticky lemon & garlic tofu",
+        "Tofu burger patties",
+        "Tofu enchiladas",
+    ]
+
+
+def test_a_search_finds_recipes_by_name_alone(filled: Engine) -> None:
+    # The sausage has no ingredients written down, so only its name can match.
+    assert names(filled, search="sausage") == ["Spicy seitan sausage"]
+
+
+@pytest.mark.parametrize("search", ["  LEEK ", "tofu enchiladas"])
+def test_a_search_ignores_case_and_spaces_around_it(
+    filled: Engine, search: str
+) -> None:
+    assert names(filled, search=search) == ["Tofu enchiladas"]
+
+
+@pytest.mark.parametrize("word", ["note", "false"])
+def test_a_search_doesnt_match_how_the_lines_are_stored(
+    filled: Engine, word: str
+) -> None:
+    """Lines are stored as `{"text": ..., "note": false}`; only the text is
+    searched. ("text" isn't tested: a lasagne line says "texture".)"""
+    assert names(filled, search=word) == []
+
+
+def test_a_search_for_a_wildcard_matches_only_that_character(filled: Engine) -> None:
+    """Not from the data: LIKE's wildcards. No recipe has a % or an _ anywhere."""
+    assert names(filled, search="%") == []
+    assert names(filled, search="_") == []
+
+
+@pytest.mark.parametrize("search", [None, "", "   "])
+def test_an_empty_search_finds_everything(filled: Engine, search: str | None) -> None:
+    assert len(names(filled, search=search)) == 14
+
+
+def test_not_for_me_is_left_out_unless_asked_for(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), "not_for_me")
+
+    assert "Tofu enchiladas" not in names(filled)
+    assert "Tofu enchiladas" in names(filled, include_not_for_me=True)
+    assert names(filled, interest=["not_for_me"]) == ["Tofu enchiladas"]
+
+
+def test_not_for_me_stays_left_out_when_other_filters_match_it(
+    filled: Engine,
+) -> None:
+    enchiladas = recipe_id(filled, "Tofu enchiladas")
+    set_verdict(filled, enchiladas, "not_again")
+    set_interest(filled, enchiladas, "not_for_me")
+
+    assert names(filled, verdict=["not_again"]) == []
+    assert names(filled, cooked=True) == []
+    assert names(filled, search="leek") == []
+    assert names(filled, search="leek", include_not_for_me=True) == ["Tofu enchiladas"]
+
+
+def test_recipes_can_be_found_by_interest(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "want_to_cook")
+    set_interest(filled, recipe_id(filled, "Raspberry oat bars"), "curious")
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), "not_for_me")
+
+    assert names(filled, interest=["want_to_cook"]) == ["Overnight oats"]
+    assert names(filled, interest=["want_to_cook", "curious"]) == [
+        "Overnight oats",
+        "Raspberry oat bars",
+    ]
+
+
+def test_recipes_can_be_found_by_verdict(filled: Engine) -> None:
+    set_verdict(filled, recipe_id(filled, "Overnight oats"), "regularly")
+    set_verdict(filled, recipe_id(filled, "Tofu enchiladas"), "not_again")
+
+    assert names(filled, verdict=["regularly"]) == ["Overnight oats"]
+    assert names(filled, verdict=["regularly", "not_again"]) == [
+        "Overnight oats",
+        "Tofu enchiladas",
+    ]
+
+
+def test_recipes_can_be_found_by_whether_ive_cooked_them(filled: Engine) -> None:
+    set_verdict(filled, recipe_id(filled, "Overnight oats"), "regularly")
+    # Rated before cooking only, so not cooked.
+    set_interest(filled, recipe_id(filled, "Raspberry oat bars"), "want_to_cook")
+
+    assert names(filled, cooked=True) == ["Overnight oats"]
+    not_cooked = names(filled, cooked=False)
+    assert len(not_cooked) == 13
+    assert "Overnight oats" not in not_cooked
+
+
+def test_recipes_can_be_found_by_whether_they_have_ingredients(
+    filled: Engine,
+) -> None:
+    # The sausage's description is trimmed in the fixtures, so nothing was found.
+    assert names(filled, has_ingredients=False) == ["Spicy seitan sausage"]
+    assert len(names(filled, has_ingredients=True)) == 13
+
+
+def test_filters_are_combined(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "want_to_cook")
+    set_interest(filled, recipe_id(filled, "Raspberry oat bars"), "want_to_cook")
+    set_verdict(filled, recipe_id(filled, "Raspberry oat bars"), "regularly")
+
+    assert names(filled, search="oat", interest=["want_to_cook"], cooked=False) == [
+        "Overnight oats"
+    ]
+
+
+def test_a_summary_has_what_a_list_shows(filled: Engine) -> None:
+    oats = recipe_id(filled, "Overnight oats")
+    set_interest(filled, oats, "curious")
+
+    [summary] = find_recipes(filled, search="Overnight oats")
+
+    assert summary.id == oats
+    assert (summary.interest, summary.verdict) == ("curious", None)
+    assert summary.has_ingredients is True
+    assert summary.start_seconds is not None  # it starts at its chapter
+
+
+def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> None:
+    """Not from the data: the video is marked removed by hand."""
+    [enchiladas] = find_recipes(filled, search="Tofu enchiladas")
+    with filled.begin() as connection:
+        connection.execute(
+            update(videos)
+            .where(videos.c.id == enchiladas.video_id)
+            .values(removed_at=videos.c.first_seen_at)
+        )
+
+    assert names(filled, search="Tofu enchiladas") == []

@@ -28,6 +28,19 @@ class Ratings:
 
 
 @dataclass(frozen=True)
+class RecipeSummary:
+    """A recipe as a list shows it, without its written recipe."""
+
+    id: int
+    name: str
+    video_id: str
+    start_seconds: int | None  # None when it isn't known
+    interest: Interest | None
+    verdict: Verdict | None
+    has_ingredients: bool
+
+
+@dataclass(frozen=True)
 class Line:
     """One line of a written recipe: an ingredient or a step, or a note the creator
     wrote among them, like "*soaked overnight". Stored as JSON, as
