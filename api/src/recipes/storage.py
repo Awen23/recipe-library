@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any, assert_never, get_args
 
 import sqlalchemy
 from alembic.config import Config
@@ -32,6 +32,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    case,
     event,
     func,
     insert,
@@ -53,6 +54,7 @@ from recipes.models import (
     Ratings,
     RecipeName,
     RecipeSummary,
+    Sort,
     StoredPage,
     Verdict,
     VideoToFill,
@@ -589,8 +591,11 @@ def find_recipes(
     cooked: bool | None = None,
     has_ingredients: bool | None = None,
     include_not_for_me: bool = False,
+    sort: Sort = "name",
+    descending: bool = False,
 ) -> list[RecipeSummary]:
-    """The playlist's recipes that match every filter given, sorted by name.
+    """The playlist's recipes that match every filter given, sorted by `sort`
+    (see `_order`).
 
     "not_for_me" recipes are left out unless `include_not_for_me` is set or
     `interest` names them. `cooked` means having a verdict.
@@ -625,7 +630,7 @@ def find_recipes(
         # Outer, to keep the recipes I haven't rated.
         .select_from(recipes.join(videos).outerjoin(recipe_ratings))
         .where(*conditions)
-        .order_by(recipes.c.name, recipes.c.id)
+        .order_by(*_order(sort, descending))
     )
     with engine.connect() as connection:
         rows = connection.execute(query).all()
@@ -641,6 +646,25 @@ def find_recipes(
         )
         for row in rows
     ]
+
+
+def _order(sort: Sort, descending: bool) -> list[ColumnElement[Any]]:
+    """What to order by. Ratings sort by level, as listed in their types, with
+    unrated recipes last either way. Ties go by name A to Z, then ID."""
+    # So "this with steak…" isn't after "Z…". Only A-Z are lowered on SQLite.
+    name = func.lower(recipes.c.name)
+    match sort:
+        case "name":
+            return [name.desc() if descending else name, recipes.c.id]
+        case "interest":
+            column, levels = recipe_ratings.c.interest, INTERESTS
+        case "verdict":
+            column, levels = recipe_ratings.c.verdict, VERDICTS
+        case _:
+            assert_never(sort)
+    rank = case({level: i for i, level in enumerate(levels)}, value=column)
+    by_rank = rank.desc() if descending else rank.asc()
+    return [by_rank.nulls_last(), name, recipes.c.id]
 
 
 def _mentions(term: str) -> ColumnElement[bool]:

@@ -17,6 +17,9 @@ Interest = Literal["want_to_cook", "curious", "not_for_me"]
 # What I thought after cooking a recipe: how often I'd make it again.
 Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
 
+# What a list of recipes can be sorted by.
+Sort = Literal["name", "interest", "verdict"]
+
 
 @dataclass(frozen=True)
 class Ratings:

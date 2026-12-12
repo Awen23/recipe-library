@@ -29,7 +29,7 @@ def test_with_no_filters_every_recipe_is_found_by_name(filled: Engine) -> None:
     found = names(filled)
 
     assert len(found) == 14
-    assert found == sorted(found)
+    assert found == sorted(found, key=str.lower)
 
 
 def test_a_search_finds_recipes_by_an_ingredient(filled: Engine) -> None:
@@ -176,3 +176,80 @@ def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> No
         )
 
     assert names(filled, search="Tofu enchiladas") == []
+
+
+def test_recipes_can_be_sorted_by_name_backwards(filled: Engine) -> None:
+    assert names(filled, descending=True) == names(filled)[::-1]
+
+
+def test_sorting_by_name_ignores_case(filled: Engine) -> None:
+    """Not from the data: a recipe renamed to start lowercase, as some recipes named
+    after their video's title do."""
+    with filled.begin() as connection:
+        connection.execute(
+            update(recipes)
+            .where(recipes.c.name == "Overnight oats")
+            .values(name="overnight oats")
+        )
+
+    found = names(filled)
+
+    assert found.index("overnight oats") == found.index("Overnight focaccia") + 1
+
+
+def rate_interests(engine: Engine) -> None:
+    set_interest(engine, recipe_id(engine, "Tofu enchiladas"), "not_for_me")
+    set_interest(engine, recipe_id(engine, "Raspberry oat bars"), "curious")
+    set_interest(engine, recipe_id(engine, "Overnight oats"), "want_to_cook")
+    set_interest(engine, recipe_id(engine, "Hearty vegan lasagne"), "curious")
+
+
+def test_recipes_can_be_sorted_by_interest(filled: Engine) -> None:
+    rate_interests(filled)
+
+    found = names(filled, sort="interest", include_not_for_me=True)
+
+    # By level, ties by name, then the unrated ones by name.
+    assert found[:4] == [
+        "Overnight oats",
+        "Hearty vegan lasagne",
+        "Raspberry oat bars",
+        "Tofu enchiladas",
+    ]
+    assert found[4:] == sorted(found[4:], key=str.lower)
+    assert len(found) == 14
+
+
+def test_sorting_by_interest_backwards_keeps_unrated_last(filled: Engine) -> None:
+    rate_interests(filled)
+
+    found = names(filled, sort="interest", descending=True, include_not_for_me=True)
+
+    assert found[:4] == [
+        "Tofu enchiladas",
+        "Hearty vegan lasagne",
+        "Raspberry oat bars",
+        "Overnight oats",
+    ]
+    assert found[4:] == sorted(found[4:], key=str.lower)
+
+
+def test_recipes_can_be_sorted_by_verdict(filled: Engine) -> None:
+    set_verdict(filled, recipe_id(filled, "Tofu enchiladas"), "not_again")
+    set_verdict(filled, recipe_id(filled, "Hearty vegan lasagne"), "special_occasion")
+    set_verdict(filled, recipe_id(filled, "Raspberry oat bars"), "once_in_a_while")
+    set_verdict(filled, recipe_id(filled, "Overnight oats"), "regularly")
+    # Rated, but not cooked: it has no verdict, so it sorts with the unrated.
+    set_interest(filled, recipe_id(filled, "Tofu burger patties"), "curious")
+    by_level = [
+        "Overnight oats",
+        "Raspberry oat bars",
+        "Hearty vegan lasagne",
+        "Tofu enchiladas",
+    ]
+
+    for descending, first in [(False, by_level), (True, by_level[::-1])]:
+        found = names(filled, sort="verdict", descending=descending)
+        assert found[:4] == first
+        assert "Tofu burger patties" in found[4:]
+        assert found[4:] == sorted(found[4:], key=str.lower)
