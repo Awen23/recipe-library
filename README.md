@@ -10,11 +10,11 @@ Partly a place to relearn Python, partly a place to try out new ways of working 
 
 - `api/`: the Python side. It fetches the playlist from YouTube, asks Claude to split each video into its recipes and find their ingredients, stores them in SQLite, and serves them over a FastAPI API.
 - `docs/SPEC.md`: what's being built, phase by phase.
-- `web/`: the React UI, coming later.
+- `web/`: the React UI, for searching, filtering and rating the library.
 
 ## Setup
 
-You need Python 3.14, and Docker only to re-lock dependencies (the command is in [CLAUDE.md](CLAUDE.md)). The commands below run in Git Bash on Windows from `api/`. On macOS or Linux, use `python3.14` instead of `py -3.14`, and `source .venv/bin/activate`.
+You need Python 3.14, Node 22 for the UI, and Docker only to re-lock dependencies (the command is in [CLAUDE.md](CLAUDE.md)). The commands below run in Git Bash on Windows from `api/`. On macOS or Linux, use `python3.14` instead of `py -3.14`, and `source .venv/bin/activate`.
 
 ```bash
 cd api
@@ -24,6 +24,7 @@ pip install -e . --group dev         # the app, editable, plus the dev tools
 pre-commit install                   # ruff and mypy on every commit
 cp .env.example .env                 # then fill in the keys
 alembic upgrade head                 # create the database, data/recipes.db
+cd ../web && npm install             # the UI's dependencies
 ```
 
 `api/.env` needs two keys:
@@ -52,6 +53,15 @@ fastapi dev
 
 It reloads on changes, and its interactive docs are at http://127.0.0.1:8000/docs. If the database is behind, it won't start until you run `alembic upgrade head`.
 
+In a second shell, start the UI, and open http://localhost:5173:
+
+```bash
+cd web
+npm run dev
+```
+
+It forwards `/api` to the API, so both must be running.
+
 ## Checks
 
 ```bash
@@ -61,7 +71,18 @@ ruff format .                        # format
 mypy                                 # type check
 ```
 
+From `web/`:
+
+```bash
+npx vitest run                       # tests, against a fake API
+npm run lint                         # oxlint
+npm run format                       # prettier
+npm run build                        # type check and build
+```
+
 CI runs the same on every pull request.
+
+After changing the API, run `npm run generate:api` from `web/` with the api's virtual environment active, to update the UI's types, and `UPDATE_UI_TEST_DATA=1 pytest` from `api/` to update the UI tests' data.
 
 After changing the tables in `src/recipes/storage.py`, write a migration with `alembic revision --autogenerate -m "describe the change"` and review it before committing.
 

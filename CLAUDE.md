@@ -3,7 +3,7 @@
 A searchable library of the recipes in my YouTube cooking playlist, with one entry per recipe that deep-links to where it starts. What we're building and the current phase are in [docs/SPEC.md](docs/SPEC.md).
 
 ## Commands
-The repo has two projects: `api/` (Python, FastAPI) and `web/` (React + TypeScript, added later). Python commands run from `api/` in Git Bash.
+The repo has two projects: `api/` (Python, FastAPI) and `web/` (React + TypeScript). Python commands run from `api/` in Git Bash, and UI commands from `web/`.
 
 ```bash
 cd api
@@ -22,6 +22,15 @@ recipes fetch <playlist-id>            # fetch the playlist's new videos, and th
 recipes build                          # split new videos into recipes and find their ingredients, asking Claude
 fastapi dev                            # run the API locally, with reload; its docs are at http://127.0.0.1:8000/docs
 alembic revision --autogenerate -m "describe the change"   # write a migration after changing the tables in storage.py
+
+# the UI, from web/ (Node 22)
+npm install                            # first time only
+npm run dev                            # run the UI at http://localhost:5173; it forwards /api to `fastapi dev`
+npx vitest run                         # UI tests
+npm run lint && npm run format         # oxlint and prettier
+npm run build                          # type check and build
+npm run generate:api                   # after changing the API (api venv active): regenerate src/api/generated.ts
+UPDATE_UI_TEST_DATA=1 pytest           # from api/, after changing what GET /api/recipes sends: rewrite web/src/test/recipes.json
 
 # re-lock runtime deps after changing them, on Linux like CI and the Docker image (needs Docker running)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/api" -w /api python:3.14-slim sh -c "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras -o requirements.txt pyproject.toml"
