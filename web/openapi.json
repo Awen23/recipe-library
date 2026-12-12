@@ -5,7 +5,7 @@
     "version": "0.1.0"
   },
   "paths": {
-    "/recipes": {
+    "/api/recipes": {
       "get": {
         "summary": "List Recipes",
         "description": "The recipes that match every filter given. \"not_for_me\" recipes are left out\nunless `include_not_for_me` is set or `interest` names them.",
@@ -143,7 +143,50 @@
         }
       }
     },
-    "/recipes/{recipe_id}/interest": {
+    "/api/recipes/{recipe_id}": {
+      "get": {
+        "summary": "Get Recipe",
+        "description": "A recipe with its ingredients and method, and where they came from.",
+        "operationId": "get_recipe",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/{recipe_id}/interest": {
       "put": {
         "summary": "Set Interest",
         "description": "Set how interested I am in a recipe before cooking it, or clear it with\nnull. \"not_for_me\" hides it from the library.",
@@ -196,7 +239,7 @@
         }
       }
     },
-    "/recipes/{recipe_id}/verdict": {
+    "/api/recipes/{recipe_id}/verdict": {
       "put": {
         "summary": "Set Verdict",
         "description": "Set how often I'd cook a recipe again after cooking it, or clear it with\nnull.",
@@ -267,7 +310,11 @@
       },
       "Interest": {
         "type": "string",
-        "enum": ["want_to_cook", "curious", "not_for_me"]
+        "enum": [
+          "want_to_cook",
+          "curious",
+          "not_for_me"
+        ]
       },
       "InterestBody": {
         "properties": {
@@ -283,8 +330,28 @@
           }
         },
         "type": "object",
-        "required": ["interest"],
+        "required": [
+          "interest"
+        ],
         "title": "InterestBody"
+      },
+      "LineResponse": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "note": {
+            "type": "boolean",
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "note"
+        ],
+        "title": "LineResponse"
       },
       "RatingsResponse": {
         "properties": {
@@ -315,8 +382,147 @@
           }
         },
         "type": "object",
-        "required": ["interest", "verdict", "updated_at"],
+        "required": [
+          "interest",
+          "verdict",
+          "updated_at"
+        ],
         "title": "RatingsResponse"
+      },
+      "RecipeDetailsResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "video_title": {
+            "type": "string",
+            "title": "Video Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "start_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Seconds"
+          },
+          "recipes_in_video": {
+            "type": "integer",
+            "title": "Recipes In Video"
+          },
+          "interest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "has_ingredients": {
+            "type": "boolean",
+            "title": "Has Ingredients"
+          },
+          "ingredients": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LineResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ingredients"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/LineResponse"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Method"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Source"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "video_id",
+          "video_title",
+          "channel",
+          "thumbnail_url",
+          "start_seconds",
+          "recipes_in_video",
+          "interest",
+          "verdict",
+          "has_ingredients",
+          "ingredients",
+          "method",
+          "source",
+          "source_url"
+        ],
+        "title": "RecipeDetailsResponse"
       },
       "RecipeSummaryResponse": {
         "properties": {
@@ -355,6 +561,10 @@
             ],
             "title": "Start Seconds"
           },
+          "recipes_in_video": {
+            "type": "integer",
+            "title": "Recipes In Video"
+          },
           "interest": {
             "anyOf": [
               {
@@ -389,6 +599,7 @@
           "channel",
           "thumbnail_url",
           "start_seconds",
+          "recipes_in_video",
           "interest",
           "verdict",
           "has_ingredients"
@@ -397,7 +608,19 @@
       },
       "Sort": {
         "type": "string",
-        "enum": ["name", "interest", "verdict"]
+        "enum": [
+          "name",
+          "interest",
+          "verdict"
+        ]
+      },
+      "Source": {
+        "type": "string",
+        "enum": [
+          "link",
+          "description",
+          "comment"
+        ]
       },
       "ValidationError": {
         "properties": {
@@ -432,7 +655,11 @@
           }
         },
         "type": "object",
-        "required": ["loc", "msg", "type"],
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
         "title": "ValidationError"
       },
       "Verdict": {
@@ -458,7 +685,9 @@
           }
         },
         "type": "object",
-        "required": ["verdict"],
+        "required": [
+          "verdict"
+        ],
         "title": "VerdictBody"
       }
     }

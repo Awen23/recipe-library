@@ -4,155 +4,167 @@
  * Recipe Library
  * OpenAPI spec version: 0.1.0
  */
-import { apiFetch } from './fetch'
-export type ValidationErrorCtx = { [key: string]: unknown }
+import { apiFetch } from './fetch';
+export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
-  loc: (string | number)[]
-  msg: string
-  type: string
-  input?: unknown
-  ctx?: ValidationErrorCtx
+  loc: (string | number)[];
+  msg: string;
+  type: string;
+  input?: unknown;
+  ctx?: ValidationErrorCtx;
 }
 
 export interface HTTPValidationError {
-  detail?: ValidationError[]
+  detail?: ValidationError[];
 }
 
-export type Interest = (typeof Interest)[keyof typeof Interest]
+export type Interest = typeof Interest[keyof typeof Interest];
+
 
 export const Interest = {
   want_to_cook: 'want_to_cook',
   curious: 'curious',
   not_for_me: 'not_for_me',
-} as const
+} as const;
 
 export interface InterestBody {
-  interest: Interest | null
+  interest: Interest | null;
 }
 
-export type Verdict = (typeof Verdict)[keyof typeof Verdict]
+export interface LineResponse {
+  text: string;
+  note: boolean;
+}
+
+export type Verdict = typeof Verdict[keyof typeof Verdict];
+
 
 export const Verdict = {
   regularly: 'regularly',
   once_in_a_while: 'once_in_a_while',
   special_occasion: 'special_occasion',
   not_again: 'not_again',
-} as const
+} as const;
 
 export interface RatingsResponse {
-  interest: Interest | null
-  verdict: Verdict | null
-  updated_at: string
+  interest: Interest | null;
+  verdict: Verdict | null;
+  updated_at: string;
+}
+
+export type Source = typeof Source[keyof typeof Source];
+
+
+export const Source = {
+  link: 'link',
+  description: 'description',
+  comment: 'comment',
+} as const;
+
+export interface RecipeDetailsResponse {
+  id: number;
+  name: string;
+  video_id: string;
+  video_title: string;
+  channel: string;
+  thumbnail_url: string;
+  start_seconds: number | null;
+  recipes_in_video: number;
+  interest: Interest | null;
+  verdict: Verdict | null;
+  has_ingredients: boolean;
+  ingredients: LineResponse[] | null;
+  method: LineResponse[] | null;
+  source: Source | null;
+  source_url: string | null;
 }
 
 export interface RecipeSummaryResponse {
-  id: number
-  name: string
-  video_id: string
-  video_title: string
-  channel: string
-  thumbnail_url: string
-  start_seconds: number | null
-  interest: Interest | null
-  verdict: Verdict | null
-  has_ingredients: boolean
+  id: number;
+  name: string;
+  video_id: string;
+  video_title: string;
+  channel: string;
+  thumbnail_url: string;
+  start_seconds: number | null;
+  recipes_in_video: number;
+  interest: Interest | null;
+  verdict: Verdict | null;
+  has_ingredients: boolean;
 }
 
-export type Sort = (typeof Sort)[keyof typeof Sort]
+export type Sort = typeof Sort[keyof typeof Sort];
+
 
 export const Sort = {
   name: 'name',
   interest: 'interest',
   verdict: 'verdict',
-} as const
+} as const;
 
 export interface VerdictBody {
-  verdict: Verdict | null
+  verdict: Verdict | null;
 }
 
 export type ListRecipesParams = {
-  search?: string | null
-  interest?: Interest[]
-  verdict?: Verdict[]
-  cooked?: boolean | null
-  has_ingredients?: boolean | null
-  include_not_for_me?: boolean
-  sort?: Sort
-  descending?: boolean
-}
+  search?: string | null;
+  interest?: Interest[];
+  verdict?: Verdict[];
+  cooked?: boolean | null;
+  has_ingredients?: boolean | null;
+  include_not_for_me?: boolean;
+  sort?: Sort;
+  descending?: boolean;
+};
 
-const getHeaders = (
-  ...sources: (
-    | RequestInit['headers']
-    | Record<
-        string,
-        string | number | boolean | bigint | readonly string[] | undefined
-      >
-  )[]
-) => {
-  const seen = new Set<string>()
-  const layers: [string, string | readonly string[]][][] = []
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
   for (const source of sources.reverse()) {
-    if (!source) continue
-    const entries =
-      source instanceof Headers
-        ? source.entries()
-        : Symbol.iterator in source
-          ? Array.from(
-              source as Iterable<Iterable<string>>,
-              (entry) => Array.from(entry) as [string, string],
-            )
-          : Object.entries<
-              string | number | boolean | bigint | readonly string[] | undefined
-            >(source)
-    const layer: [string, string | readonly string[]][] = []
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
     for (const [name, value] of entries) {
-      if (value !== undefined && !seen.has(name.toLowerCase()))
-        layer.push([name, typeof value === 'object' ? value : String(value)])
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
     }
-    for (const [name] of layer) seen.add(name.toLowerCase())
-    layers.push(layer)
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
   }
-  return Object.fromEntries(layers.reverse().flat()) as Extract<
-    RequestInit['headers'],
-    Record<string, unknown>
-  >
-}
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
-const jsonRequestOptions = <Method extends string>(
-  method: Method,
-  body: unknown,
-  headers: globalThis.Parameters<typeof getHeaders>[number],
-) => ({
+const jsonRequestOptions = <Method extends string>(method: Method, body: unknown, headers: globalThis.Parameters<typeof getHeaders>[number]) => ({
   method,
   headers: getHeaders({ 'Content-Type': 'application/json' }, headers),
   body: JSON.stringify(body),
-})
+});
 
-export const getListRecipesUrl = (params?: ListRecipesParams) => {
-  const normalizedParams = new URLSearchParams()
+export const getListRecipesUrl = (params?: ListRecipesParams,) => {
+  const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ['interest', 'verdict']
+    const explodeParameters = ["interest","verdict"];
 
     if (Array.isArray(value) && explodeParameters.includes(key)) {
       value.forEach((v) => {
-        normalizedParams.append(key, v === null ? 'null' : String(v))
-      })
-      return
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
     }
 
     if (value !== undefined) {
       normalizedParams.append(key, value === null ? 'null' : String(value))
     }
-  })
+  });
 
-  const stringifiedParams = normalizedParams.toString()
+  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0
-    ? `/api/recipes?${stringifiedParams}`
-    : `/api/recipes`
+  return stringifiedParams.length > 0 ? `/api/recipes?${stringifiedParams}` : `/api/recipes`
 }
 
 /**
@@ -160,17 +172,49 @@ export const getListRecipesUrl = (params?: ListRecipesParams) => {
  * unless `include_not_for_me` is set or `interest` names them.
  * @summary List Recipes
  */
-export const listRecipes = async (
-  params?: ListRecipesParams,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RecipeSummaryResponse[]> => {
-  return apiFetch<RecipeSummaryResponse[]>(getListRecipesUrl(params), {
+export const listRecipes = async (params?: ListRecipesParams, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeSummaryResponse[]> => {
+
+  return apiFetch<RecipeSummaryResponse[]>(getListRecipesUrl(params),
+  {
     ...options,
-    method: 'GET',
-  })
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetRecipeUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/recipes/${recipeId}`
 }
 
-export const getSetInterestUrl = (recipeId: number) => {
+/**
+ * A recipe with its ingredients and method, and where they came from.
+ * @summary Get Recipe
+ */
+export const getRecipe = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeDetailsResponse> => {
+
+  return apiFetch<RecipeDetailsResponse>(getGetRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetInterestUrl = (recipeId: number,) => {
+
+
+
+
   return `/api/recipes/${recipeId}/interest`
 }
 
@@ -179,18 +223,23 @@ export const getSetInterestUrl = (recipeId: number) => {
  * null. "not_for_me" hides it from the library.
  * @summary Set Interest
  */
-export const setInterest = async (
-  recipeId: number,
-  interestBody: InterestBody,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RatingsResponse> => {
-  return apiFetch<RatingsResponse>(getSetInterestUrl(recipeId), {
-    ...options,
-    ...jsonRequestOptions('PUT', interestBody, options?.headers),
-  })
-}
+export const setInterest = async (recipeId: number,
+    interestBody: InterestBody, options?: Parameters<typeof apiFetch>[1]): Promise<RatingsResponse> => {
 
-export const getSetVerdictUrl = (recipeId: number) => {
+  return apiFetch<RatingsResponse>(getSetInterestUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', interestBody, options?.headers)
+  }
+);}
+
+
+
+export const getSetVerdictUrl = (recipeId: number,) => {
+
+
+
+
   return `/api/recipes/${recipeId}/verdict`
 }
 
@@ -199,13 +248,12 @@ export const getSetVerdictUrl = (recipeId: number) => {
  * null.
  * @summary Set Verdict
  */
-export const setVerdict = async (
-  recipeId: number,
-  verdictBody: VerdictBody,
-  options?: Parameters<typeof apiFetch>[1],
-): Promise<RatingsResponse> => {
-  return apiFetch<RatingsResponse>(getSetVerdictUrl(recipeId), {
+export const setVerdict = async (recipeId: number,
+    verdictBody: VerdictBody, options?: Parameters<typeof apiFetch>[1]): Promise<RatingsResponse> => {
+
+  return apiFetch<RatingsResponse>(getSetVerdictUrl(recipeId),
+  {
     ...options,
-    ...jsonRequestOptions('PUT', verdictBody, options?.headers),
-  })
-}
+    ...jsonRequestOptions('PUT', verdictBody, options?.headers)
+  }
+);}

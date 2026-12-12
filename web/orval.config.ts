@@ -7,7 +7,6 @@ export default defineConfig({
     output: {
       target: './src/api/generated.ts',
       client: 'fetch',
-      baseUrl: '/api',
       override: {
         mutator: { path: './src/api/fetch.ts', name: 'apiFetch' },
         fetch: { includeHttpResponseReturnType: false },

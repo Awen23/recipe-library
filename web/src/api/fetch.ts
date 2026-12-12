@@ -4,6 +4,7 @@ export class ApiError extends Error {
 
   constructor(status: number, detail: string) {
     super(`The API answered ${status}: ${detail}`)
+    this.name = 'ApiError'
     this.status = status
   }
 }

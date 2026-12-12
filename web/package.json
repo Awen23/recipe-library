@@ -9,8 +9,7 @@
     "test": "vitest",
     "lint": "oxlint",
     "format": "prettier --write .",
-    "api": "cd ../api && recipes openapi > ../web/openapi.json && cd ../web && orval",
-    "preview": "vite preview"
+    "generate:api": "cd ../api && recipes openapi > ../web/openapi.json.tmp && cd ../web && mv openapi.json.tmp openapi.json && orval"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.108.7",

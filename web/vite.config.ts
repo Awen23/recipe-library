@@ -5,13 +5,8 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // The API runs separately (`fastapi dev`); /api/recipes goes to its /recipes.
-    proxy: {
-      '/api': {
-        target: 'http://127.0.0.1:8000',
-        rewrite: (path) => path.replace(/^\/api/, ''),
-      },
-    },
+    // The API runs separately, with `fastapi dev`.
+    proxy: { '/api': 'http://127.0.0.1:8000' },
   },
   test: {
     environment: 'jsdom',

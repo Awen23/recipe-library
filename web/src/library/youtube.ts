@@ -4,6 +4,12 @@ export function watchUrl(videoId: string, startSeconds: number | null): string {
   return startSeconds === null ? url : `${url}?t=${startSeconds}`
 }
 
+/** The video's thumbnail at 320 and 480 pixels wide, for an `<img srcSet>`. */
+export function thumbnailSrcSet(videoId: string): string {
+  const base = `https://i.ytimg.com/vi/${videoId}`
+  return `${base}/mqdefault.jpg 320w, ${base}/hqdefault.jpg 480w`
+}
+
 /** Seconds as a video shows them: 75 is "1:15", 3725 is "1:02:05". */
 export function formatTime(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)

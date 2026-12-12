@@ -7,6 +7,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 256,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -19,6 +20,7 @@
     "channel": "Capri Lilly",
     "thumbnail_url": "https://i.ytimg.com/vi/gOxwhuntyMY/mqdefault.jpg",
     "start_seconds": null,
+    "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -31,6 +33,7 @@
     "channel": "Amanda Ducks",
     "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
     "start_seconds": 857,
+    "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -43,6 +46,7 @@
     "channel": "Amanda Ducks",
     "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
     "start_seconds": 561,
+    "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -55,6 +59,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 767,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -67,6 +72,7 @@
     "channel": "Amanda Ducks",
     "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
     "start_seconds": 102,
+    "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -79,6 +85,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 54,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -91,6 +98,7 @@
     "channel": "Amanda Ducks",
     "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
     "start_seconds": 1011,
+    "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -103,6 +111,7 @@
     "channel": "A Japanese Vegan's Kitchen CH",
     "thumbnail_url": "https://i.ytimg.com/vi/eG0tXlljTtI/mqdefault.jpg",
     "start_seconds": null,
+    "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
     "has_ingredients": false
@@ -115,6 +124,7 @@
     "channel": "Amanda Ducks",
     "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
     "start_seconds": 685,
+    "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -127,6 +137,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 177,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -139,6 +150,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 400,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -151,6 +163,7 @@
     "channel": "Edgy Veg",
     "thumbnail_url": "https://i.ytimg.com/vi/H0tkAEL6CS8/mqdefault.jpg",
     "start_seconds": null,
+    "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
     "has_ingredients": true
@@ -163,6 +176,7 @@
     "channel": "Mina Rome",
     "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
     "start_seconds": 661,
+    "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
     "has_ingredients": true

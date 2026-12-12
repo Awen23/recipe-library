@@ -10,50 +10,65 @@ const route = getRouteApi('/')
 
 /** The whole library: a search box over the matching recipes. */
 export function Library() {
-  const { q = '' } = route.useSearch()
+  const { search = '' } = route.useSearch()
   const navigate = route.useNavigate()
-  const recipes = useRecipes({ search: q || undefined })
+  const recipes = useRecipes({ search: search || undefined })
 
-  const search = useCallback(
+  const setSearch = useCallback(
     (text: string) =>
-      navigate({ search: { q: text || undefined }, replace: true }),
+      navigate({
+        search: (previous) => ({ ...previous, search: text || undefined }),
+        replace: true,
+      }),
     [navigate],
   )
+
+  // While a new search loads, the last results stay on screen, dimmed.
+  const searching = recipes.isPlaceholderData
 
   return (
     <div className={styles.page}>
       <header className={styles.header}>
         <h1 className={styles.title}>Recipe Library</h1>
-        <SearchBox value={q} onSearch={search} />
+        <SearchBox
+          className={styles.search}
+          value={search}
+          onSearch={setSearch}
+        />
       </header>
       <main>
-        {recipes.isPending ? (
-          <p className={styles.status}>Loading recipes…</p>
-        ) : recipes.isError ? (
+        <p className={styles.status} aria-live="polite">
+          {recipes.isPending
+            ? 'Loading recipes…'
+            : recipes.isError
+              ? ''
+              : searching
+                ? 'Searching…'
+                : countText(recipes.data.length, search)}
+        </p>
+        {recipes.isError && (
           <p className={styles.status} role="alert">
-            The recipes couldn't be loaded. Is the API running?
+            The recipes couldn’t be loaded. Is the API running?
           </p>
-        ) : (
-          <>
-            <p className={styles.status} aria-live="polite">
-              {countText(recipes.data.length, q)}
-            </p>
-            <ul className={styles.grid}>
-              {recipes.data.map((recipe) => (
-                <li key={recipe.id}>
-                  <RecipeCard recipe={recipe} />
-                </li>
-              ))}
-            </ul>
-          </>
+        )}
+        {recipes.data && (
+          <ul className={styles.grid} aria-busy={searching}>
+            {recipes.data.map((recipe) => (
+              <li key={recipe.id}>
+                <RecipeCard recipe={recipe} />
+              </li>
+            ))}
+          </ul>
         )}
       </main>
     </div>
   )
 }
 
-function countText(count: number, q: string): string {
-  const recipes = count === 1 ? '1 recipe' : `${count} recipes`
-  if (!q) return recipes
-  return count === 0 ? `No recipes match “${q}”.` : `${recipes} match “${q}”`
+function countText(count: number, search: string): string {
+  if (!search) return count === 1 ? '1 recipe' : `${count} recipes`
+  if (count === 0) return `No recipes match “${search}”.`
+  return count === 1
+    ? `1 recipe matches “${search}”`
+    : `${count} recipes match “${search}”`
 }
