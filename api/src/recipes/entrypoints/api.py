@@ -120,6 +120,7 @@ class RecipeFilters(BaseModel):
     interest: list[Interest] = []
     verdict: list[Verdict] = []
     cooked: bool | None = None
+    rated: bool | None = None
     has_ingredients: bool | None = None
     include_not_for_me: bool = False
     sort: Sort = "name"
@@ -201,6 +202,7 @@ def list_recipes(
         interest=filters.interest,
         verdict=filters.verdict,
         cooked=filters.cooked,
+        rated=filters.rated,
         has_ingredients=filters.has_ingredients,
         include_not_for_me=filters.include_not_for_me,
         sort=filters.sort,

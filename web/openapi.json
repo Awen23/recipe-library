@@ -70,6 +70,22 @@
             }
           },
           {
+            "name": "rated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rated"
+            }
+          },
+          {
             "name": "has_ingredients",
             "in": "query",
             "required": false,

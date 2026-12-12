@@ -82,3 +82,18 @@
 .empty > p {
   margin: 0;
 }
+
+/* Sits before the sort, on the right. */
+.unrated {
+  margin-left: auto;
+}
+
+.unrated[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.unrated[aria-pressed='true']::before {
+  content: '✓ ';
+}

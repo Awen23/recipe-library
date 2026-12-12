@@ -133,4 +133,37 @@ describe('filters', () => {
     await userEvent.click(clear.at(-1)!)
     expect(router.state.location.searchStr).toBe('')
   })
+
+  it('show only what’s not rated yet, without the rating filters', async () => {
+    const queries = recordQueries()
+    const { router } = renderApp('/?interest=curious')
+    const unrated = await screen.findByRole('button', { name: 'Not rated yet' })
+
+    await userEvent.click(unrated)
+
+    expect(router.state.location.searchStr).toBe('?rated=false')
+    await waitFor(() => expect(queries.at(-1)).toBe('?rated=false&sort=name'))
+    expect(
+      await screen.findByText('14 recipes not rated yet'),
+    ).toBeInTheDocument()
+    expect(unrated).toHaveAttribute('aria-pressed', 'true')
+    expect(
+      screen.queryByRole('group', { name: 'Interest' }),
+    ).not.toBeInTheDocument()
+    expect(screen.getByText(/^Filters/)).toHaveTextContent(
+      'Filters: Not rated yet',
+    )
+
+    await userEvent.click(unrated)
+    expect(router.state.location.searchStr).toBe('')
+  })
+
+  it('say when everything is rated', async () => {
+    server.use(http.get('/api/recipes', () => HttpResponse.json([])))
+    renderApp('/?rated=false')
+
+    expect(
+      await screen.findByText('Every recipe here is rated.'),
+    ).toBeInTheDocument()
+  })
 })

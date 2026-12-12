@@ -100,7 +100,7 @@ def test_the_rating_filters_reach_find_recipes(
     oats = recipe_id(split, "Overnight oats")
     client.put(f"/api/recipes/{oats}/verdict", json={"verdict": "regularly"})
 
-    for params in [{"verdict": "regularly"}, {"cooked": "true"}]:
+    for params in [{"verdict": "regularly"}, {"cooked": "true"}, {"rated": "true"}]:
         response = client.get("/api/recipes", params=params)
         assert response.status_code == 200
         assert [recipe["id"] for recipe in response.json()] == [oats], params

@@ -112,6 +112,7 @@ export type ListRecipesParams = {
   interest?: Interest[];
   verdict?: Verdict[];
   cooked?: boolean | null;
+  rated?: boolean | null;
   has_ingredients?: boolean | null;
   include_not_for_me?: boolean;
   sort?: Sort;

@@ -35,32 +35,39 @@ export function Filters({ search, onChange }: Props) {
         )}
       </summary>
       <div className={styles.body}>
-        <ChooseMany
-          legend="Interest"
-          options={INTERESTS}
-          chosen={search.interest}
-          onChange={(interest) => onChange({ interest })}
-        />
-        <ChooseOne
-          legend="Cooked"
-          options={[
-            { label: 'Any', value: undefined },
-            { label: 'Cooked', value: true },
-            { label: 'Not yet', value: false },
-          ]}
-          chosen={search.cooked}
-          // A verdict means it's been cooked, so "not yet" clears them.
-          onChange={(cooked) =>
-            onChange(cooked === false ? { cooked, verdict: [] } : { cooked })
-          }
-        />
-        {search.cooked !== false && (
-          <ChooseMany
-            legend="Verdict"
-            options={VERDICTS}
-            chosen={search.verdict}
-            onChange={(verdict) => onChange({ verdict })}
-          />
+        {/* An unrated recipe has none of these. */}
+        {search.rated !== false && (
+          <>
+            <ChooseMany
+              legend="Interest"
+              options={INTERESTS}
+              chosen={search.interest}
+              onChange={(interest) => onChange({ interest })}
+            />
+            <ChooseOne
+              legend="Cooked"
+              options={[
+                { label: 'Any', value: undefined },
+                { label: 'Cooked', value: true },
+                { label: 'Not yet', value: false },
+              ]}
+              chosen={search.cooked}
+              // A verdict means it's been cooked, so "not yet" clears them.
+              onChange={(cooked) =>
+                onChange(
+                  cooked === false ? { cooked, verdict: [] } : { cooked },
+                )
+              }
+            />
+            {search.cooked !== false && (
+              <ChooseMany
+                legend="Verdict"
+                options={VERDICTS}
+                chosen={search.verdict}
+                onChange={(verdict) => onChange({ verdict })}
+              />
+            )}
+          </>
         )}
         <ChooseOne
           legend="Ingredients"
@@ -95,6 +102,9 @@ export function Filters({ search, onChange }: Props) {
 /** The filters that are on, as the chips name them. */
 function describe(search: LibrarySearch): string[] {
   return [
+    ...(search.rated === undefined
+      ? []
+      : [search.rated ? 'Rated' : 'Not rated yet']),
     ...search.interest.map((interest) => interestLabels[interest]),
     ...(search.cooked === undefined
       ? []

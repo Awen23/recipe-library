@@ -596,6 +596,7 @@ def find_recipes(
     interest: Sequence[Interest] = (),
     verdict: Sequence[Verdict] = (),
     cooked: bool | None = None,
+    rated: bool | None = None,
     has_ingredients: bool | None = None,
     include_not_for_me: bool = False,
     sort: Sort = "name",
@@ -606,7 +607,7 @@ def find_recipes(
 
     "not_for_me" recipes are left out unless `include_not_for_me` is set or
     `interest` names them. Every word of `search` must be in the name or a line.
-    `cooked` means having a verdict.
+    `cooked` means having a verdict, and `rated` having an interest or a verdict.
     """
     conditions: list[ColumnElement[bool]] = [videos.c.removed_at.is_(None)]
     # Each word may be anywhere: "leek pasta" finds pasta with a leek line.
@@ -621,6 +622,12 @@ def find_recipes(
     if cooked is not None:
         has_verdict = recipe_ratings.c.verdict.is_not(None)
         conditions.append(has_verdict if cooked else not_(has_verdict))
+    if rated is not None:
+        has_rating = or_(
+            recipe_ratings.c.interest.is_not(None),
+            recipe_ratings.c.verdict.is_not(None),
+        )
+        conditions.append(has_rating if rated else not_(has_rating))
     if has_ingredients is not None:
         conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
 

@@ -144,6 +144,19 @@ def test_recipes_can_be_found_by_whether_ive_cooked_them(filled: Engine) -> None
     assert "Overnight oats" not in not_cooked
 
 
+def test_recipes_can_be_found_by_whether_ive_rated_them(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "curious")
+    set_verdict(filled, recipe_id(filled, "Raspberry oat bars"), "regularly")
+    # Rated, then cleared: not rated any more.
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), "want_to_cook")
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), None)
+
+    assert names(filled, rated=True) == ["Overnight oats", "Raspberry oat bars"]
+    not_rated = names(filled, rated=False)
+    assert len(not_rated) == 12
+    assert "Tofu enchiladas" in not_rated
+
+
 def test_recipes_can_be_found_by_whether_they_have_ingredients(
     filled: Engine,
 ) -> None:

@@ -56,8 +56,28 @@ export function Library() {
                 ? ''
                 : searching
                   ? 'Searching…'
-                  : countText(recipes.data.length, params.search, filtered)}
+                  : countText(recipes.data.length, params)}
           </p>
+          <button
+            type="button"
+            className={styles.unrated}
+            aria-pressed={params.rated === false}
+            // An unrated recipe has no interest or verdict, so those filters go.
+            onClick={() =>
+              change(
+                params.rated === false
+                  ? { rated: undefined }
+                  : {
+                      rated: false,
+                      interest: [],
+                      verdict: [],
+                      cooked: undefined,
+                    },
+              )
+            }
+          >
+            Not rated yet
+          </button>
           <SortControl
             sort={params.sort}
             descending={params.descending}
@@ -71,6 +91,7 @@ export function Library() {
         )}
         {recipes.data?.length === 0 && filtered && (
           <div className={styles.empty}>
+            {params.rated === false && <p>Every recipe here is rated.</p>}
             {(params.interest.length > 0 || params.verdict.length > 0) && (
               <p>Rating filters only find recipes you’ve rated.</p>
             )}
@@ -94,8 +115,15 @@ export function Library() {
   )
 }
 
-function countText(count: number, search: string, filtered: boolean): string {
-  const narrowed = filtered ? ' with these filters' : ''
+function countText(count: number, params: LibrarySearch): string {
+  const { search } = params
+  const narrowed = !isFiltered(params)
+    ? ''
+    : isFiltered({ ...params, rated: undefined })
+      ? ' with these filters'
+      : params.rated
+        ? ' rated'
+        : ' not rated yet'
   if (count === 0) {
     return search
       ? `No recipes match “${search}”${narrowed}.`

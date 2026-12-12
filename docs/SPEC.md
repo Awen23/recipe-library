@@ -35,6 +35,7 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Links to other videos** (YouTube, TikTok, Instagram): some creators link the video a recipe was shown in. That video's description could be read for the ingredients.
 - **Addresses behind hostnames:** links to this computer or to private IP addresses are refused, but a hostname that resolves to one isn't checked yet. Add it before the app is hosted.
 - **A verdict after "want to cook":** cooking doesn't clear the interest, so a recipe judged "not again" still shows under "want to cook". The verdict could win in filters, or set the interest.
+- **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
 Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters.
@@ -220,6 +221,6 @@ A UI I can use every day to find something to cook: search and filter the librar
 2. **Filters and sort:** interest, verdict, cooked or not, with ingredients or not, and showing "not for me"; sort by name, interest or verdict, either way.
 3. **Rating:** set and clear interest and verdict from the list.
 4. **Details:** a `GET /recipes/{id}` route and a view of a recipe's ingredients, method and where they came from.
-5. **One more feature,** the most useful one the reviews of sections 1–4 point to, in the API and the UI.
+5. **One more feature,** the most useful one the reviews of sections 1–4 point to, in the API and the UI. Chosen: **"not rated yet"** (`GET /api/recipes?rated=false`, and a toggle by the sort). The library starts unrated, so rating it is the first job, and nothing showed what was left. A cook mode (screen kept on, ingredients ticked off) came second, but needs no API.
 
 *Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.

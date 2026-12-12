@@ -12,6 +12,7 @@ export interface LibrarySearch {
   interest: Interest[]
   verdict: Verdict[]
   cooked?: boolean
+  rated?: boolean
   has_ingredients?: boolean
   sort: Sort
   descending: boolean
@@ -31,6 +32,7 @@ export const NO_FILTERS = {
   interest: [],
   verdict: [],
   cooked: undefined,
+  rated: undefined,
   has_ingredients: undefined,
 } satisfies Partial<LibrarySearch>
 
@@ -45,6 +47,7 @@ export function parseLibrarySearch(
     interest: list(raw.interest, Object.values(Interest)),
     verdict: list(raw.verdict, Object.values(Verdict)),
     cooked: flag(raw.cooked),
+    rated: flag(raw.rated),
     has_ingredients: flag(raw.has_ingredients),
     sort:
       Object.values(Sort).find((sort) => sort === raw.sort) ?? DEFAULTS.sort,
@@ -58,6 +61,7 @@ export function isFiltered(search: LibrarySearch): boolean {
     search.interest.length > 0 ||
     search.verdict.length > 0 ||
     search.cooked !== undefined ||
+    search.rated !== undefined ||
     search.has_ingredients !== undefined
   )
 }
@@ -70,6 +74,7 @@ export function toApiParams(search: LibrarySearch): ListRecipesParams {
     interest: search.interest,
     verdict: search.verdict,
     cooked: search.cooked,
+    rated: search.rated,
     has_ingredients: search.has_ingredients,
     sort: search.sort,
     descending: search.descending || undefined,
