@@ -59,6 +59,7 @@
 .watch {
   display: inline-block;
   margin-bottom: 0.75rem;
+  color: var(--green);
   font-weight: 600;
 }
 

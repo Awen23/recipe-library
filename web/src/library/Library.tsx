@@ -36,16 +36,22 @@ export function Library() {
   )
 
   return (
-    <div className={styles.page}>
+    <>
       <header className={styles.header}>
-        <h1 className={styles.title}>Recipe Library</h1>
-        <SearchBox
-          className={styles.search}
-          value={params.search}
-          onSearch={setSearch}
-        />
+        <div className={styles.headerContent}>
+          <img className={styles.logo} src="/favicon.svg" alt="" />
+          <div>
+            <h1 className={styles.title}>Recipe Library</h1>
+            <p className={styles.tagline}>From my cooking playlist</p>
+          </div>
+          <SearchBox
+            className={styles.search}
+            value={params.search}
+            onSearch={setSearch}
+          />
+        </div>
       </header>
-      <main>
+      <main className={styles.page}>
         <Filters params={params} onChange={change} />
         <div className={styles.toolbar}>
           <p className={styles.status} aria-live="polite">
@@ -91,7 +97,7 @@ export function Library() {
         )}
       </main>
       <Outlet />
-    </div>
+    </>
   )
 }
 

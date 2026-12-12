@@ -15,7 +15,8 @@
   font-size: 0.9rem;
 }
 
-.chip {
+/* :where() so the global chosen style, from index.css, wins. */
+:where(.chip) {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;

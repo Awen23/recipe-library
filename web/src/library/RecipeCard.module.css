@@ -5,6 +5,11 @@
   border: 1px solid var(--border);
   border-radius: 0.75rem;
   background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.card:hover {
+  border-color: var(--accent);
 }
 
 .thumbnail {
@@ -43,6 +48,7 @@
   margin-top: auto;
   padding-top: 0.3rem;
   align-self: flex-start;
+  color: var(--green);
   font-weight: 600;
   font-size: 0.9rem;
 }
