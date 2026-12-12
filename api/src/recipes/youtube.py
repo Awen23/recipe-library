@@ -56,6 +56,22 @@ class Video:
 
 
 @dataclass(frozen=True)
+class PlaylistItem:
+    """One entry in a playlist. Deleted and private videos keep theirs."""
+
+    video_id: str
+    added_at: str  # when the video was added to the playlist
+
+    @classmethod
+    def from_api(cls, item: dict[str, Any]) -> Self:
+        """Build a PlaylistItem from one item of a `playlistItems.list` response."""
+        return cls(
+            video_id=item["contentDetails"]["videoId"],
+            added_at=item["snippet"]["publishedAt"],
+        )
+
+
+@dataclass(frozen=True)
 class Comment:
     """A top-level comment on a video."""
 
@@ -111,20 +127,20 @@ class YouTubeClient:
     def __exit__(self, *exc_info: object) -> None:
         self._http.close()
 
-    def playlist_video_ids(self, playlist_id: str) -> list[str]:
-        """Return the ID of every video in the playlist, in playlist order."""
+    def playlist_items(self, playlist_id: str) -> list[PlaylistItem]:
+        """Return every item in the playlist, in playlist order."""
         params: dict[str, Any] = {
-            "part": "contentDetails",
+            "part": "snippet,contentDetails",
             "playlistId": playlist_id,
             "maxResults": PAGE_SIZE,
         }
         page = self._get("playlistItems", params)
-        video_ids = _video_ids_on(page)
+        items = _playlist_items_on(page)
         while "nextPageToken" in page:
             params["pageToken"] = page["nextPageToken"]
             page = self._get("playlistItems", params)
-            video_ids.extend(_video_ids_on(page))
-        return video_ids
+            items.extend(_playlist_items_on(page))
+        return items
 
     def videos(self, video_ids: Sequence[str]) -> list[Video]:
         """Fetch details for these videos.
@@ -168,9 +184,9 @@ class YouTubeClient:
         return body
 
 
-def _video_ids_on(page: dict[str, Any]) -> list[str]:
-    """The video IDs on one page of a `playlistItems` response."""
-    return [item["contentDetails"]["videoId"] for item in page["items"]]
+def _playlist_items_on(page: dict[str, Any]) -> list[PlaylistItem]:
+    """The items on one page of a `playlistItems` response."""
+    return [PlaylistItem.from_api(item) for item in page["items"]]
 
 
 def _is_by_creator(thread: dict[str, Any]) -> bool:

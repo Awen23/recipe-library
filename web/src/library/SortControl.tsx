@@ -4,6 +4,7 @@ import { oneOf } from './params'
 import styles from './SortControl.module.css'
 
 const SORTS = optionsOf(Object.values(Sort), {
+  added: 'Recently added',
   name: 'Name',
   interest: 'Interest',
   verdict: 'Verdict',
@@ -39,7 +40,11 @@ export function SortControl({ sort, descending, onChange }: Props) {
       <button
         type="button"
         aria-pressed={descending}
-        title={sort === 'name' ? undefined : 'Unrated recipes stay last'}
+        title={
+          sort === 'interest' || sort === 'verdict'
+            ? 'Unrated recipes stay last'
+            : undefined
+        }
         onClick={() => onChange({ descending: !descending })}
       >
         <span className="visually-hidden">Reverse order: </span>
@@ -49,9 +54,11 @@ export function SortControl({ sort, descending, onChange }: Props) {
   )
 }
 
-// The API lists ratings keenest first, so that's the forward order.
+// The API lists the newest and keenest first, so that's the forward order.
 function directionText(sort: Sort, descending: boolean): string {
   switch (sort) {
+    case 'added':
+      return descending ? 'Oldest first' : 'Newest first'
     case 'name':
       return descending ? 'Z to A' : 'A to Z'
     case 'interest':

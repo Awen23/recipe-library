@@ -26,4 +26,20 @@ describe('sorting', () => {
       screen.getByRole('button', { name: /Least keen first/ }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
+
+  it('starts with the recipes added to the playlist last', async () => {
+    const queries = recordQueries()
+    const { router } = renderApp()
+
+    expect(
+      await screen.findByRole('combobox', { name: 'Sort by' }),
+    ).toHaveDisplayValue('Recently added')
+    await userEvent.click(screen.getByRole('button', { name: /Newest first/ }))
+
+    expect(router.state.location.searchStr).toBe('?descending=true')
+    await waitFor(() =>
+      expect(queries.at(-1)).toBe('?sort=added&descending=true'),
+    )
+    expect(screen.getByRole('button', { name: /Oldest first/ })).toBeVisible()
+  })
 })

@@ -62,10 +62,11 @@
   }
 }
 
-.search {
+/* Two classes, to outweigh the global input style. */
+.header .search {
   flex: 1 1 18rem;
   margin-left: 0.5rem;
-  border-color: transparent;
+  border-color: var(--on-brand-muted);
 }
 
 .toolbar {

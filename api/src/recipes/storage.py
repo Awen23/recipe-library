@@ -34,6 +34,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    bindparam,
     case,
     event,
     func,
@@ -119,6 +120,9 @@ videos = Table(
     Column("thumbnail_url", String, nullable=False),
     Column("embeddable", Boolean, nullable=False),
     Column("first_seen_at", DateTime, nullable=False),
+    # When it was added to the playlist. Empty for videos stored before this was kept,
+    # until the next fetch.
+    Column("added_at", DateTime, nullable=True),
     # Set when a fetch no longer finds the video, instead of deleting it, so its
     # recipes and their ratings are kept.
     Column("removed_at", DateTime, nullable=True),
@@ -285,7 +289,8 @@ def save_playlist(
     """Store the videos that are new to the database, with their channels, chapters
     and creator comments, and mark the stored videos that have left the playlist.
 
-    Stored videos are otherwise left as they are. It all happens in one transaction.
+    Stored videos only get their added date refreshed. It all happens in one
+    transaction.
     `now` is when this fetch happened.
     """
     now = now or _utc_now()
@@ -306,7 +311,11 @@ def save_playlist(
             channels,
             [{"id": id_, "title": title} for id_, title in new_channels.items()],
         )
-        _insert(connection, videos, [_video_row(video, now) for video in new])
+        _insert(
+            connection,
+            videos,
+            [_video_row(video, playlist.added_at[video.id], now) for video in new],
+        )
         _insert(connection, chapters, [r for v in new for r in _chapter_rows(v)])
         _insert(
             connection,
@@ -317,6 +326,17 @@ def save_playlist(
                 for comment in playlist.creator_comments.get(video.id, ())
             ],
         )
+
+        # Every stored video, so older rows get a date and re-added ones a new one.
+        stored = [video.id for video in playlist.videos if video.id in stored_videos]
+        if stored:
+            connection.execute(
+                update(videos)
+                # Not the column names, which SQLAlchemy keeps for itself.
+                .where(videos.c.id == bindparam("id_"))
+                .values(added_at=bindparam("added")),
+                [{"id_": id_, "added": _utc(playlist.added_at[id_])} for id_ in stored],
+            )
 
         removed = connection.execute(
             update(videos)
@@ -707,13 +727,18 @@ def _summary(row: Row[Any]) -> RecipeSummary:
 
 
 def _order(sort: Sort, descending: bool) -> list[ColumnElement[Any]]:
-    """What to order by. Ratings sort by level, as listed in their types, with
-    unrated recipes last either way. Ties go by name A to Z, then ID."""
+    """What to order by. "added" lists the videos added to the playlist last first,
+    keeping each video's recipes together in video order. Ratings sort by level, as
+    listed in their types, with unrated recipes last either way. Other ties go by
+    name A to Z, then ID."""
     # So "this with steak…" isn't after "Z…". Only A-Z are lowered on SQLite.
     name = func.lower(recipes.c.name)
     match sort:
         case "name":
             return [name.desc() if descending else name, recipes.c.id]
+        case "added":
+            added = videos.c.added_at if descending else videos.c.added_at.desc()
+            return [added.nulls_last(), videos.c.id, recipes.c.position]
         case "interest":
             column, levels = recipe_ratings.c.interest, INTERESTS
         case "verdict":
@@ -760,7 +785,7 @@ def _insert(
         connection.execute(insert(table), rows)
 
 
-def _video_row(video: Video, now: datetime) -> dict[str, Any]:
+def _video_row(video: Video, added_at: str, now: datetime) -> dict[str, Any]:
     return {
         "id": video.id,
         "channel_id": video.channel_id,
@@ -771,6 +796,7 @@ def _video_row(video: Video, now: datetime) -> dict[str, Any]:
         "thumbnail_url": video.thumbnail_url,
         "embeddable": video.embeddable,
         "first_seen_at": now,
+        "added_at": _utc(added_at),
         "removed_at": None,
     }
 

@@ -1,5 +1,6 @@
 """Finding recipes with `find_recipes`, and reading one with `get_recipe`."""
 
+from itertools import groupby
 from typing import Any
 
 import pytest
@@ -234,6 +235,61 @@ def test_sorting_by_name_ignores_case(filled: Engine) -> None:
     found = names(filled)
 
     assert found.index("overnight oats") == found.index("Overnight focaccia") + 1
+
+
+# Newest first: when each was added to the playlist.
+VIDEOS_BY_ADDED = [
+    "eG0tXlljTtI",
+    "H0tkAEL6CS8",
+    "whr7iOKRXTA",
+    "gOxwhuntyMY",
+    "nHr9LqK3PKc",
+]
+
+
+def video_ids(engine: Engine, **filters: Any) -> list[str]:
+    """Each recipe's video, with runs of the same video kept as one."""
+    found = [recipe.video_id for recipe in find_recipes(engine, **filters)]
+    return [id_ for id_, _ in groupby(found)]
+
+
+@pytest.mark.parametrize("descending", [True, False])
+def test_recipes_can_be_sorted_by_when_their_video_was_added(
+    filled: Engine, descending: bool
+) -> None:
+    order = VIDEOS_BY_ADDED[::-1] if descending else VIDEOS_BY_ADDED
+
+    assert video_ids(filled, sort="added", descending=descending) == order
+
+
+def test_sorting_by_added_keeps_each_videos_recipes_in_video_order(
+    filled: Engine,
+) -> None:
+    meal_prep = "nHr9LqK3PKc"
+    with filled.connect() as connection:
+        in_video_order = list(
+            connection.scalars(
+                select(recipes.c.name)
+                .where(recipes.c.video_id == meal_prep)
+                .order_by(recipes.c.position)
+            )
+        )
+
+    for descending in (True, False):
+        found = find_recipes(filled, sort="added", descending=descending)
+        in_meal_prep = [r.name for r in found if r.video_id == meal_prep]
+        assert in_meal_prep == in_video_order
+
+
+@pytest.mark.parametrize("descending", [True, False])
+def test_videos_with_no_added_date_sort_last(filled: Engine, descending: bool) -> None:
+    """Not from the data: a video stored before dates were kept."""
+    with filled.begin() as connection:
+        connection.execute(
+            update(videos).where(videos.c.id == "eG0tXlljTtI").values(added_at=None)
+        )
+
+    assert video_ids(filled, sort="added", descending=descending)[-1] == "eG0tXlljTtI"
 
 
 def rate_interests(engine: Engine) -> None:

@@ -625,6 +625,7 @@
       "Sort": {
         "type": "string",
         "enum": [
+          "added",
           "name",
           "interest",
           "verdict"

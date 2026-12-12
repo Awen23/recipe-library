@@ -26,7 +26,7 @@ describe('filters', () => {
     )
     await waitFor(() =>
       expect(queries.at(-1)).toBe(
-        '?interest=want_to_cook&interest=curious&sort=name',
+        '?interest=want_to_cook&interest=curious&sort=added',
       ),
     )
   })
@@ -41,7 +41,7 @@ describe('filters', () => {
 
     await waitFor(() =>
       expect(queries.at(-1)).toBe(
-        '?cooked=false&has_ingredients=true&sort=name',
+        '?cooked=false&has_ingredients=true&sort=added',
       ),
     )
   })
@@ -103,7 +103,7 @@ describe('filters', () => {
     renderApp('/?interest=5_stars&cooked=maybe&sort=rating&page=2')
 
     await screen.findByText('14 recipes')
-    expect(queries).toEqual(['?sort=name'])
+    expect(queries).toEqual(['?sort=added'])
   })
 
   it('say when they leave nothing, and offer to clear them', async () => {
@@ -130,7 +130,7 @@ describe('filters', () => {
     await userEvent.click(unrated)
 
     expect(router.state.location.searchStr).toBe('?rated=false')
-    await waitFor(() => expect(queries.at(-1)).toBe('?rated=false&sort=name'))
+    await waitFor(() => expect(queries.at(-1)).toBe('?rated=false&sort=added'))
     expect(await screen.findByText('14 unrated recipes')).toBeInTheDocument()
     expect(unrated).toHaveAttribute('aria-pressed', 'true')
     expect(

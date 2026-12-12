@@ -98,6 +98,7 @@ export type Sort = typeof Sort[keyof typeof Sort];
 
 
 export const Sort = {
+  added: 'added',
   name: 'name',
   interest: 'interest',
   verdict: 'verdict',

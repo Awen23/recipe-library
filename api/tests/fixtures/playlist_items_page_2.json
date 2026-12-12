@@ -2,21 +2,33 @@
   "kind": "youtube#playlistItemListResponse",
   "items": [
     {
+      "snippet": {
+        "publishedAt": "2025-12-27T16:49:54Z"
+      },
       "contentDetails": {
         "videoId": "eG0tXlljTtI"
       }
     },
     {
+      "snippet": {
+        "publishedAt": "2025-05-05T16:30:00Z"
+      },
       "contentDetails": {
         "videoId": "gOxwhuntyMY"
       }
     },
     {
+      "snippet": {
+        "publishedAt": "2025-10-09T22:37:35Z"
+      },
       "contentDetails": {
         "videoId": "H0tkAEL6CS8"
       }
     },
     {
+      "snippet": {
+        "publishedAt": "2026-10-28T22:41:26Z"
+      },
       "contentDetails": {
         "videoId": "d9yFMrsKQWk"
       }

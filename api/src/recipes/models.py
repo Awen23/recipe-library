@@ -21,7 +21,7 @@ type Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_
 type Source = Literal["link", "description", "comment"]
 
 # What a list of recipes can be sorted by.
-type Sort = Literal["name", "interest", "verdict"]
+type Sort = Literal["added", "name", "interest", "verdict"]
 
 
 @dataclass(frozen=True)

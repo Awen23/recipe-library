@@ -23,7 +23,7 @@ export const DEFAULTS = {
   search: '',
   interest: [],
   verdict: [],
-  sort: 'name',
+  sort: 'added',
   descending: false,
 } satisfies Partial<LibraryParams>
 
