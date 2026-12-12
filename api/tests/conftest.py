@@ -10,7 +10,8 @@ from alembic.config import Config
 from sqlalchemy import Engine
 
 from recipes.ai import Claude
-from recipes.building import build_recipes
+from recipes.building import build_recipes, fill_details
+from recipes.fetching import fetch_linked_pages
 from recipes.playlist import fetch_playlist
 from recipes.storage import PYPROJECT, create_engine, save_playlist
 from recipes.youtube import YouTubeClient
@@ -77,4 +78,16 @@ def split(fetched: Engine) -> Engine:
     answers, without their details."""
     with Claude("test-key", transport=FakeClaudeApi().transport) as claude:
         build_recipes(fetched, claude)
+    return fetched
+
+
+@pytest.fixture
+def filled(fetched: Engine) -> Engine:
+    """The fixture videos fully built, with their details: 14 recipes, 13 of them
+    with ingredients."""
+    with recipe_web().fetcher() as fetcher:
+        fetch_linked_pages(fetched, fetcher)
+    with Claude("test-key", transport=FakeClaudeApi().transport) as claude:
+        build_recipes(fetched, claude)
+        fill_details(fetched, claude)
     return fetched

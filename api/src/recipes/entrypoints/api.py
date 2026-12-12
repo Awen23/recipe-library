@@ -11,13 +11,13 @@ from datetime import datetime
 from typing import Annotated, Any, TypedDict
 
 from dotenv import load_dotenv
-from fastapi import Depends, FastAPI, Request
+from fastapi import Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from sqlalchemy import Engine
 
 from recipes import storage
-from recipes.models import Interest, Ratings, Verdict
+from recipes.models import Interest, Ratings, RecipeSummary, Sort, Verdict
 
 
 class State(TypedDict):
@@ -91,9 +91,68 @@ class RatingsResponse(BaseModel):
         )
 
 
+class RecipeFilters(BaseModel):
+    """`GET /recipes`'s query string. A list repeats its parameter:
+    `?interest=curious&interest=want_to_cook`."""
+
+    # So a misspelt filter is refused, not ignored.
+    model_config = ConfigDict(extra="forbid")
+
+    search: str | None = None
+    interest: list[Interest] = []
+    verdict: list[Verdict] = []
+    cooked: bool | None = None
+    has_ingredients: bool | None = None
+    include_not_for_me: bool = False
+    sort: Sort = "name"
+    descending: bool = False
+
+
+class RecipeSummaryResponse(BaseModel):
+    id: int
+    name: str
+    video_id: str
+    start_seconds: int | None  # null when it isn't known
+    interest: Interest | None
+    verdict: Verdict | None
+    has_ingredients: bool
+
+    @classmethod
+    def of(cls, recipe: RecipeSummary) -> RecipeSummaryResponse:
+        return cls(
+            id=recipe.id,
+            name=recipe.name,
+            video_id=recipe.video_id,
+            start_seconds=recipe.start_seconds,
+            interest=recipe.interest,
+            verdict=recipe.verdict,
+            has_ingredients=recipe.has_ingredients,
+        )
+
+
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"description": "No recipe has this ID."}
 }
+
+
+@app.get("/recipes")
+def list_recipes(
+    filters: Annotated[RecipeFilters, Query()], engine: DatabaseEngine
+) -> list[RecipeSummaryResponse]:
+    """The recipes that match every filter given. "not_for_me" recipes are left out
+    unless `include_not_for_me` is set or `interest` names them."""
+    found = storage.find_recipes(
+        engine,
+        search=filters.search,
+        interest=filters.interest,
+        verdict=filters.verdict,
+        cooked=filters.cooked,
+        has_ingredients=filters.has_ingredients,
+        include_not_for_me=filters.include_not_for_me,
+        sort=filters.sort,
+        descending=filters.descending,
+    )
+    return [RecipeSummaryResponse.of(recipe) for recipe in found]
 
 
 @app.put("/recipes/{recipe_id}/interest", responses=NOT_FOUND)

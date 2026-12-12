@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, get_args
+from typing import Any, assert_never, get_args
 
 import sqlalchemy
 from alembic.config import Config
@@ -21,6 +21,7 @@ from sqlalchemy import (
     Boolean,
     CheckConstraint,
     Column,
+    ColumnElement,
     DateTime,
     Engine,
     ForeignKey,
@@ -31,8 +32,13 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    case,
     event,
+    func,
     insert,
+    literal,
+    not_,
+    or_,
     select,
     update,
 )
@@ -47,6 +53,8 @@ from recipes.models import (
     Line,
     Ratings,
     RecipeName,
+    RecipeSummary,
+    Sort,
     StoredPage,
     Verdict,
     VideoToFill,
@@ -572,6 +580,111 @@ def _rate(
             )
         ).one()
     return Ratings(row.interest, row.verdict, row.updated_at)
+
+
+def find_recipes(
+    engine: Engine,
+    *,
+    search: str | None = None,
+    interest: Sequence[Interest] = (),
+    verdict: Sequence[Verdict] = (),
+    cooked: bool | None = None,
+    has_ingredients: bool | None = None,
+    include_not_for_me: bool = False,
+    sort: Sort = "name",
+    descending: bool = False,
+) -> list[RecipeSummary]:
+    """The playlist's recipes that match every filter given, sorted by `sort`
+    (see `_order`).
+
+    "not_for_me" recipes are left out unless `include_not_for_me` is set or
+    `interest` names them. `cooked` means having a verdict.
+    """
+    has_lines = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
+    conditions: list[ColumnElement[bool]] = [videos.c.removed_at.is_(None)]
+    if search and (term := search.strip()):
+        conditions.append(_mentions(term))
+    if interest:
+        conditions.append(recipe_ratings.c.interest.in_(interest))
+    elif not include_not_for_me:
+        # Not `!=`, which is never true for NULL: unrated recipes would go too.
+        conditions.append(recipe_ratings.c.interest.is_distinct_from("not_for_me"))
+    if verdict:
+        conditions.append(recipe_ratings.c.verdict.in_(verdict))
+    if cooked is not None:
+        has_verdict = recipe_ratings.c.verdict.is_not(None)
+        conditions.append(has_verdict if cooked else not_(has_verdict))
+    if has_ingredients is not None:
+        conditions.append(has_lines if has_ingredients else not_(has_lines))
+
+    query = (
+        select(
+            recipes.c.id,
+            recipes.c.name,
+            recipes.c.video_id,
+            recipes.c.start_seconds,
+            recipe_ratings.c.interest,
+            recipe_ratings.c.verdict,
+            has_lines.label("has_ingredients"),
+        )
+        # Outer, to keep the recipes I haven't rated.
+        .select_from(recipes.join(videos).outerjoin(recipe_ratings))
+        .where(*conditions)
+        .order_by(*_order(sort, descending))
+    )
+    with engine.connect() as connection:
+        rows = connection.execute(query).all()
+    return [
+        RecipeSummary(
+            id=row.id,
+            name=row.name,
+            video_id=row.video_id,
+            start_seconds=row.start_seconds,
+            interest=row.interest,
+            verdict=row.verdict,
+            has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
+        )
+        for row in rows
+    ]
+
+
+def _order(sort: Sort, descending: bool) -> list[ColumnElement[Any]]:
+    """What to order by. Ratings sort by level, as listed in their types, with
+    unrated recipes last either way. Ties go by name A to Z, then ID."""
+    # So "this with steak…" isn't after "Z…". Only A-Z are lowered on SQLite.
+    name = func.lower(recipes.c.name)
+    match sort:
+        case "name":
+            return [name.desc() if descending else name, recipes.c.id]
+        case "interest":
+            column, levels = recipe_ratings.c.interest, INTERESTS
+        case "verdict":
+            column, levels = recipe_ratings.c.verdict, VERDICTS
+        case _:
+            assert_never(sort)
+    rank = case({level: i for i, level in enumerate(levels)}, value=column)
+    by_rank = rank.desc() if descending else rank.asc()
+    return [by_rank.nulls_last(), name, recipes.c.id]
+
+
+def _mentions(term: str) -> ColumnElement[bool]:
+    """Whether a recipe's name or one of its ingredient lines contains `term`,
+    ignoring case (only A-Z on SQLite). `autoescape` makes a typed % or _ match
+    itself.
+
+    `json_each` searches each line's text rather than the stored JSON, whose keys
+    would match "note". Postgres would use `jsonb_array_elements`.
+    """
+    line = func.json_each(recipes.c.ingredients).table_valued("value")
+    in_a_line = (
+        select(literal(1))
+        .select_from(line)
+        .where(
+            func.json_extract(line.c.value, "$.text").icontains(term, autoescape=True)
+        )
+        .exists()
+    )
+    return or_(recipes.c.name.icontains(term, autoescape=True), in_a_line)
 
 
 def _lines(lines: Sequence[Line] | None) -> list[dict[str, Any]] | None:

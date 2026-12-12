@@ -27,6 +27,107 @@ def recipe_id(engine: Engine, name: str) -> int:
     return found
 
 
+def test_listing_answers_with_each_recipes_summary(
+    client: TestClient, split: Engine
+) -> None:
+    """Its description has no timestamps, so where it starts isn't known."""
+    response = client.get("/recipes", params={"search": "sausage"})
+
+    assert response.status_code == 200
+    assert response.json() == [
+        {
+            "id": recipe_id(split, "Spicy seitan sausage"),
+            "name": "Spicy seitan sausage",
+            "video_id": "eG0tXlljTtI",
+            "start_seconds": None,
+            "interest": None,
+            "verdict": None,
+            "has_ingredients": False,
+        }
+    ]
+
+
+def test_a_list_filter_is_given_by_repeating_it(
+    client: TestClient, split: Engine
+) -> None:
+    for name, interest in [
+        ("Overnight oats", "want_to_cook"),
+        ("Raspberry oat bars", "curious"),
+        ("Tofu enchiladas", "not_for_me"),
+    ]:
+        client.put(
+            f"/recipes/{recipe_id(split, name)}/interest", json={"interest": interest}
+        )
+
+    response = client.get(
+        "/recipes", params=[("interest", "want_to_cook"), ("interest", "curious")]
+    )
+
+    assert response.status_code == 200
+    assert [recipe["name"] for recipe in response.json()] == [
+        "Overnight oats",
+        "Raspberry oat bars",
+    ]
+
+
+def test_not_for_me_recipes_are_left_out_unless_asked_for(
+    client: TestClient, split: Engine
+) -> None:
+    enchiladas = recipe_id(split, "Tofu enchiladas")
+    client.put(f"/recipes/{enchiladas}/interest", json={"interest": "not_for_me"})
+
+    left_out = client.get("/recipes").json()
+    included = client.get("/recipes", params={"include_not_for_me": "true"}).json()
+
+    assert enchiladas not in [recipe["id"] for recipe in left_out]
+    assert enchiladas in [recipe["id"] for recipe in included]
+
+
+def test_the_rating_filters_reach_find_recipes(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/recipes/{oats}/verdict", json={"verdict": "regularly"})
+
+    for params in [{"verdict": "regularly"}, {"cooked": "true"}]:
+        response = client.get("/recipes", params=params)
+        assert response.status_code == 200
+        assert [recipe["id"] for recipe in response.json()] == [oats], params
+
+
+def test_the_ingredients_filter_reaches_find_recipes(client: TestClient) -> None:
+    """These recipes are split but not filled in, so none has ingredients yet."""
+    without = client.get("/recipes", params={"has_ingredients": "false"})
+    with_them = client.get("/recipes", params={"has_ingredients": "true"})
+
+    assert (without.status_code, with_them.status_code) == (200, 200)
+    assert (len(without.json()), with_them.json()) == (14, [])
+
+
+def test_recipes_can_be_sorted_backwards(client: TestClient) -> None:
+    forwards = client.get("/recipes", params={"sort": "name"}).json()
+    backwards = client.get(
+        "/recipes", params={"sort": "name", "descending": "true"}
+    ).json()
+
+    assert len(forwards) == 14
+    assert backwards == forwards[::-1]
+
+
+@pytest.mark.parametrize(
+    "params",
+    [{"serach": "tofu"}, {"sort": "rating"}, {"interest": "5 stars"}],
+    ids=str,
+)
+def test_a_filter_that_isnt_known_is_refused(
+    client: TestClient, params: dict[str, str]
+) -> None:
+    """Not from the data: a misspelt filter, a made-up sort and a made-up level."""
+    response = client.get("/recipes", params=params)
+
+    assert response.status_code == 422
+
+
 def test_setting_interest_answers_with_the_ratings(
     client: TestClient, split: Engine
 ) -> None:
