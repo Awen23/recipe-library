@@ -16,8 +16,8 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 1. **Understand the playlist.** Fetch it, and measure what's actually there: how recipes are split across videos, how Shorts differ, and where recipe details live. *(Done: findings in Section 4.)*
 2. **Useful info for every recipe.** Split each video into its recipes, each with a name, a start time where there is one, and its ingredients and method wherever they can be found. Plain code does what it can, and AI does the parts Phase 1 showed plain code can't. *(Done: Section 5.)*
 3. **Rating, sorting and search.** Everything the UI needs from the data. Rate my interest in each recipe before cooking it ("not for me" hides it, such as the recipes in a multi-recipe video I don't care about), and what I thought after cooking it, so the library can be filtered down to what I'd actually cook. Search over names and ingredients, in one function. Tidy what the library shows, such as videos that aren't recipes. *(Done: Section 6.)*
-4. **The API.** FastAPI routes to refresh the playlist in the background, and for anything Phase 3 didn't add a route for, with response models that give the frontend its types. Access control, so only I can change ratings or start a refresh. Run locally: nothing is deployed yet.
-5. **The UI, deployed.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API. Then the whole app is deployed to Fly.io, with backups of the database.
+4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Not planned yet.)*
+5. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database.
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
@@ -175,7 +175,7 @@ Everything the UI needs from the data, so Phases 4 and 5 only expose it. I can:
 
 I hide videos that aren't recipes by rating them "not for me".
 
-Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the rest of the API: refreshing, access control, and the routes for what's already built.
+Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the routes the UI needs, and Phase 5 adds refreshing and access control.
 
 ### How the data is kept
 - **My ratings are kept apart from built data,** in their own table, one row per recipe. Building never reads or writes them, and a recipe without a row has no ratings and is shown.
