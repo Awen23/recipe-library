@@ -48,6 +48,11 @@
   font-size: 0.9rem;
 }
 
+/* Still here until the list changes, but faded: it won't be next time. */
+.card[data-interest='not_for_me'] :is(.thumbnail, .name) {
+  opacity: 0.45;
+}
+
 /* On a phone, a row with a small thumbnail, so more fit on screen. */
 @media (width < 36rem) {
   .card {

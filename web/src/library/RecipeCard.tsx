@@ -7,7 +7,10 @@ export function RecipeCard({ recipe }: { recipe: RecipeSummaryResponse }) {
   const url = watchUrl(recipe.video_id, recipe.start_seconds)
   const shared = recipe.recipes_in_video > 1
   return (
-    <article className={styles.card}>
+    <article
+      className={styles.card}
+      data-interest={recipe.interest ?? undefined}
+    >
       {/* A second way to the same video, so it's left out of tabbing. */}
       <a href={url} target="_blank" rel="noreferrer" tabIndex={-1} aria-hidden>
         <img

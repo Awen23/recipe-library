@@ -3,12 +3,19 @@ import { interestLabels, verdictLabels } from './labels'
 import styles from './RatingControls.module.css'
 import { useRate } from './useRate'
 
+type Rated = Pick<RecipeSummaryResponse, 'id' | 'name' | 'interest' | 'verdict'>
+
+interface Props {
+  recipe: Rated
+  className?: string
+}
+
 /** Set a recipe's interest with one tap (tap again to clear), and its verdict
  * once it's been cooked. */
-export function RatingControls({ recipe }: { recipe: RecipeSummaryResponse }) {
+export function RatingControls({ recipe, className = '' }: Props) {
   const rate = useRate(recipe.id)
   return (
-    <div className={styles.rating}>
+    <div className={`${styles.rating} ${className}`}>
       <div
         className={styles.interest}
         role="group"
@@ -20,8 +27,13 @@ export function RatingControls({ recipe }: { recipe: RecipeSummaryResponse }) {
             <button
               key={interest}
               type="button"
-              className={styles[interest]}
+              data-interest={interest}
               aria-pressed={chosen}
+              title={
+                interest === 'not_for_me'
+                  ? 'Hides it from the library'
+                  : undefined
+              }
               onClick={() =>
                 rate.mutate({ interest: chosen ? null : interest })
               }
@@ -36,25 +48,27 @@ export function RatingControls({ recipe }: { recipe: RecipeSummaryResponse }) {
         aria-label={`Verdict on ${recipe.name}`}
         value={recipe.verdict ?? ''}
         onChange={(event) =>
-          rate.mutate({
-            verdict:
-              Object.values(Verdict).find((v) => v === event.target.value) ??
-              null,
-          })
+          rate.mutate({ verdict: toVerdict(event.target.value) })
         }
       >
-        <option value="">Not cooked yet</option>
+        <option value="">Cooked it?</option>
         {Object.values(Verdict).map((verdict) => (
           <option key={verdict} value={verdict}>
             Cooked: {verdictLabels[verdict]}
           </option>
         ))}
       </select>
-      {rate.isError && (
-        <p className={styles.error} role="alert">
-          That rating couldn’t be saved.
-        </p>
-      )}
+      <p className={rate.isError ? styles.error : styles.note} role="status">
+        {rate.isError
+          ? 'That rating couldn’t be saved.'
+          : recipe.interest === 'not_for_me'
+            ? 'Hidden from the library from now on.'
+            : ''}
+      </p>
     </div>
   )
+}
+
+function toVerdict(value: string): Verdict | null {
+  return Object.values(Verdict).find((verdict) => verdict === value) ?? null
 }

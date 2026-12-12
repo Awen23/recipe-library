@@ -7,39 +7,41 @@ import {
   setVerdict,
   type Verdict,
 } from '../api/generated'
+import { recipeKeys } from './queries'
 
 /** One rating to set, or to clear with null. */
-export type Rating = { interest: Interest | null } | { verdict: Verdict | null }
+export type RatingChange =
+  { interest: Interest | null } | { verdict: Verdict | null }
 
-const LISTS = ['recipes', 'list']
-
-/** Rate recipe `id`. Every list shows the new rating at once, goes back if the
- * API refuses it, and is then fetched again, in case the rating moves the recipe
- * in or out of it. */
+/** Rate recipe `id`. Lists show it at once and keep the card where it is, even
+ * if it no longer belongs, so nothing jumps; they're fetched again when next
+ * shown. */
 export function useRate(id: number) {
   const queryClient = useQueryClient()
+  const show = (change: RatingChange) =>
+    queryClient.setQueriesData<RecipeSummaryResponse[]>(
+      { queryKey: recipeKeys.lists() },
+      (list) =>
+        list?.map((recipe) =>
+          recipe.id === id ? { ...recipe, ...change } : recipe,
+        ),
+    )
+
   return useMutation({
-    mutationFn: (rating: Rating) =>
-      'interest' in rating ? setInterest(id, rating) : setVerdict(id, rating),
-    onMutate: async (rating) => {
-      await queryClient.cancelQueries({ queryKey: LISTS })
-      const before = queryClient.getQueriesData<RecipeSummaryResponse[]>({
-        queryKey: LISTS,
-      })
-      queryClient.setQueriesData<RecipeSummaryResponse[]>(
-        { queryKey: LISTS },
-        (list) =>
-          list?.map((recipe) =>
-            recipe.id === id ? { ...recipe, ...rating } : recipe,
-          ),
-      )
-      return { before }
-    },
-    onError: (_error, _rating, context) => {
-      for (const [key, list] of context?.before ?? []) {
-        queryClient.setQueryData(key, list)
-      }
-    },
-    onSettled: () => queryClient.invalidateQueries({ queryKey: ['recipes'] }),
+    // One recipe's ratings are saved in the order they were made.
+    scope: { id: `rate-${id}` },
+    mutationFn: (change: RatingChange) =>
+      'interest' in change ? setInterest(id, change) : setVerdict(id, change),
+    onMutate: show,
+    // Again, for lists that arrived while it was saving.
+    onSuccess: (_saved, change) => show(change),
+    // What's saved is unknown, so the lists on screen are fetched again.
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: recipeKeys.lists() }),
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: recipeKeys.all,
+        refetchType: 'none',
+      }),
   })
 }

@@ -15,24 +15,29 @@
   font-size: 0.8rem;
 }
 
-.interest > button[aria-pressed='true'] {
+/* Set apart, since it hides the recipe. */
+.interest > [data-interest='not_for_me'] {
+  margin-left: auto;
+}
+
+.interest > [aria-pressed='true'] {
   border-color: transparent;
   color: var(--on-accent);
 }
 
-.interest > button[aria-pressed='true']::before {
+.interest > [aria-pressed='true']::before {
   content: '✓ ';
 }
 
-.want_to_cook[aria-pressed='true'] {
-  background: var(--want);
+[data-interest='want_to_cook'][aria-pressed='true'] {
+  background: var(--interest-want);
 }
 
-.curious[aria-pressed='true'] {
-  background: var(--curious);
+[data-interest='curious'][aria-pressed='true'] {
+  background: var(--interest-curious);
 }
 
-.not_for_me[aria-pressed='true'] {
+[data-interest='not_for_me'][aria-pressed='true'] {
   background: var(--muted);
 }
 
@@ -42,14 +47,37 @@
   font-size: 0.8rem;
 }
 
+.verdict:has(option:checked:not([value=''])) {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 .error {
   margin: 0;
   color: var(--error);
   font-size: 0.8rem;
 }
 
+.note:empty {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .interest > button,
+  .verdict {
+    min-height: 2.75rem;
+  }
+}
+
 @media (forced-colors: active) {
-  .interest > button[aria-pressed='true'] {
+  .interest > [aria-pressed='true'] {
     border: 2px solid Highlight;
   }
 }
