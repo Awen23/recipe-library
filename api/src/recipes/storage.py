@@ -217,8 +217,8 @@ recipes = Table(
 )
 
 # The levels of each rating, from the types in `models`.
-INTERESTS = get_args(Interest)
-VERDICTS = get_args(Verdict)
+INTERESTS = get_args(Interest.__value__)
+VERDICTS = get_args(Verdict.__value__)
 
 # My own ratings on recipes, set by hand: one row per recipe I've rated. Building
 # never reads or writes this table, so the ratings survive it. A recipe with no row
@@ -622,13 +622,16 @@ def find_recipes(
             recipes.c.id,
             recipes.c.name,
             recipes.c.video_id,
+            videos.c.title.label("video_title"),
+            channels.c.title.label("channel"),
+            videos.c.thumbnail_url,
             recipes.c.start_seconds,
             recipe_ratings.c.interest,
             recipe_ratings.c.verdict,
             has_lines.label("has_ingredients"),
         )
         # Outer, to keep the recipes I haven't rated.
-        .select_from(recipes.join(videos).outerjoin(recipe_ratings))
+        .select_from(recipes.join(videos).join(channels).outerjoin(recipe_ratings))
         .where(*conditions)
         .order_by(*_order(sort, descending))
     )
@@ -639,6 +642,9 @@ def find_recipes(
             id=row.id,
             name=row.name,
             video_id=row.video_id,
+            video_title=row.video_title,
+            channel=row.channel,
+            thumbnail_url=row.thumbnail_url,
             start_seconds=row.start_seconds,
             interest=row.interest,
             verdict=row.verdict,

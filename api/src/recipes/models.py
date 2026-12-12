@@ -12,13 +12,13 @@ from recipes.recipe_data import PageRecipe
 
 # How interested I am in a recipe before I've cooked it. "Not for me" hides it from
 # the library.
-Interest = Literal["want_to_cook", "curious", "not_for_me"]
+type Interest = Literal["want_to_cook", "curious", "not_for_me"]
 
 # What I thought after cooking a recipe: how often I'd make it again.
-Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
+type Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
 
 # What a list of recipes can be sorted by.
-Sort = Literal["name", "interest", "verdict"]
+type Sort = Literal["name", "interest", "verdict"]
 
 
 @dataclass(frozen=True)
@@ -37,6 +37,9 @@ class RecipeSummary:
     id: int
     name: str
     video_id: str
+    video_title: str
+    channel: str
+    thumbnail_url: str
     start_seconds: int | None  # None when it isn't known
     interest: Interest | None
     verdict: Verdict | None

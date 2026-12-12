@@ -52,7 +52,13 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[State]:
         engine.dispose()
 
 
-app = FastAPI(title="Recipe Library", lifespan=lifespan)
+# Operation IDs are the route functions' names, so the UI's generated client
+# has `listRecipes` rather than `listRecipesRecipesGet`.
+app = FastAPI(
+    title="Recipe Library",
+    lifespan=lifespan,
+    generate_unique_id_function=lambda route: route.name,
+)
 
 
 def get_engine(request: Request) -> Engine:
@@ -112,6 +118,9 @@ class RecipeSummaryResponse(BaseModel):
     id: int
     name: str
     video_id: str
+    video_title: str
+    channel: str
+    thumbnail_url: str
     start_seconds: int | None  # null when it isn't known
     interest: Interest | None
     verdict: Verdict | None
@@ -123,6 +132,9 @@ class RecipeSummaryResponse(BaseModel):
             id=recipe.id,
             name=recipe.name,
             video_id=recipe.video_id,
+            video_title=recipe.video_title,
+            channel=recipe.channel,
+            thumbnail_url=recipe.thumbnail_url,
             start_seconds=recipe.start_seconds,
             interest=recipe.interest,
             verdict=recipe.verdict,

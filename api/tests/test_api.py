@@ -39,6 +39,12 @@ def test_listing_answers_with_each_recipes_summary(
             "id": recipe_id(split, "Spicy seitan sausage"),
             "name": "Spicy seitan sausage",
             "video_id": "eG0tXlljTtI",
+            "video_title": (
+                "One bowl, No knead, Spicy Seitan Sausage Recipe. Easy! Pepperoni. "
+                "Chorizo. Vegan. ヴィーガン・ソーセージ 麵筋香腸"
+            ),
+            "channel": "A Japanese Vegan's Kitchen CH",
+            "thumbnail_url": "https://i.ytimg.com/vi/eG0tXlljTtI/mqdefault.jpg",
             "start_seconds": None,
             "interest": None,
             "verdict": None,

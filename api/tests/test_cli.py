@@ -1,3 +1,4 @@
+import json
 from functools import partial
 from pathlib import Path
 
@@ -98,3 +99,10 @@ def test_build_without_an_api_key_says_how_to_set_one(
 
     assert cli.main(["build"]) == 1
     assert "ANTHROPIC_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_openapi_prints_the_apis_schema(capsys: pytest.CaptureFixture[str]) -> None:
+    assert cli.main(["openapi"]) == 0
+
+    schema = json.loads(capsys.readouterr().out)
+    assert "/recipes" in schema["paths"]
