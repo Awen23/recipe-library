@@ -7,6 +7,7 @@ import {
 
 import { Library } from './library/Library'
 import { parseLibrarySearch } from './library/search'
+import { parseQuery, stringifyQuery } from './query'
 
 const rootRoute = createRootRoute()
 
@@ -21,7 +22,12 @@ const routeTree = rootRoute.addChildren([libraryRoute])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */
 export function createAppRouter(history?: RouterHistory) {
-  return createRouter({ routeTree, history })
+  return createRouter({
+    routeTree,
+    history,
+    parseSearch: parseQuery,
+    stringifySearch: stringifyQuery,
+  })
 }
 
 export type AppRouter = ReturnType<typeof createAppRouter>
