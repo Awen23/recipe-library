@@ -29,6 +29,7 @@ const libraryRoute = createRoute({
   component: Library,
 })
 
+// The library alone: nothing is open over it.
 const listRoute = createRoute({
   getParentRoute: () => libraryRoute,
   path: '/',

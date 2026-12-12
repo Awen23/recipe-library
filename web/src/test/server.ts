@@ -16,6 +16,13 @@ export const recipes = recipesJson as RecipeSummaryResponse[]
 /** What `GET /api/recipes/{id}` sends for each of them. */
 export const details = detailsJson as RecipeDetailsResponse[]
 
+/** The fixture recipe called `name`, with its details. */
+export function fixture(name: string): RecipeDetailsResponse {
+  const found = details.find((recipe) => recipe.name === name)
+  if (!found) throw new Error(`No fixture recipe is called ${name}`)
+  return found
+}
+
 /** A fake API. By default it answers every list with all the recipes. */
 export const server = setupServer(
   http.get('/api/recipes', () => HttpResponse.json(recipes)),

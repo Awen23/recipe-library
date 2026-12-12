@@ -41,9 +41,8 @@ export function useRate(id: number) {
     onMutate: show,
     // Again, for lists that arrived while it was saving.
     onSuccess: (_saved, change) => show(change),
-    // What's saved is unknown, so the lists on screen are fetched again.
-    onError: () =>
-      queryClient.invalidateQueries({ queryKey: recipeKeys.lists() }),
+    // What's saved is unknown, so what's on screen is fetched again.
+    onError: () => queryClient.invalidateQueries({ queryKey: recipeKeys.all }),
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: recipeKeys.all,

@@ -3,11 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { renderApp } from '../test/render'
-import { details } from '../test/server'
+import { fakeRatings } from '../test/ratings'
+import { fixture } from '../test/server'
 
-function idOf(name: string) {
-  return details.find((r) => r.name === name)!.id
-}
+const idOf = (name: string) => fixture(name).id
 
 describe('a recipe’s details', () => {
   it('open from its card, keeping the search, and close back to it', async () => {
@@ -49,9 +48,7 @@ describe('a recipe’s details', () => {
     renderApp(`/recipes/${idOf('Spicy seitan sausage')}`)
 
     expect(
-      await screen.findByText(
-        'No ingredient list was found. The video may show them.',
-      ),
+      await screen.findByText('No ingredient list was found with the video.'),
     ).toBeInTheDocument()
     expect(
       screen.queryByRole('heading', { name: 'Method' }),
@@ -73,5 +70,23 @@ describe('a recipe’s details', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       'There’s no recipe with this ID.',
     )
+  })
+  it('can be rated, which the card behind shows too', async () => {
+    fakeRatings()
+    renderApp()
+    await userEvent.click(
+      await screen.findByRole('link', { name: 'Tofu burger patties' }),
+    )
+    const dialog = within(await screen.findByRole('dialog'))
+
+    await userEvent.click(
+      await dialog.findByRole('button', { name: 'Want to cook' }),
+    )
+
+    const pressed = screen.getAllByRole('button', {
+      name: 'Want to cook',
+      pressed: true,
+    })
+    expect(pressed).toHaveLength(2)
   })
 })

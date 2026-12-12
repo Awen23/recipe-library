@@ -1,14 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { recipes } from '../test/server'
+import { fixture as recipe } from '../test/server'
 import { WatchLink } from './WatchLink'
-
-function recipe(name: string) {
-  const found = recipes.find((r) => r.name === name)
-  if (!found) throw new Error(`No fixture recipe is called ${name}`)
-  return found
-}
 
 function watchLink() {
   return screen.getByRole('link', { name: /on YouTube/ })
@@ -28,7 +22,7 @@ describe('a watch link', () => {
   it('goes to the start of a video that is just this recipe', () => {
     render(<WatchLink recipe={recipe('Blueberry baked oatmeal')} />)
 
-    expect(watchLink()).toHaveTextContent(/^Watch /)
+    expect(watchLink()).toHaveTextContent(/^Watch Blueberry baked oatmeal on/)
   })
 
   it('says when a shared video doesn’t mark where the recipe starts', () => {

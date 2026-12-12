@@ -245,20 +245,25 @@ def test_details_of_a_recipe_that_isnt_stored_are_not_found(client: TestClient) 
 
 
 # The UI's tests answer as the API does, with what it sends for the fixtures.
-UI_TEST_DATA = Path(__file__).parents[2] / "web" / "src" / "test"
+UI_TEST_DIR = Path(__file__).parents[2] / "web" / "src" / "test"
 
 
-@pytest.mark.parametrize("name", ["recipes.json", "recipe-details.json"])
-def test_the_uis_test_data_is_what_the_api_sends(filled: Engine, name: str) -> None:
-    """Rewrite it after changing the API with `UPDATE_UI_TEST_DATA=1 pytest`."""
+def test_the_uis_list_is_what_the_api_sends(filled: Engine) -> None:
     with TestClient(app) as client:
-        sent = client.get("/api/recipes").json()
-        if name == "recipe-details.json":
-            sent = [client.get(f"/api/recipes/{r['id']}").json() for r in sent]
+        _check_ui_test_data("recipes.json", client.get("/api/recipes").json())
 
-    path = UI_TEST_DATA / name
+
+def test_the_uis_details_are_what_the_api_sends(filled: Engine) -> None:
+    with TestClient(app) as client:
+        listed = client.get("/api/recipes").json()
+        sent = [client.get(f"/api/recipes/{r['id']}").json() for r in listed]
+    _check_ui_test_data("recipe-details.json", sent)
+
+
+def _check_ui_test_data(name: str, sent: object) -> None:
+    """Rewrite it after changing the API with `UPDATE_UI_TEST_DATA=1 pytest`."""
+    path = UI_TEST_DIR / name
     if os.environ.get("UPDATE_UI_TEST_DATA"):
-        path.write_text(
-            json.dumps(sent, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
-        )
+        text = json.dumps(sent, indent=2, ensure_ascii=False) + "\n"
+        path.write_text(text, encoding="utf-8")
     assert json.loads(path.read_text(encoding="utf-8")) == sent

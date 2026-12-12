@@ -30,7 +30,7 @@ npx vitest run                         # UI tests
 npm run lint && npm run format         # oxlint and prettier
 npm run build                          # type check and build
 npm run generate:api                   # after changing the API (api venv active): regenerate src/api/generated.ts
-UPDATE_UI_TEST_DATA=1 pytest           # from api/, after changing what GET /api/recipes sends: rewrite web/src/test/recipes.json
+UPDATE_UI_TEST_DATA=1 pytest           # from api/, after changing what the recipe routes send: rewrite the UI test data in web/src/test/
 
 # re-lock runtime deps after changing them, on Linux like CI and the Docker image (needs Docker running)
 MSYS_NO_PATHCONV=1 docker run --rm -v "$(pwd -W):/api" -w /api python:3.14-slim sh -c "pip install -q pip-tools && pip-compile -q --generate-hashes --strip-extras -o requirements.txt pyproject.toml"

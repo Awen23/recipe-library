@@ -1,4 +1,4 @@
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useEffect, useId, useRef } from 'react'
 
 import { ApiError } from '../api/fetch'
@@ -13,62 +13,99 @@ const route = getRouteApi('/_library/recipes/$id')
 /** A recipe's ingredients and method, in a dialog over the library. */
 export function RecipeDetails() {
   const { id } = route.useParams()
-  const navigate = route.useNavigate()
   const recipe = useRecipe(id)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
+  const router = useRouter()
 
-  // Modal, so focus stays inside and Escape closes it.
+  // Modal, so focus stays inside it.
   useEffect(() => {
     dialog.current?.showModal()
   }, [])
-  // Back to the library, with the same search and filters.
-  const close = () => navigate({ to: '/', search: true })
+
+  const name = recipe.data?.name
+  useEffect(() => {
+    if (!name) return
+    const before = document.title
+    document.title = name
+    return () => {
+      document.title = before
+    }
+  }, [name])
+
+  // Closed first, so focus goes back to the link that opened it. Opened from
+  // the library, it then goes back there, so Back won't reopen it.
+  const close = () => {
+    dialog.current?.close()
+    if (router.history.canGoBack()) router.history.back()
+    else
+      router.navigate({
+        to: '/',
+        search: true,
+        replace: true,
+        resetScroll: false,
+      })
+  }
 
   return (
     <dialog
       ref={dialog}
       className={styles.dialog}
       aria-labelledby={title}
-      onClose={close}
+      // Escape. Its close event isn't used: browsers may delay it in a hidden tab.
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      // A click on the backdrop lands on the dialog itself.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
     >
       <div className={styles.top}>
         <h2 id={title} className={styles.name}>
-          {recipe.data?.name ?? 'Recipe'}
+          {name ?? (recipe.isPending ? 'Loading recipe…' : 'Recipe')}
         </h2>
         <button type="button" onClick={close}>
           Close
         </button>
       </div>
-      {recipe.isPending ? (
-        <p className={styles.muted}>Loading…</p>
-      ) : recipe.isError ? (
-        <p role="alert">
-          {recipe.error instanceof ApiError && recipe.error.status === 404
-            ? 'There’s no recipe with this ID.'
-            : 'The recipe couldn’t be loaded. Is the API running?'}
-        </p>
-      ) : (
-        <Details recipe={recipe.data} />
-      )}
+      <div className={styles.body}>
+        {recipe.isError ? (
+          <p role="alert">{errorText(recipe.error)}</p>
+        ) : (
+          recipe.data && <Details recipe={recipe.data} />
+        )}
+      </div>
     </dialog>
   )
+}
+
+function errorText(error: Error): string {
+  // The API refuses an ID that isn't a number, and has no recipe for others.
+  return error instanceof ApiError && [404, 422].includes(error.status)
+    ? 'There’s no recipe with this ID.'
+    : 'The recipe couldn’t be loaded. Is the API running?'
 }
 
 function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
   return (
     <>
+      <img className={styles.thumbnail} src={recipe.thumbnail_url} alt="" />
       <p className={styles.muted}>
         {recipe.channel} · {recipe.video_title}
       </p>
       <WatchLink className={styles.watch} recipe={recipe} />
-      <RatingControls recipe={recipe} />
-      <h3>Ingredients</h3>
       {recipe.ingredients ? (
-        <Lines lines={recipe.ingredients} />
+        <>
+          <h3>Ingredients</h3>
+          <Lines lines={recipe.ingredients} />
+          <Source recipe={recipe} />
+        </>
       ) : (
         <p className={styles.muted}>
-          No ingredient list was found. The video may show them.
+          No ingredient list was found with the video.{' '}
+          <Source recipe={recipe} />
         </p>
       )}
       {recipe.method && (
@@ -77,12 +114,12 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
           <Lines lines={recipe.method} ordered />
         </>
       )}
-      <Source recipe={recipe} />
+      <RatingControls className={styles.rating} recipe={recipe} />
     </>
   )
 }
 
-/** Lines as written. A note (such as "For the sauce:") heads the lines after it. */
+/** Lines as written. Notes (tips, footnotes) are set apart and left unnumbered. */
 function Lines({
   lines,
   ordered = false,
@@ -102,30 +139,33 @@ function Lines({
   )
 }
 
+/** Where the lines came from, or for a recipe without them, where to look. */
 function Source({ recipe }: { recipe: RecipeDetailsResponse }) {
-  switch (recipe.source) {
-    case 'description':
-      return <p className={styles.muted}>From the video’s description.</p>
-    case 'comment':
-      return <p className={styles.muted}>From a comment on the video.</p>
-    case 'link':
-      return (
-        <p className={styles.muted}>
-          From{' '}
-          <a
-            href={recipe.source_url ?? undefined}
-            target="_blank"
-            rel="noreferrer"
-          >
-            {recipe.source_url
-              ? new URL(recipe.source_url).hostname
-              : 'a linked page'}
-            <span className="visually-hidden"> (opens in a new tab)</span>
-          </a>
-          , linked in the description.
-        </p>
-      )
-    default:
-      return null
+  if (recipe.source === 'link' && recipe.source_url) {
+    const site = (
+      <a href={recipe.source_url} target="_blank" rel="noreferrer">
+        {hostname(recipe.source_url)}
+        <span className="visually-hidden"> (opens in a new tab)</span>
+      </a>
+    )
+    return recipe.ingredients ? (
+      <span className={styles.source}>
+        From {site}, linked in the description.
+      </span>
+    ) : (
+      <>Try {site}, linked in the description.</>
+    )
   }
+  if (!recipe.ingredients) return null
+  return (
+    <span className={styles.source}>
+      {recipe.source === 'comment'
+        ? 'From a comment on the video.'
+        : 'From the video’s description.'}
+    </span>
+  )
+}
+
+function hostname(url: string): string {
+  return URL.canParse(url) ? new URL(url).hostname : url
 }

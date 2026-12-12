@@ -7,17 +7,20 @@ import { server } from './server'
 // jsdom has no scrolling; the router scrolls to the top on each page.
 window.scrollTo = () => {}
 
-// Nor modal dialogs: enough of them to open one, and close it with Escape.
+// Nor modal dialogs: enough of them to open one, and cancel it with Escape.
+const escape = (event: KeyboardEvent) => {
+  if (event.key !== 'Escape') return
+  const dialog = document.querySelector<HTMLDialogElement>('dialog[open]')
+  const cancel = new Event('cancel', { cancelable: true })
+  if (dialog?.dispatchEvent(cancel)) dialog.close()
+}
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true
-  const escape = (event: KeyboardEvent) => {
-    if (event.key === 'Escape' && this.open) this.close()
-  }
-  this.ownerDocument.addEventListener('keydown', escape)
+  document.addEventListener('keydown', escape)
 }
 HTMLDialogElement.prototype.close = function () {
   this.open = false
-  this.dispatchEvent(new Event('close'))
+  document.removeEventListener('keydown', escape)
 }
 
 beforeAll(() => server.listen({ onUnhandledFrame: 'error' }))
