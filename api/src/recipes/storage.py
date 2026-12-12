@@ -619,7 +619,7 @@ def find_recipes(
     rated: bool | None = None,
     has_ingredients: bool | None = None,
     include_not_for_me: bool = False,
-    sort: Sort = "name",
+    sort: Sort = "added",
     descending: bool = False,
 ) -> list[RecipeSummary]:
     """The playlist's recipes that match every filter given, sorted by `sort`

@@ -29,10 +29,32 @@ def names(engine: Engine, **filters: Any) -> list[str]:
     return [recipe.name for recipe in find_recipes(engine, **filters)]
 
 
-def test_with_no_filters_every_recipe_is_found_by_name(filled: Engine) -> None:
-    found = names(filled)
+# Newest first: when each was added to the playlist.
+VIDEOS_BY_ADDED = [
+    "eG0tXlljTtI",
+    "H0tkAEL6CS8",
+    "whr7iOKRXTA",
+    "gOxwhuntyMY",
+    "nHr9LqK3PKc",
+]
 
-    assert len(found) == 14
+
+def video_ids(engine: Engine, **filters: Any) -> list[str]:
+    """Each recipe's video, with runs of the same video kept as one."""
+    found = [recipe.video_id for recipe in find_recipes(engine, **filters)]
+    return [id_ for id_, _ in groupby(found)]
+
+
+def test_with_no_filters_every_recipe_is_found_newest_video_first(
+    filled: Engine,
+) -> None:
+    assert len(names(filled)) == 14
+    assert video_ids(filled) == VIDEOS_BY_ADDED
+
+
+def test_recipes_can_be_sorted_by_name(filled: Engine) -> None:
+    found = names(filled, sort="name")
+
     assert found == sorted(found, key=str.lower)
 
 
@@ -43,7 +65,7 @@ def test_a_search_finds_recipes_by_an_ingredient(filled: Engine) -> None:
 
 def test_a_search_finds_recipes_by_name_or_ingredient(filled: Engine) -> None:
     # Garlic is in the name of the tofu, and in the ingredients of all of these.
-    assert names(filled, search="garlic") == [
+    assert names(filled, search="garlic", sort="name") == [
         "Hearty vegan lasagne",
         "Peanut sweet potato stew",
         "Sticky lemon & garlic tofu",
@@ -219,7 +241,9 @@ def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> No
 
 
 def test_recipes_can_be_sorted_by_name_backwards(filled: Engine) -> None:
-    assert names(filled, descending=True) == names(filled)[::-1]
+    forwards = names(filled, sort="name")
+
+    assert names(filled, sort="name", descending=True) == forwards[::-1]
 
 
 def test_sorting_by_name_ignores_case(filled: Engine) -> None:
@@ -232,25 +256,9 @@ def test_sorting_by_name_ignores_case(filled: Engine) -> None:
             .values(name="overnight oats")
         )
 
-    found = names(filled)
+    found = names(filled, sort="name")
 
     assert found.index("overnight oats") == found.index("Overnight focaccia") + 1
-
-
-# Newest first: when each was added to the playlist.
-VIDEOS_BY_ADDED = [
-    "eG0tXlljTtI",
-    "H0tkAEL6CS8",
-    "whr7iOKRXTA",
-    "gOxwhuntyMY",
-    "nHr9LqK3PKc",
-]
-
-
-def video_ids(engine: Engine, **filters: Any) -> list[str]:
-    """Each recipe's video, with runs of the same video kept as one."""
-    found = [recipe.video_id for recipe in find_recipes(engine, **filters)]
-    return [id_ for id_, _ in groupby(found)]
 
 
 @pytest.mark.parametrize("descending", [True, False])
