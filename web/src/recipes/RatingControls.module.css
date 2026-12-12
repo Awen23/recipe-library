@@ -11,22 +11,31 @@
 
 .interest > button {
   padding: 0.2rem 0.55rem;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   font-size: 0.8rem;
 }
 
-/* Set apart, since it hides the recipe. */
+/* Set apart, since it hides the recipe; on a phone, kept on the same row. */
 .interest > [data-interest='not_for_me'] {
   margin-left: auto;
 }
 
-.interest > [aria-pressed='true'] {
-  border-color: transparent;
-  color: var(--on-accent);
+@media (width < 36rem) {
+  .interest {
+    flex-wrap: nowrap;
+  }
+
+  .interest > button {
+    padding-inline: 0.45rem;
+  }
+
+  .interest > [data-interest='not_for_me'] {
+    margin-left: 0;
+  }
 }
 
-.interest > [aria-pressed='true']::before {
-  content: '✓ ';
+.interest > [aria-pressed='true'] {
+  border-color: transparent;
 }
 
 [data-interest='want_to_cook'][aria-pressed='true'] {
@@ -53,31 +62,14 @@
   font-weight: 600;
 }
 
-.note {
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-
 .error {
   margin: 0;
-  color: var(--error);
   font-size: 0.8rem;
-}
-
-.note:empty {
-  display: none;
 }
 
 @media (pointer: coarse) {
   .interest > button,
   .verdict {
     min-height: 2.75rem;
-  }
-}
-
-@media (forced-colors: active) {
-  .interest > [aria-pressed='true'] {
-    border: 2px solid Highlight;
   }
 }

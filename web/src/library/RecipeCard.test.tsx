@@ -1,12 +1,6 @@
-import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { renderApp } from '../test/render'
-
-async function card(name: string) {
-  const heading = await screen.findByRole('heading', { name })
-  return within(heading.closest('article')!)
-}
+import { card, renderApp } from '../test/render'
 
 describe('a recipe card', () => {
   it('shows its channel and video, and the video’s other recipes', async () => {

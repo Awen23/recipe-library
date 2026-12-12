@@ -3,24 +3,35 @@ import { useRef, useState } from 'react'
 import { Interest, Verdict } from '../api/generated'
 import { interestLabels, verdictLabels } from '../recipes/labels'
 import { ChooseMany, ChooseOne } from './Choices'
-import { optionsOf } from './options'
 import styles from './Filters.module.css'
-import { isFiltered, type LibrarySearch, NO_FILTERS } from './search'
+import { optionsOf } from './options'
+import { isFiltered, type LibraryParams, NO_FILTERS } from './params'
 
 interface Props {
-  search: LibrarySearch
-  onChange: (changes: Partial<LibrarySearch>) => void
+  params: LibraryParams
+  onChange: (changes: Partial<LibraryParams>) => void
 }
 
 const INTERESTS = optionsOf(Object.values(Interest), interestLabels)
 const VERDICTS = optionsOf(Object.values(Verdict), verdictLabels)
+const COOKED = [
+  { label: 'Any', value: undefined },
+  { label: 'Cooked', value: true },
+  { label: 'Not yet', value: false },
+]
+const INGREDIENTS = [
+  { label: 'Any', value: undefined },
+  { label: 'Listed', value: true },
+  { label: 'Not listed', value: false },
+]
 
 /** Everything that narrows the list, folded away until it's wanted. */
-export function Filters({ search, onChange }: Props) {
-  const filtered = isFiltered(search)
+export function Filters({ params, onChange }: Props) {
+  const filtered = isFiltered(params)
   // Open at first if the URL has filters; after that, the user opens and closes it.
   const [open, setOpen] = useState(filtered)
   const summary = useRef<HTMLElement>(null)
+  const unrated = params.rated === false
 
   return (
     <details
@@ -31,27 +42,26 @@ export function Filters({ search, onChange }: Props) {
       <summary ref={summary} className={styles.summary}>
         Filters
         {filtered && (
-          <span className={styles.on}>: {describe(search).join(' · ')}</span>
+          <span className={styles.on}>: {describe(params).join(' · ')}</span>
         )}
       </summary>
       <div className={styles.body}>
-        {/* An unrated recipe has none of these. */}
-        {search.rated !== false && (
+        {unrated ? (
+          <p className={styles.hint}>
+            Showing recipes not rated yet, so there are no ratings to filter by.
+          </p>
+        ) : (
           <>
             <ChooseMany
               legend="Interest"
               options={INTERESTS}
-              chosen={search.interest}
+              chosen={params.interest}
               onChange={(interest) => onChange({ interest })}
             />
             <ChooseOne
               legend="Cooked"
-              options={[
-                { label: 'Any', value: undefined },
-                { label: 'Cooked', value: true },
-                { label: 'Not yet', value: false },
-              ]}
-              chosen={search.cooked}
+              options={COOKED}
+              chosen={params.cooked}
               // A verdict means it's been cooked, so "not yet" clears them.
               onChange={(cooked) =>
                 onChange(
@@ -59,11 +69,11 @@ export function Filters({ search, onChange }: Props) {
                 )
               }
             />
-            {search.cooked !== false && (
+            {params.cooked !== false && (
               <ChooseMany
                 legend="Verdict"
                 options={VERDICTS}
-                chosen={search.verdict}
+                chosen={params.verdict}
                 onChange={(verdict) => onChange({ verdict })}
               />
             )}
@@ -71,20 +81,19 @@ export function Filters({ search, onChange }: Props) {
         )}
         <ChooseOne
           legend="Ingredients"
-          options={[
-            { label: 'Any', value: undefined },
-            { label: 'Listed', value: true },
-            { label: 'Not listed', value: false },
-          ]}
-          chosen={search.has_ingredients}
+          options={INGREDIENTS}
+          chosen={params.has_ingredients}
           onChange={(has_ingredients) => onChange({ has_ingredients })}
         />
         <div className={styles.footer}>
-          <p className={styles.hint}>
-            Recipes rated “not for me” are hidden unless you choose it.
-          </p>
+          {!unrated && (
+            <p className={styles.hint}>
+              Recipes rated “not for me” are hidden unless you choose it.
+            </p>
+          )}
           <button
             type="button"
+            className={styles.clear}
             disabled={!filtered}
             onClick={() => {
               onChange(NO_FILTERS)
@@ -99,21 +108,18 @@ export function Filters({ search, onChange }: Props) {
   )
 }
 
-/** The filters that are on, as the chips name them. */
-function describe(search: LibrarySearch): string[] {
+/** The filters that are on, for the summary. */
+function describe(params: LibraryParams): string[] {
   return [
-    ...(search.rated === undefined
+    ...params.interest.map((interest) => interestLabels[interest]),
+    ...(params.cooked === undefined
       ? []
-      : [search.rated ? 'Rated' : 'Not rated yet']),
-    ...search.interest.map((interest) => interestLabels[interest]),
-    ...(search.cooked === undefined
-      ? []
-      : [search.cooked ? 'Cooked' : 'Not yet cooked']),
-    ...search.verdict.map((verdict) => verdictLabels[verdict]),
-    ...(search.has_ingredients === undefined
+      : [params.cooked ? 'Cooked' : 'Not yet cooked']),
+    ...params.verdict.map((verdict) => verdictLabels[verdict]),
+    ...(params.has_ingredients === undefined
       ? []
       : [
-          search.has_ingredients
+          params.has_ingredients
             ? 'Ingredients listed'
             : 'Ingredients not listed',
         ]),

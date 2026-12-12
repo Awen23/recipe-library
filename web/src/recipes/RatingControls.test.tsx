@@ -1,19 +1,13 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { delay } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { renderApp } from '../test/render'
+import { card as cardOf, renderApp } from '../test/render'
 import { fakeRatings } from '../test/ratings'
-import { fixture } from '../test/server'
+import { recipeNamed } from '../test/server'
 
-const lasagne = fixture('Hearty vegan lasagne')
-
-async function lasagneCard() {
-  const name = await screen.findByRole('heading', {
-    name: 'Hearty vegan lasagne',
-  })
-  return within(name.closest('article')!)
-}
+const lasagne = recipeNamed('Hearty vegan lasagne')
 
 function expectPressed(button: HTMLElement, pressed: boolean) {
   expect(button).toHaveAttribute('aria-pressed', String(pressed))
@@ -23,7 +17,7 @@ describe('rating a recipe', () => {
   it('shows the interest at once, and saves it', async () => {
     const sent = fakeRatings({ saveMs: 200 })
     renderApp()
-    const card = await lasagneCard()
+    const card = await cardOf('Hearty vegan lasagne')
 
     await userEvent.click(card.getByRole('button', { name: 'Curious' }))
 
@@ -38,7 +32,7 @@ describe('rating a recipe', () => {
   it('clears the interest when it’s tapped again', async () => {
     const sent = fakeRatings()
     renderApp()
-    const card = await lasagneCard()
+    const card = await cardOf('Hearty vegan lasagne')
     const want = card.getByRole('button', { name: 'Want to cook' })
 
     await userEvent.click(want)
@@ -54,12 +48,14 @@ describe('rating a recipe', () => {
   it('keeps a card rated “not for me” in place, faded, until the list changes', async () => {
     fakeRatings()
     const { router } = renderApp()
-    const card = await lasagneCard()
+    const card = await cardOf('Hearty vegan lasagne')
 
     await userEvent.click(card.getByRole('button', { name: 'Not for me' }))
 
     expect(
-      await card.findByText('Hidden from the library from now on.'),
+      await card.findByText(
+        'Hearty vegan lasagne is hidden from the library from now on.',
+      ),
     ).toBeInTheDocument()
     router.history.push('/?search=lasagne')
     await waitFor(() =>
@@ -72,7 +68,7 @@ describe('rating a recipe', () => {
   it('sets a verdict after cooking', async () => {
     const sent = fakeRatings()
     renderApp()
-    const card = await lasagneCard()
+    const card = await cardOf('Hearty vegan lasagne')
     const verdict = card.getByRole('combobox', {
       name: 'Verdict on Hearty vegan lasagne',
     })
@@ -88,7 +84,7 @@ describe('rating a recipe', () => {
   it('goes back and says so when the API refuses it', async () => {
     fakeRatings({ saveMs: 100, fail: true })
     renderApp()
-    const card = await lasagneCard()
+    const card = await cardOf('Hearty vegan lasagne')
     const curious = card.getByRole('button', { name: 'Curious' })
 
     await userEvent.click(curious)
@@ -98,5 +94,33 @@ describe('rating a recipe', () => {
       await card.findByText('That rating couldn’t be saved.'),
     ).toBeInTheDocument()
     await waitFor(() => expectPressed(curious, false))
+  })
+
+  it('counts down what’s left to rate, keeping the card in place', async () => {
+    fakeRatings()
+    renderApp('/?rated=false')
+    const card = await cardOf('Hearty vegan lasagne')
+    expect(await screen.findByText('14 unrated recipes')).toBeInTheDocument()
+
+    await userEvent.click(card.getByRole('button', { name: 'Curious' }))
+
+    expect(await screen.findByText('13 unrated recipes')).toBeInTheDocument()
+    expect(card.getByRole('button', { name: 'Curious' })).toBeInTheDocument()
+  })
+
+  it('keeps showing the last tap while an earlier one is still saving', async () => {
+    fakeRatings({ saveMs: 300 })
+    renderApp()
+    const card = await cardOf('Hearty vegan lasagne')
+    const curious = card.getByRole('button', { name: 'Curious' })
+
+    await userEvent.click(curious)
+    await waitFor(() => expectPressed(curious, true))
+    await userEvent.click(curious)
+    await waitFor(() => expectPressed(curious, false))
+
+    // The first save finishes while the second is still saving.
+    await delay(350)
+    expectPressed(curious, false)
   })
 })

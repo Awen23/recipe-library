@@ -157,6 +157,22 @@ def test_recipes_can_be_found_by_whether_ive_rated_them(filled: Engine) -> None:
     assert "Tofu enchiladas" in not_rated
 
 
+def test_a_recipe_whose_ratings_are_all_cleared_is_unrated(filled: Engine) -> None:
+    oats = recipe_id(filled, "Overnight oats")
+    set_verdict(filled, oats, "regularly")
+    set_verdict(filled, oats, None)
+
+    assert "Overnight oats" in names(filled, rated=False)
+
+
+def test_rated_recipes_still_hide_those_not_for_me(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "not_for_me")
+
+    assert names(filled, rated=True) == []
+    assert names(filled, rated=True, include_not_for_me=True) == ["Overnight oats"]
+    assert "Overnight oats" not in names(filled, rated=False)
+
+
 def test_recipes_can_be_found_by_whether_they_have_ingredients(
     filled: Engine,
 ) -> None:

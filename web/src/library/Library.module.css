@@ -83,17 +83,8 @@
   margin: 0;
 }
 
-/* Sits before the sort, on the right. */
+/* A chip, apart from the sort: it narrows the list, like the filters. */
 .unrated {
-  margin-left: auto;
-}
-
-.unrated[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.unrated[aria-pressed='true']::before {
-  content: '✓ ';
+  margin-right: auto;
+  border-radius: var(--radius-pill);
 }

@@ -10,10 +10,10 @@ import {
 import { Library } from './library/Library'
 import {
   DEFAULTS,
-  type LibrarySearch,
-  parseLibrarySearch,
-} from './library/search'
-import { parseQuery, stringifyQuery } from './query'
+  type LibraryParams,
+  parseLibraryParams,
+} from './library/params'
+import { parseQuery, stringifyQuery } from './urlQuery'
 import { RecipeDetails } from './recipes/RecipeDetails'
 
 const rootRoute = createRootRoute()
@@ -23,8 +23,8 @@ const libraryRoute = createRoute({
   getParentRoute: () => rootRoute,
   id: '_library',
   // Links may leave out any of it: what's missing means the default.
-  validateSearch: (raw: Partial<LibrarySearch> & SearchSchemaInput) =>
-    parseLibrarySearch(raw),
+  validateSearch: (raw: Partial<LibraryParams> & SearchSchemaInput) =>
+    parseLibraryParams(raw),
   search: { middlewares: [stripSearchParams(DEFAULTS)] },
   component: Library,
 })

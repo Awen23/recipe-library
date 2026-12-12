@@ -1,9 +1,5 @@
 .input {
   width: 100%;
   padding: 0.65rem 0.9rem;
-  font: inherit;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-  background: var(--surface);
-  color: inherit;
+  font-size: 1rem;
 }

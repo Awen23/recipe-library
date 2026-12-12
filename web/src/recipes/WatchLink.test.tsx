@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 
-import { fixture as recipe } from '../test/server'
+import { recipeNamed as recipe } from '../test/server'
 import { WatchLink } from './WatchLink'
 
 function watchLink() {

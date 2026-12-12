@@ -1,10 +1,12 @@
+import type { UseQueryResult } from '@tanstack/react-query'
 import { getRouteApi, Outlet } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
+import type { RecipeSummaryResponse } from '../api/generated'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
+import { isFiltered, type LibraryParams, NO_FILTERS, UNRATED } from './params'
 import { RecipeCard } from './RecipeCard'
-import { isFiltered, type LibrarySearch, NO_FILTERS } from './search'
 import { SearchBox } from './SearchBox'
 import { SortControl } from './SortControl'
 import { useRecipes } from './useRecipes'
@@ -16,12 +18,12 @@ export function Library() {
   const params = route.useSearch()
   const navigate = route.useNavigate()
   const recipes = useRecipes(params)
-  const filtered = isFiltered(params)
+  const unrated = params.rated === false
 
   // Each filter or sort change can be undone with the back button; the search
   // replaces itself as it's typed.
   const change = useCallback(
-    (changes: Partial<LibrarySearch>, replace = false) =>
+    (changes: Partial<LibraryParams>, replace = false) =>
       navigate({
         search: (previous) => ({ ...previous, ...changes }),
         replace,
@@ -32,9 +34,6 @@ export function Library() {
     (search: string) => change({ search }, true),
     [change],
   )
-
-  // While a new search loads, the last results stay on screen, dimmed.
-  const searching = recipes.isPlaceholderData
 
   return (
     <div className={styles.page}>
@@ -47,34 +46,16 @@ export function Library() {
         />
       </header>
       <main>
-        <Filters search={params} onChange={change} />
+        <Filters params={params} onChange={change} />
         <div className={styles.toolbar}>
           <p className={styles.status} aria-live="polite">
-            {recipes.isPending
-              ? 'Loading recipes…'
-              : recipes.isError
-                ? ''
-                : searching
-                  ? 'Searching…'
-                  : countText(recipes.data.length, params)}
+            {statusText(recipes, params)}
           </p>
           <button
             type="button"
             className={styles.unrated}
-            aria-pressed={params.rated === false}
-            // An unrated recipe has no interest or verdict, so those filters go.
-            onClick={() =>
-              change(
-                params.rated === false
-                  ? { rated: undefined }
-                  : {
-                      rated: false,
-                      interest: [],
-                      verdict: [],
-                      cooked: undefined,
-                    },
-              )
-            }
+            aria-pressed={unrated}
+            onClick={() => change(unrated ? { rated: undefined } : UNRATED)}
           >
             Not rated yet
           </button>
@@ -85,13 +66,12 @@ export function Library() {
           />
         </div>
         {recipes.isError && (
-          <p className={styles.status} role="alert">
+          <p role="alert">
             The recipes couldn’t be loaded. Is the API running?
           </p>
         )}
-        {recipes.data?.length === 0 && filtered && (
+        {recipes.data?.length === 0 && isFiltered(params) && (
           <div className={styles.empty}>
-            {params.rated === false && <p>Every recipe here is rated.</p>}
             {(params.interest.length > 0 || params.verdict.length > 0) && (
               <p>Rating filters only find recipes you’ve rated.</p>
             )}
@@ -101,7 +81,7 @@ export function Library() {
           </div>
         )}
         {recipes.data && (
-          <ul className={styles.grid} aria-busy={searching}>
+          <ul className={styles.grid} aria-busy={recipes.isPlaceholderData}>
             {recipes.data.map((recipe) => (
               <li key={recipe.id}>
                 <RecipeCard recipe={recipe} />
@@ -115,21 +95,33 @@ export function Library() {
   )
 }
 
-function countText(count: number, params: LibrarySearch): string {
+function statusText(
+  recipes: UseQueryResult<RecipeSummaryResponse[]>,
+  params: LibraryParams,
+): string {
+  if (recipes.isPending) return 'Loading recipes…'
+  if (recipes.isError) return ''
+  // While a new search loads, the last results stay on screen, dimmed.
+  if (recipes.isPlaceholderData) return 'Searching…'
+  if (params.rated !== false) return countText(recipes.data.length, params)
+  // Cards rated since the list loaded stay on screen, but are counted as done.
+  const left = recipes.data.filter((r) => !r.interest && !r.verdict).length
+  return countText(left, params)
+}
+
+function countText(count: number, params: LibraryParams): string {
   const { search } = params
-  const narrowed = !isFiltered(params)
-    ? ''
-    : isFiltered({ ...params, rated: undefined })
-      ? ' with these filters'
-      : params.rated
-        ? ' rated'
-        : ' not rated yet'
+  const noun = params.rated === false ? 'unrated recipe' : 'recipe'
+  const filters = isFiltered(params) ? ' with these filters' : ''
   if (count === 0) {
+    if (params.rated === false && !search && !filters) {
+      return 'Every recipe is rated.'
+    }
     return search
-      ? `No recipes match “${search}”${narrowed}.`
-      : `No recipes${narrowed}.`
+      ? `No ${noun}s match “${search}”${filters}.`
+      : `No ${noun}s${filters}.`
   }
-  const recipes = count === 1 ? '1 recipe' : `${count} recipes`
-  if (!search) return `${recipes}${narrowed}`
-  return `${recipes} ${count === 1 ? 'matches' : 'match'} “${search}”${narrowed}`
+  const recipes = count === 1 ? `1 ${noun}` : `${count} ${noun}s`
+  if (!search) return `${recipes}${filters}`
+  return `${recipes} ${count === 1 ? 'matches' : 'match'} “${search}”${filters}`
 }

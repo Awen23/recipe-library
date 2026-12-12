@@ -1,20 +1,13 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { renderApp } from '../test/render'
-import { recipes, server } from '../test/server'
+import { recordQueries } from '../test/server'
 
 describe('sorting', () => {
   it('asks for the sort chosen, and either way round', async () => {
-    const queries: string[] = []
-    server.use(
-      http.get('/api/recipes', ({ request }) => {
-        queries.push(new URL(request.url).search)
-        return HttpResponse.json(recipes)
-      }),
-    )
+    const queries = recordQueries()
     const { router } = renderApp()
 
     await userEvent.selectOptions(

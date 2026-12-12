@@ -4,9 +4,9 @@ import { describe, expect, it } from 'vitest'
 
 import { renderApp } from '../test/render'
 import { fakeRatings } from '../test/ratings'
-import { fixture } from '../test/server'
+import { recipeNamed } from '../test/server'
 
-const idOf = (name: string) => fixture(name).id
+const idOf = (name: string) => recipeNamed(name).id
 
 describe('a recipe’s details', () => {
   it('open from its card, keeping the search, and close back to it', async () => {

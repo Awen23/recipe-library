@@ -9,6 +9,7 @@
   --interest-want: #2f7d4f;
   --interest-curious: #8a5a00;
   --error: #b3261e;
+  --radius-pill: 999px;
 
   color-scheme: light dark;
   font-family: system-ui, sans-serif;
@@ -42,8 +43,20 @@ body {
   margin: 0;
 }
 
+/* Layouts change for phones below 36rem, in each module (media queries can't
+   use custom properties). */
+
+a {
+  color: var(--accent);
+}
+
+[role='alert'] {
+  color: var(--error);
+}
+
 button,
-select {
+select,
+input[type='search'] {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--border);
   border-radius: 0.5rem;
@@ -60,6 +73,26 @@ button {
 button:disabled {
   color: var(--muted);
   cursor: default;
+}
+
+/* Chosen: a tick as well as the colour, which forced-colors mode takes away. */
+[aria-pressed='true'],
+[data-chosen='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+[aria-pressed='true']::before,
+[data-chosen='true']::before {
+  content: '✓ ';
+}
+
+@media (forced-colors: active) {
+  [aria-pressed='true'],
+  [data-chosen='true'] {
+    border: 2px solid Highlight;
+  }
 }
 
 :focus-visible {

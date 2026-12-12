@@ -7,13 +7,13 @@ import {
 
 /** What the library's URL holds, under the API's names: `/?search=leek&
  * interest=curious` asks `GET /api/recipes?search=leek&interest=curious`. */
-export interface LibrarySearch {
+export interface LibraryParams {
   search: string
   interest: Interest[]
   verdict: Verdict[]
   cooked?: boolean
-  rated?: boolean
   has_ingredients?: boolean
+  rated?: boolean
   sort: Sort
   descending: boolean
 }
@@ -25,60 +25,74 @@ export const DEFAULTS = {
   verdict: [],
   sort: 'name',
   descending: false,
-} satisfies Partial<LibrarySearch>
+} satisfies Partial<LibraryParams>
 
-/** The filters, all off. The search and sort aren't filters. */
+/** The filter panel's filters, all off. */
 export const NO_FILTERS = {
   interest: [],
   verdict: [],
   cooked: undefined,
-  rated: undefined,
   has_ingredients: undefined,
-} satisfies Partial<LibrarySearch>
+} satisfies Partial<LibraryParams>
+
+/** Only recipes not rated yet, which have no interest or verdict to filter by. */
+export const UNRATED = {
+  rated: false,
+  interest: [],
+  verdict: [],
+  cooked: undefined,
+} satisfies Partial<LibraryParams>
 
 /** Read the URL's query, keeping only what the library understands. The router
  * also re-reads values it has already read, so `true` is as good as "true". */
-export function parseLibrarySearch(
+export function parseLibraryParams(
   raw: Record<string, unknown>,
-): LibrarySearch {
-  return {
+): LibraryParams {
+  const params: LibraryParams = {
     search:
       typeof raw.search === 'string' ? raw.search.trim() : DEFAULTS.search,
     interest: list(raw.interest, Object.values(Interest)),
     verdict: list(raw.verdict, Object.values(Verdict)),
     cooked: flag(raw.cooked),
-    rated: flag(raw.rated),
     has_ingredients: flag(raw.has_ingredients),
-    sort:
-      Object.values(Sort).find((sort) => sort === raw.sort) ?? DEFAULTS.sort,
+    rated: flag(raw.rated),
+    sort: oneOf(Object.values(Sort), raw.sort) ?? DEFAULTS.sort,
     descending: flag(raw.descending) ?? DEFAULTS.descending,
   }
+  return params.rated === false ? { ...params, ...UNRATED } : params
 }
 
-/** Whether any filter is on. */
-export function isFiltered(search: LibrarySearch): boolean {
+/** Whether any of the filter panel's filters is on. */
+export function isFiltered(params: LibraryParams): boolean {
   return (
-    search.interest.length > 0 ||
-    search.verdict.length > 0 ||
-    search.cooked !== undefined ||
-    search.rated !== undefined ||
-    search.has_ingredients !== undefined
+    params.interest.length > 0 ||
+    params.verdict.length > 0 ||
+    params.cooked !== undefined ||
+    params.has_ingredients !== undefined
   )
 }
 
-/** The API's query for `search`. Named one by one, because the router keeps keys
+/** The API's query for `params`. Named one by one, because the router keeps keys
  * it doesn't know, and the API refuses them. */
-export function toApiParams(search: LibrarySearch): ListRecipesParams {
+export function toApiParams(params: LibraryParams): ListRecipesParams {
   return {
-    search: search.search || undefined,
-    interest: search.interest,
-    verdict: search.verdict,
-    cooked: search.cooked,
-    rated: search.rated,
-    has_ingredients: search.has_ingredients,
-    sort: search.sort,
-    descending: search.descending || undefined,
+    search: params.search || undefined,
+    interest: params.interest,
+    verdict: params.verdict,
+    cooked: params.cooked,
+    has_ingredients: params.has_ingredients,
+    rated: params.rated,
+    sort: params.sort,
+    descending: params.descending || undefined,
   }
+}
+
+/** `value` if it's one of `allowed`. */
+export function oneOf<Value extends string>(
+  allowed: Value[],
+  value: unknown,
+): Value | undefined {
+  return allowed.find((option) => option === value)
 }
 
 function flag(value: unknown): boolean | undefined {
@@ -90,5 +104,5 @@ function flag(value: unknown): boolean | undefined {
 // In the order the API lists them, whatever order the URL has.
 function list<Value extends string>(value: unknown, allowed: Value[]): Value[] {
   const values = Array.isArray(value) ? value : [value]
-  return allowed.filter((level) => values.includes(level))
+  return allowed.filter((option) => values.includes(option))
 }

@@ -6,6 +6,7 @@ import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
 import { RatingControls } from './RatingControls'
 import styles from './RecipeDetails.module.css'
 import { useRecipe } from './useRecipe'
+import { ExternalLink } from './ExternalLink'
 import { WatchLink } from './WatchLink'
 
 const route = getRouteApi('/_library/recipes/$id')
@@ -96,6 +97,7 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
         {recipe.channel} · {recipe.video_title}
       </p>
       <WatchLink className={styles.watch} recipe={recipe} />
+      <RatingControls className={styles.rating} recipe={recipe} />
       {recipe.ingredients ? (
         <>
           <h3>Ingredients</h3>
@@ -114,7 +116,6 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
           <Lines lines={recipe.method} ordered />
         </>
       )}
-      <RatingControls className={styles.rating} recipe={recipe} />
     </>
   )
 }
@@ -143,10 +144,9 @@ function Lines({
 function Source({ recipe }: { recipe: RecipeDetailsResponse }) {
   if (recipe.source === 'link' && recipe.source_url) {
     const site = (
-      <a href={recipe.source_url} target="_blank" rel="noreferrer">
+      <ExternalLink href={recipe.source_url}>
         {hostname(recipe.source_url)}
-        <span className="visually-hidden"> (opens in a new tab)</span>
-      </a>
+      </ExternalLink>
     )
     return recipe.ingredients ? (
       <span className={styles.source}>

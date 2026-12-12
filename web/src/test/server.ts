@@ -17,7 +17,7 @@ export const recipes = recipesJson as RecipeSummaryResponse[]
 export const details = detailsJson as RecipeDetailsResponse[]
 
 /** The fixture recipe called `name`, with its details. */
-export function fixture(name: string): RecipeDetailsResponse {
+export function recipeNamed(name: string): RecipeDetailsResponse {
   const found = details.find((recipe) => recipe.name === name)
   if (!found) throw new Error(`No fixture recipe is called ${name}`)
   return found
@@ -36,3 +36,15 @@ export const server = setupServer(
         )
   }),
 )
+
+/** Record the query of each list the API is asked for. */
+export function recordQueries(): string[] {
+  const queries: string[] = []
+  server.use(
+    http.get('/api/recipes', ({ request }) => {
+      queries.push(new URL(request.url).search)
+      return HttpResponse.json(recipes)
+    }),
+  )
+  return queries
+}

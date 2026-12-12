@@ -1,32 +1,25 @@
 import type { RecipeSummaryResponse } from '../api/generated'
+import { ExternalLink } from './ExternalLink'
 import { formatTime, watchUrl } from './youtube'
 
-type Watched = Pick<
-  RecipeSummaryResponse,
-  'name' | 'video_id' | 'start_seconds' | 'recipes_in_video'
->
+interface Props {
+  recipe: Pick<
+    RecipeSummaryResponse,
+    'name' | 'video_id' | 'start_seconds' | 'recipes_in_video'
+  >
+  className?: string
+}
 
 /** A link to the recipe's video, from where the recipe starts if that's known. */
-export function WatchLink({
-  recipe,
-  className,
-}: {
-  recipe: Watched
-  className?: string
-}) {
+export function WatchLink({ recipe, className }: Props) {
   return (
-    <a
+    <ExternalLink
       className={className}
       href={watchUrl(recipe.video_id, recipe.start_seconds)}
-      target="_blank"
-      rel="noreferrer"
+      hiddenText={`${recipe.name} on YouTube`}
     >
       {watchText(recipe.start_seconds, recipe.recipes_in_video > 1)}
-      <span className="visually-hidden">
-        {' '}
-        {recipe.name} on YouTube (opens in a new tab)
-      </span>
-    </a>
+    </ExternalLink>
   )
 }
 

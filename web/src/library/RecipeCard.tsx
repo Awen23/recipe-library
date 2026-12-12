@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, linkOptions } from '@tanstack/react-router'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { RatingControls } from '../recipes/RatingControls'
@@ -6,21 +6,25 @@ import { WatchLink } from '../recipes/WatchLink'
 import { thumbnailSrcSet } from '../recipes/youtube'
 import styles from './RecipeCard.module.css'
 
-export function RecipeCard({ recipe }: { recipe: RecipeSummaryResponse }) {
+interface Props {
+  recipe: RecipeSummaryResponse
+}
+
+export function RecipeCard({ recipe }: Props) {
+  // Opened over the list, keeping its search and the place scrolled to.
+  const details = linkOptions({
+    to: '/recipes/$id',
+    params: { id: recipe.id },
+    search: true,
+    resetScroll: false,
+  })
   return (
     <article
       className={styles.card}
       data-interest={recipe.interest ?? undefined}
     >
       {/* A second way to the same recipe, so it's left out of tabbing. */}
-      <Link
-        to="/recipes/$id"
-        params={{ id: recipe.id }}
-        search
-        resetScroll={false}
-        tabIndex={-1}
-        aria-hidden
-      >
+      <Link {...details} tabIndex={-1} aria-hidden>
         <img
           className={styles.thumbnail}
           src={recipe.thumbnail_url}
@@ -32,14 +36,7 @@ export function RecipeCard({ recipe }: { recipe: RecipeSummaryResponse }) {
       </Link>
       <div className={styles.body}>
         <h2 className={styles.name}>
-          <Link
-            to="/recipes/$id"
-            params={{ id: recipe.id }}
-            search
-            resetScroll={false}
-          >
-            {recipe.name}
-          </Link>
+          <Link {...details}>{recipe.name}</Link>
         </h2>
         <p className={styles.meta} title={recipe.video_title}>
           {recipe.channel} · {recipe.video_title}

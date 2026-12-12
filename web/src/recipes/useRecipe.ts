@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { getRecipe } from '../api/generated'
-import { recipeKeys } from './queries'
+import { recipeKeys } from './recipeKeys'
 
 /** Recipe `id`, with its ingredients and method. */
 export function useRecipe(id: number) {

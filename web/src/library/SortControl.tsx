@@ -1,5 +1,6 @@
 import { Sort } from '../api/generated'
 import { optionsOf } from './options'
+import { oneOf } from './params'
 import styles from './SortControl.module.css'
 
 const SORTS = optionsOf(Object.values(Sort), {
@@ -24,7 +25,7 @@ export function SortControl({ sort, descending, onChange }: Props) {
           value={sort}
           onChange={(event) =>
             onChange({
-              sort: SORTS.find((s) => s.value === event.target.value)?.value,
+              sort: oneOf(Object.values(Sort), event.target.value),
             })
           }
         >

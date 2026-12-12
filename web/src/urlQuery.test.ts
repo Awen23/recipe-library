@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseQuery, stringifyQuery } from './query'
+import { parseQuery, stringifyQuery } from './urlQuery'
 
 describe('URL queries', () => {
   it('repeat the key for a list, as the API reads them', () => {

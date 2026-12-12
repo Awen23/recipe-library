@@ -106,6 +106,19 @@ def test_the_rating_filters_reach_find_recipes(
         assert [recipe["id"] for recipe in response.json()] == [oats], params
 
 
+def test_the_rated_filter_reaches_find_recipes(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/recipes/{oats}/interest", json={"interest": "curious"})
+
+    response = client.get("/api/recipes", params={"rated": "false"})
+
+    assert response.status_code == 200
+    assert oats not in [recipe["id"] for recipe in response.json()]
+    assert len(response.json()) == 13
+
+
 def test_the_ingredients_filter_reaches_find_recipes(client: TestClient) -> None:
     """These recipes are split but not filled in, so none has ingredients yet."""
     without = client.get("/api/recipes", params={"has_ingredients": "false"})

@@ -4,9 +4,9 @@ import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { renderApp } from '../test/render'
-import { recipes, server } from '../test/server'
+import { recipeNamed, recipes, server } from '../test/server'
 
-const enchiladas = recipes.filter((recipe) => recipe.name === 'Tofu enchiladas')
+const enchiladas = [recipeNamed('Tofu enchiladas')]
 
 /** Answer "leek" with the enchiladas, which have a leek line, and anything else
  * with every recipe. Records each search the API is sent. */

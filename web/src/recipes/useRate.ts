@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import {
+  getRecipe,
   type Interest,
   type RecipeDetailsResponse,
   type RecipeSummaryResponse,
@@ -8,7 +9,7 @@ import {
   setVerdict,
   type Verdict,
 } from '../api/generated'
-import { recipeKeys } from './queries'
+import { recipeKeys } from './recipeKeys'
 
 /** One rating to set, or to clear with null. */
 export type RatingChange =
@@ -19,6 +20,7 @@ export type RatingChange =
  * shown. */
 export function useRate(id: number) {
   const queryClient = useQueryClient()
+  const mutationKey = ['rate', id]
   const show = (change: RatingChange) => {
     queryClient.setQueriesData<RecipeSummaryResponse[]>(
       { queryKey: recipeKeys.lists() },
@@ -32,17 +34,32 @@ export function useRate(id: number) {
       (recipe) => recipe && { ...recipe, ...change },
     )
   }
+  // Whether this is the recipe's only rating still saving: a newer one shows
+  // what the user chose last, so it mustn't be overwritten.
+  const isLatest = () => queryClient.isMutating({ mutationKey }) === 1
 
   return useMutation({
+    mutationKey,
     // One recipe's ratings are saved in the order they were made.
     scope: { id: `rate-${id}` },
     mutationFn: (change: RatingChange) =>
       'interest' in change ? setInterest(id, change) : setVerdict(id, change),
     onMutate: show,
     // Again, for lists that arrived while it was saving.
-    onSuccess: (_saved, change) => show(change),
-    // What's saved is unknown, so what's on screen is fetched again.
-    onError: () => queryClient.invalidateQueries({ queryKey: recipeKeys.all }),
+    onSuccess: (_saved, change) => {
+      if (isLatest()) show(change)
+    },
+    // What's saved is unknown, so it's fetched, and shown in place.
+    onError: async () => {
+      if (!isLatest()) return
+      const saved = await queryClient.fetchQuery({
+        queryKey: recipeKeys.detail(id),
+        queryFn: () => getRecipe(id),
+        staleTime: 0,
+      })
+      show({ interest: saved.interest })
+      show({ verdict: saved.verdict })
+    },
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: recipeKeys.all,

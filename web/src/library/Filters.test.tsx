@@ -4,19 +4,7 @@ import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { renderApp } from '../test/render'
-import { recipes, server } from '../test/server'
-
-/** Record the query of each list the API is asked for. */
-function recordQueries() {
-  const queries: string[] = []
-  server.use(
-    http.get('/api/recipes', ({ request }) => {
-      queries.push(new URL(request.url).search)
-      return HttpResponse.json(recipes)
-    }),
-  )
-  return queries
-}
+import { recordQueries, server } from '../test/server'
 
 async function openFilters() {
   await userEvent.click(await screen.findByText('Filters'))
@@ -143,16 +131,12 @@ describe('filters', () => {
 
     expect(router.state.location.searchStr).toBe('?rated=false')
     await waitFor(() => expect(queries.at(-1)).toBe('?rated=false&sort=name'))
-    expect(
-      await screen.findByText('14 recipes not rated yet'),
-    ).toBeInTheDocument()
+    expect(await screen.findByText('14 unrated recipes')).toBeInTheDocument()
     expect(unrated).toHaveAttribute('aria-pressed', 'true')
     expect(
       screen.queryByRole('group', { name: 'Interest' }),
     ).not.toBeInTheDocument()
-    expect(screen.getByText(/^Filters/)).toHaveTextContent(
-      'Filters: Not rated yet',
-    )
+    expect(screen.getByText(/^Filters/)).toHaveTextContent(/^Filters$/)
 
     await userEvent.click(unrated)
     expect(router.state.location.searchStr).toBe('')
@@ -163,7 +147,7 @@ describe('filters', () => {
     renderApp('/?rated=false')
 
     expect(
-      await screen.findByText('Every recipe here is rated.'),
+      await screen.findByText('Every recipe is rated.'),
     ).toBeInTheDocument()
   })
 })

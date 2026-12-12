@@ -18,7 +18,7 @@ export function ChooseMany<Value>({
   return (
     <Chips legend={legend}>
       {options.map(({ value, label }) => (
-        <Chip key={label} label={label}>
+        <Chip key={label} label={label} chosen={chosen.includes(value)}>
           <input
             type="checkbox"
             className="visually-hidden"
@@ -51,7 +51,7 @@ export function ChooseOne<Value>({
   return (
     <Chips legend={legend}>
       {options.map(({ value, label }) => (
-        <Chip key={label} label={label}>
+        <Chip key={label} label={label} chosen={value === chosen}>
           <input
             type="radio"
             className="visually-hidden"
@@ -82,13 +82,15 @@ function Chips({
 
 function Chip({
   label,
+  chosen,
   children,
 }: {
   label: string
+  chosen: boolean
   children: React.ReactNode
 }) {
   return (
-    <label className={styles.chip}>
+    <label className={styles.chip} data-chosen={chosen}>
       {children}
       {label}
     </label>

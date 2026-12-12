@@ -30,7 +30,7 @@ export function SearchBox({ value, onSearch, className }: Props) {
 
   return (
     <input
-      className={`${styles.input} ${className ?? ''}`}
+      className={[styles.input, className].filter(Boolean).join(' ')}
       type="search"
       aria-label="Search recipes"
       placeholder="Search names and ingredients"
