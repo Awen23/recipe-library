@@ -52,6 +52,7 @@
 
 .star[aria-pressed='true'] {
   border-color: var(--star);
+  background: var(--surface);
   color: var(--star);
 }
 

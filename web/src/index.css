@@ -87,17 +87,12 @@ button:disabled {
   cursor: default;
 }
 
-/* Chosen: a tick as well as the colour, which forced-colors mode takes away. */
+/* Chosen. Forced-colors mode takes the colour away, so it gets a border. */
 [aria-pressed='true'],
 [data-chosen='true'] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-}
-
-[aria-pressed='true']::before,
-[data-chosen='true']::before {
-  content: '✓ ';
 }
 
 @media (forced-colors: active) {
