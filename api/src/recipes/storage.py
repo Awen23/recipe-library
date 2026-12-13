@@ -240,6 +240,8 @@ recipe_ratings = Table(
     Column("interest", String, nullable=True),
     # After cooking it: one of VERDICTS, or null if I haven't cooked it.
     Column("verdict", String, nullable=True),
+    # What wasn't great, or what to change next time: null rather than blank.
+    Column("notes", Text, nullable=True),
     Column("updated_at", DateTime, nullable=False),
     _one_of("interest", INTERESTS),
     _one_of("verdict", VERDICTS),
@@ -576,6 +578,19 @@ def set_verdict(
     return _rate(engine, recipe_id, {"verdict": verdict}, now or _utc_now())
 
 
+def set_notes(
+    engine: Engine,
+    recipe_id: int,
+    notes: str | None,
+    *,
+    now: datetime | None = None,
+) -> Ratings:
+    """Set my notes on a recipe, or clear them with None or blank notes. Returns its
+    ratings."""
+    notes = (notes or "").strip() or None
+    return _rate(engine, recipe_id, {"notes": notes}, now or _utc_now())
+
+
 def _rate(
     engine: Engine, recipe_id: int, changes: dict[str, Any], now: datetime
 ) -> Ratings:
@@ -589,7 +604,12 @@ def _rate(
         found = connection.scalar(select(recipes.c.id).where(recipes.c.id == recipe_id))
         if found is None:
             raise NoSuchRecipeError(recipe_id)
-        new_row = {"recipe_id": recipe_id, "interest": None, "verdict": None}
+        new_row = {
+            "recipe_id": recipe_id,
+            "interest": None,
+            "verdict": None,
+            "notes": None,
+        }
         statement = sqlite_insert(recipe_ratings).values(
             {**new_row, **changes, "updated_at": now}
         )
@@ -600,10 +620,11 @@ def _rate(
             ).returning(
                 recipe_ratings.c.interest,
                 recipe_ratings.c.verdict,
+                recipe_ratings.c.notes,
                 recipe_ratings.c.updated_at,
             )
         ).one()
-    return Ratings(row.interest, row.verdict, row.updated_at)
+    return Ratings(row.interest, row.verdict, row.notes, row.updated_at)
 
 
 _HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
@@ -667,6 +688,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
             recipes.c.method,
             recipes.c.source,
             recipes.c.source_url,
+            recipe_ratings.c.notes,
         )
         .where(recipes.c.id == recipe_id)
     )
@@ -680,6 +702,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
         method=_from_lines(row.method),
         source=row.source,
         source_url=row.source_url,
+        notes=row.notes,
     )
 
 

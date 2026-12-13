@@ -1,5 +1,5 @@
 """The ratings I set by hand on recipes, in `recipe_ratings`: my interest before cooking
-one, and my verdict after."""
+one, and my verdict and notes after."""
 
 from datetime import datetime
 from typing import Any
@@ -16,6 +16,7 @@ from recipes.storage import (
     recipe_ratings,
     recipes,
     set_interest,
+    set_notes,
     set_verdict,
 )
 
@@ -49,6 +50,7 @@ def test_setting_interest_stores_it(split: Engine) -> None:
             "recipe_id": oats,
             "interest": "want_to_cook",
             "verdict": None,
+            "notes": None,
             "updated_at": MONDAY,
         }
     }
@@ -59,7 +61,9 @@ def test_setting_interest_answers_with_the_ratings(split: Engine) -> None:
 
     found = set_interest(split, oats, "curious", now=MONDAY)
 
-    assert found == Ratings(interest="curious", verdict=None, updated_at=MONDAY)
+    assert found == Ratings(
+        interest="curious", verdict=None, notes=None, updated_at=MONDAY
+    )
 
 
 def test_setting_interest_again_changes_it(split: Engine) -> None:
@@ -123,6 +127,7 @@ def test_ratings_survive_building_again(split: Engine) -> None:
     oats = recipe_id(split, "Overnight oats")
     set_interest(split, oats, "want_to_cook", now=MONDAY)
     set_verdict(split, oats, "regularly", now=MONDAY)
+    set_notes(split, oats, "Less sugar", now=MONDAY)  # Not from the data
     before = ratings(split)
 
     # The same steps as `recipes build`: recipes, then their details.
@@ -131,6 +136,32 @@ def test_ratings_survive_building_again(split: Engine) -> None:
         fill_details(split, claude)
 
     assert ratings(split) == before
+
+
+def test_notes_keep_the_ratings(split: Engine) -> None:
+    """Not from the data: made-up notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+    set_verdict(split, bars, "with_changes", now=MONDAY)
+
+    found = set_notes(split, bars, "  Too sweet: halve the sugar.\n", now=TUESDAY)
+
+    assert found == Ratings(
+        interest=None,
+        verdict="with_changes",
+        notes="Too sweet: halve the sugar.",
+        updated_at=TUESDAY,
+    )
+
+
+@pytest.mark.parametrize("cleared", [None, "", " \n "], ids=repr)
+def test_notes_can_be_cleared(split: Engine, cleared: str | None) -> None:
+    """Not from the data: made-up notes, cleared with nothing or with blank notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+    set_notes(split, bars, "Too sweet")
+
+    set_notes(split, bars, cleared)
+
+    assert ratings(split)[bars]["notes"] is None
 
 
 @pytest.mark.parametrize(

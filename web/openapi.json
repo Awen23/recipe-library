@@ -307,6 +307,59 @@
           }
         }
       }
+    },
+    "/api/recipes/{recipe_id}/notes": {
+      "put": {
+        "summary": "Set Notes",
+        "description": "Set my notes on a recipe, such as what wasn't great or what to change, or\nclear them with null or blank notes.",
+        "operationId": "set_notes",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -369,6 +422,27 @@
         ],
         "title": "LineResponse"
       },
+      "NotesBody": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "title": "NotesBody"
+      },
       "RatingsResponse": {
         "properties": {
           "interest": {
@@ -391,6 +465,17 @@
               }
             ]
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -401,6 +486,7 @@
         "required": [
           "interest",
           "verdict",
+          "notes",
           "updated_at"
         ],
         "title": "RatingsResponse"
@@ -522,6 +608,17 @@
               }
             ],
             "title": "Source Url"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
           }
         },
         "type": "object",
@@ -541,7 +638,8 @@
           "ingredients",
           "method",
           "source",
-          "source_url"
+          "source_url",
+          "notes"
         ],
         "title": "RecipeDetailsResponse"
       },

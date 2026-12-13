@@ -13,7 +13,7 @@ from typing import Annotated, Any, TypedDict
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import Engine
 
 from recipes import storage
@@ -95,9 +95,14 @@ class VerdictBody(BaseModel):
     verdict: Verdict | None  # null clears it
 
 
+class NotesBody(BaseModel):
+    notes: Annotated[str | None, Field(max_length=2000)]  # null or blank clears them
+
+
 class RatingsResponse(BaseModel):
     interest: Interest | None
     verdict: Verdict | None
+    notes: str | None
     updated_at: datetime  # UTC
 
     @classmethod
@@ -105,6 +110,7 @@ class RatingsResponse(BaseModel):
         return cls(
             interest=ratings.interest,
             verdict=ratings.verdict,
+            notes=ratings.notes,
             updated_at=ratings.updated_at,
         )
 
@@ -175,6 +181,7 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
     method: list[LineResponse] | None
     source: Source | None
     source_url: str | None  # the page they came from, or the page to look at
+    notes: str | None  # my own notes on it
 
     @classmethod
     def from_details(cls, details: RecipeDetails) -> RecipeDetailsResponse:
@@ -184,6 +191,7 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
             method=LineResponse.all_of(details.method),
             source=details.source,
             source_url=details.source_url,
+            notes=details.notes,
         )
 
 
@@ -235,6 +243,15 @@ def set_verdict(
     """Set how often I'd cook a recipe again after cooking it, or clear it with
     null."""
     return RatingsResponse.of(storage.set_verdict(engine, recipe_id, body.verdict))
+
+
+@api.put("/recipes/{recipe_id}/notes", responses=NOT_FOUND)
+def set_notes(
+    recipe_id: int, body: NotesBody, engine: DatabaseEngine
+) -> RatingsResponse:
+    """Set my notes on a recipe, such as what wasn't great or what to change, or
+    clear them with null or blank notes."""
+    return RatingsResponse.of(storage.set_notes(engine, recipe_id, body.notes))
 
 
 @app.exception_handler(storage.NoSuchRecipeError)

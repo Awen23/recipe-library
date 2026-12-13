@@ -37,6 +37,10 @@ export interface LineResponse {
   note: boolean;
 }
 
+export interface NotesBody {
+  notes: string | null;
+}
+
 export type Verdict = typeof Verdict[keyof typeof Verdict];
 
 
@@ -51,6 +55,7 @@ export const Verdict = {
 export interface RatingsResponse {
   interest: Interest | null;
   verdict: Verdict | null;
+  notes: string | null;
   updated_at: string;
 }
 
@@ -80,6 +85,7 @@ export interface RecipeDetailsResponse {
   method: LineResponse[] | null;
   source: Source | null;
   source_url: string | null;
+  notes: string | null;
 }
 
 export interface RecipeSummaryResponse {
@@ -260,5 +266,30 @@ export const setVerdict = async (recipeId: number,
   {
     ...options,
     ...jsonRequestOptions('PUT', verdictBody, options?.headers)
+  }
+);}
+
+
+
+export const getSetNotesUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/recipes/${recipeId}/notes`
+}
+
+/**
+ * Set my notes on a recipe, such as what wasn't great or what to change, or
+ * clear them with null or blank notes.
+ * @summary Set Notes
+ */
+export const setNotes = async (recipeId: number,
+    notesBody: NotesBody, options?: Parameters<typeof apiFetch>[1]): Promise<RatingsResponse> => {
+
+  return apiFetch<RatingsResponse>(getSetNotesUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', notesBody, options?.headers)
   }
 );}

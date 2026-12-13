@@ -193,6 +193,38 @@ def test_a_verdict_can_be_cleared_with_null(client: TestClient, split: Engine) -
     assert response.json()["verdict"] is None
 
 
+def test_notes_show_in_a_recipes_details(client: TestClient, split: Engine) -> None:
+    """Not from the data: made-up notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": "Too sweet"})
+
+    assert response.json()["notes"] == "Too sweet"
+    assert client.get(f"/api/recipes/{bars}").json()["notes"] == "Too sweet"
+
+
+def test_notes_can_be_cleared_with_null(client: TestClient, split: Engine) -> None:
+    """Not from the data: made-up notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+    client.put(f"/api/recipes/{bars}/notes", json={"notes": "Too sweet"})
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": None})
+
+    assert response.json()["notes"] is None
+
+
+def test_notes_longer_than_2000_characters_are_refused(
+    client: TestClient, split: Engine
+) -> None:
+    """Not from the data: made-up notes, one character too long."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": "a" * 2001})
+
+    assert response.status_code == 422
+    assert client.get(f"/api/recipes/{bars}").json()["notes"] is None
+
+
 @pytest.mark.parametrize(
     ("rating", "body"),
     [("interest", {"interest": "5 stars"}), ("verdict", {"verdict": "loved it"})],

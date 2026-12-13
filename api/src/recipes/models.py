@@ -33,6 +33,7 @@ class Ratings:
 
     interest: Interest | None
     verdict: Verdict | None
+    notes: str | None  # what wasn't great, or what to change
     updated_at: datetime
 
 
@@ -76,6 +77,7 @@ class RecipeDetails:
     method: list[Line] | None
     source: Source | None
     source_url: str | None
+    notes: str | None  # my own notes on it
 
 
 @dataclass(frozen=True)
