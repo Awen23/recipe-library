@@ -8,7 +8,14 @@ from alembic.config import Config
 from sqlalchemy import insert, inspect
 from sqlalchemy.exc import IntegrityError
 
-from recipes.storage import channels, chapters, create_engine, recipes, videos
+from recipes.storage import (
+    channels,
+    chapters,
+    create_engine,
+    recipe_ratings,
+    recipes,
+    videos,
+)
 
 TABLES = {
     "channels",
@@ -81,6 +88,34 @@ def test_details_say_who_set_them(alembic_config: Config) -> None:
                 insert(recipes).values(
                     **recipe, name_by="code", start_by="code", details_by="guess"
                 )
+            )
+
+
+def test_a_verdict_can_be_again_with_changes(alembic_config: Config) -> None:
+    """Not from the data: checks the verdicts the database allows, since
+    `alembic check` doesn't compare checks."""
+    command.upgrade(alembic_config, "head")
+    with create_engine().begin() as connection:
+        connection.execute(insert(channels).values(id="UC1", title="A channel"))
+        connection.execute(insert(videos).values(**VIDEO, channel_id="UC1"))
+        connection.execute(
+            insert(recipes).values(
+                id=1,
+                video_id=VIDEO["id"],
+                position=0,
+                name="Mayak tofu",
+                name_by="code",
+                start_by="code",
+            )
+        )
+        rating = {"recipe_id": 1, "updated_at": datetime(2026, 1, 1)}
+
+        connection.execute(
+            insert(recipe_ratings).values(**rating, verdict="with_changes")
+        )
+        with pytest.raises(IntegrityError):
+            connection.execute(
+                recipe_ratings.update().values(verdict="with_some_changes")
             )
 
 

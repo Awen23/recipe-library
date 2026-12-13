@@ -44,6 +44,7 @@ export const Verdict = {
   regularly: 'regularly',
   once_in_a_while: 'once_in_a_while',
   special_occasion: 'special_occasion',
+  with_changes: 'with_changes',
   not_again: 'not_again',
 } as const;
 
