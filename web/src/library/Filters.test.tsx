@@ -46,6 +46,17 @@ describe('filters', () => {
     )
   })
 
+  it('ask for starred recipes, and say the filter is on', async () => {
+    const queries = recordQueries()
+    renderApp()
+    await openFilters()
+
+    await userEvent.click(screen.getByRole('radio', { name: 'Starred' }))
+
+    await waitFor(() => expect(queries.at(-1)).toBe('?starred=true&sort=added'))
+    expect(screen.getByText(/^Filters/)).toHaveTextContent('Filters: Starred')
+  })
+
   it('hide verdicts once “not yet” cooked is chosen, and clear them', async () => {
     const { router } = renderApp('/?verdict=regularly')
 

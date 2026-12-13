@@ -29,11 +29,12 @@ export function fakeRatings({
     http.get('/api/recipes/:id', ({ params }) => {
       const id = Number(params.id)
       const rated = stored.find((r) => r.id === id)!
-      const { interest, verdict, notes = null } = rated
+      const { interest, verdict, starred, notes = null } = rated
       return HttpResponse.json({
         ...details.find((r) => r.id === id),
         interest,
         verdict,
+        starred,
         notes,
       })
     }),
@@ -53,6 +54,7 @@ export function fakeRatings({
         interest: null,
         verdict: null,
         notes: null,
+        starred: false,
         ...body,
         updated_at: '',
       })

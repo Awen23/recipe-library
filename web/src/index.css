@@ -13,6 +13,7 @@
   --green: #23744a;
   --interest-want: var(--green);
   --interest-curious: #8a5a00;
+  --star: #a86b00;
   --error: #b3261e;
   --radius-pill: 999px;
 
@@ -38,6 +39,7 @@
     --on-accent: #16121d;
     --green: #7fd1a0;
     --interest-curious: #f2c46b;
+    --star: #ffd166;
     --error: #ff8a80;
   }
 }

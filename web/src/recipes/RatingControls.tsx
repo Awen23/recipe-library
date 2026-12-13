@@ -5,12 +5,15 @@ import styles from './RatingControls.module.css'
 import { useRate } from './useRate'
 
 interface Props {
-  recipe: Pick<RecipeSummaryResponse, 'id' | 'name' | 'interest' | 'verdict'>
+  recipe: Pick<
+    RecipeSummaryResponse,
+    'id' | 'name' | 'interest' | 'verdict' | 'starred'
+  >
   className?: string
 }
 
-/** Set a recipe's interest with one tap (tap again to clear), and its verdict
- * once it's been cooked. */
+/** Set a recipe's interest with one tap (tap again to clear), its verdict once
+ * it's been cooked, and a star to make it next. */
 export function RatingControls({ recipe, className }: Props) {
   const rate = useRate(recipe.id)
   return (
@@ -42,26 +45,39 @@ export function RatingControls({ recipe, className }: Props) {
           )
         })}
       </div>
-      <select
-        className={styles.verdict}
-        aria-label={`Verdict on ${recipe.name}`}
-        value={recipe.verdict ?? ''}
-        onChange={(event) =>
-          rate.mutate({
-            verdict: oneOf(Object.values(Verdict), event.target.value) ?? null,
-          })
-        }
-      >
-        <option value="">Cooked it?</option>
-        {Object.values(Verdict).map((verdict) => (
-          <option key={verdict} value={verdict}>
-            Cooked: {verdictLabels[verdict]}
-          </option>
-        ))}
-      </select>
+      <div className={styles.cooked}>
+        <select
+          className={styles.verdict}
+          aria-label={`Verdict on ${recipe.name}`}
+          value={recipe.verdict ?? ''}
+          onChange={(event) =>
+            rate.mutate({
+              verdict:
+                oneOf(Object.values(Verdict), event.target.value) ?? null,
+            })
+          }
+        >
+          <option value="">Cooked it?</option>
+          {Object.values(Verdict).map((verdict) => (
+            <option key={verdict} value={verdict}>
+              Cooked: {verdictLabels[verdict]}
+            </option>
+          ))}
+        </select>
+        <button
+          type="button"
+          className={styles.star}
+          aria-label={`Star ${recipe.name}`}
+          aria-pressed={recipe.starred}
+          title="To make next"
+          onClick={() => rate.mutate({ starred: !recipe.starred })}
+        >
+          {recipe.starred ? '★' : '☆'}
+        </button>
+      </div>
       {rate.isError && (
         <p className={styles.error} role="alert">
-          That rating couldn’t be saved.
+          That couldn’t be saved.
         </p>
       )}
       {/* Said, not shown: the faded card shows it, and a line would move the

@@ -1,4 +1,4 @@
-/* Three equal buttons over a menu as wide, so every card lines up. */
+/* Three equal buttons over a menu and a star as wide, so every card lines up. */
 .rating {
   display: grid;
   gap: 0.35rem;
@@ -33,9 +33,26 @@
   background: var(--muted);
 }
 
+.cooked {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.35rem;
+}
+
 .verdict {
   width: 100%;
   font-size: 0.8rem;
+}
+
+.star {
+  padding: 0 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.star[aria-pressed='true'] {
+  border-color: var(--star);
+  color: var(--star);
 }
 
 .verdict:has(option:checked:not([value=''])) {
@@ -51,7 +68,12 @@
 
 @media (pointer: coarse) {
   .interest > button,
-  .verdict {
+  .verdict,
+  .star {
     min-height: 2.75rem;
+  }
+
+  .star {
+    min-width: 2.75rem;
   }
 }
