@@ -65,6 +65,7 @@ a {
 
 button,
 select,
+textarea,
 input[type='search'] {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--border);

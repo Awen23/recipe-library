@@ -1,0 +1,26 @@
+.notes {
+  display: grid;
+  gap: 0.3rem;
+  margin-top: 0.75rem;
+}
+
+.notes label {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.notes textarea {
+  min-height: 4.5rem;
+  resize: vertical;
+  line-height: 1.4;
+}
+
+.notes p {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.status {
+  color: var(--muted);
+}
