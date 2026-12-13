@@ -1,0 +1,57 @@
+/* Three equal buttons over a menu as wide, so every card lines up. */
+.rating {
+  display: grid;
+  gap: 0.35rem;
+  max-width: 22rem;
+}
+
+.interest {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+}
+
+.interest > button {
+  padding: 0.3rem 0.25rem;
+  font-size: 0.8rem;
+  line-height: 1.2;
+}
+
+.interest > [aria-pressed='true'] {
+  border-color: transparent;
+}
+
+[data-interest='want_to_cook'][aria-pressed='true'] {
+  background: var(--interest-want);
+}
+
+[data-interest='curious'][aria-pressed='true'] {
+  background: var(--interest-curious);
+}
+
+[data-interest='not_for_me'][aria-pressed='true'] {
+  background: var(--muted);
+}
+
+.verdict {
+  width: 100%;
+  font-size: 0.8rem;
+}
+
+.verdict:has(option:checked:not([value=''])) {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.error {
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+@media (pointer: coarse) {
+  .interest > button,
+  .verdict {
+    min-height: 2.75rem;
+  }
+}

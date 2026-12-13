@@ -12,13 +12,16 @@ from recipes.recipe_data import PageRecipe
 
 # How interested I am in a recipe before I've cooked it. "Not for me" hides it from
 # the library.
-Interest = Literal["want_to_cook", "curious", "not_for_me"]
+type Interest = Literal["want_to_cook", "curious", "not_for_me"]
 
 # What I thought after cooking a recipe: how often I'd make it again.
-Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
+type Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
+
+# Where a recipe's ingredients and method were found.
+type Source = Literal["link", "description", "comment"]
 
 # What a list of recipes can be sorted by.
-Sort = Literal["name", "interest", "verdict"]
+type Sort = Literal["added", "name", "interest", "verdict"]
 
 
 @dataclass(frozen=True)
@@ -37,7 +40,12 @@ class RecipeSummary:
     id: int
     name: str
     video_id: str
+    video_title: str
+    channel: str
+    thumbnail_url: str
+    embeddable: bool  # whether the creator lets other sites play it
     start_seconds: int | None  # None when it isn't known
+    recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
     has_ingredients: bool
@@ -52,6 +60,19 @@ class Line:
 
     text: str
     note: bool = False
+
+
+@dataclass(frozen=True)
+class RecipeDetails:
+    """A recipe with its written recipe. `ingredients` and `method` are None when
+    none were found, and `source_url` is the page they came from, or the page to
+    look at when they couldn't be read."""
+
+    summary: RecipeSummary
+    ingredients: list[Line] | None
+    method: list[Line] | None
+    source: Source | None
+    source_url: str | None
 
 
 @dataclass(frozen=True)
@@ -89,7 +110,7 @@ class Details:
     nothing was found."""
 
     by: str  # who looked: "code" or "ai"
-    source: str | None = None  # "link", "description" or "comment"
+    source: Source | None = None
     source_url: str | None = None  # the page, when it's from a link
     ingredients: list[Line] | None = None  # None for a page that's a place to look
     method: list[Line] | None = None

@@ -1,6 +1,7 @@
 """The `recipes` command line. Run `recipes --help` from `api/` for its commands."""
 
 import argparse
+import json
 import sys
 from collections.abc import Sequence
 
@@ -36,8 +37,22 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     build.set_defaults(run=_build)
 
+    openapi = commands.add_parser(
+        "openapi",
+        help="print the API's OpenAPI schema, which the UI's types are made from",
+    )
+    openapi.set_defaults(run=_openapi)
+
     args = parser.parse_args(argv)
     return args.run(args)
+
+
+def _openapi(_args: argparse.Namespace) -> int:
+    # Imported here, so the other commands don't load FastAPI.
+    from recipes.entrypoints.api import app
+
+    print(json.dumps(app.openapi(), indent=2))
+    return 0
 
 
 def _fetch(args: argparse.Namespace) -> int:

@@ -1,12 +1,16 @@
-"""Searching and filtering recipes with `find_recipes`."""
+"""Finding recipes with `find_recipes`, and reading one with `get_recipe`."""
 
+from itertools import groupby
 from typing import Any
 
 import pytest
 from sqlalchemy import Engine, select, update
 
+from recipes.models import Line
 from recipes.storage import (
+    NoSuchRecipeError,
     find_recipes,
+    get_recipe,
     recipes,
     set_interest,
     set_verdict,
@@ -25,10 +29,32 @@ def names(engine: Engine, **filters: Any) -> list[str]:
     return [recipe.name for recipe in find_recipes(engine, **filters)]
 
 
-def test_with_no_filters_every_recipe_is_found_by_name(filled: Engine) -> None:
-    found = names(filled)
+# Newest first: when each was added to the playlist.
+VIDEOS_BY_ADDED = [
+    "eG0tXlljTtI",
+    "H0tkAEL6CS8",
+    "whr7iOKRXTA",
+    "gOxwhuntyMY",
+    "nHr9LqK3PKc",
+]
 
-    assert len(found) == 14
+
+def video_ids(engine: Engine, **filters: Any) -> list[str]:
+    """Each recipe's video, with runs of the same video kept as one."""
+    found = [recipe.video_id for recipe in find_recipes(engine, **filters)]
+    return [id_ for id_, _ in groupby(found)]
+
+
+def test_with_no_filters_every_recipe_is_found_newest_video_first(
+    filled: Engine,
+) -> None:
+    assert len(names(filled)) == 14
+    assert video_ids(filled) == VIDEOS_BY_ADDED
+
+
+def test_recipes_can_be_sorted_by_name(filled: Engine) -> None:
+    found = names(filled, sort="name")
+
     assert found == sorted(found, key=str.lower)
 
 
@@ -39,7 +65,7 @@ def test_a_search_finds_recipes_by_an_ingredient(filled: Engine) -> None:
 
 def test_a_search_finds_recipes_by_name_or_ingredient(filled: Engine) -> None:
     # Garlic is in the name of the tofu, and in the ingredients of all of these.
-    assert names(filled, search="garlic") == [
+    assert names(filled, search="garlic", sort="name") == [
         "Hearty vegan lasagne",
         "Peanut sweet potato stew",
         "Sticky lemon & garlic tofu",
@@ -51,6 +77,12 @@ def test_a_search_finds_recipes_by_name_or_ingredient(filled: Engine) -> None:
 def test_a_search_finds_recipes_by_name_alone(filled: Engine) -> None:
     # The sausage has no ingredients written down, so only its name can match.
     assert names(filled, search="sausage") == ["Spicy seitan sausage"]
+
+
+def test_each_word_of_a_search_can_be_anywhere(filled: Engine) -> None:
+    # "leek" is a line of the enchiladas, and "tofu" is in its name.
+    assert names(filled, search="leek tofu") == ["Tofu enchiladas"]
+    assert names(filled, search="tofu leek") == ["Tofu enchiladas"]
 
 
 @pytest.mark.parametrize("search", ["  LEEK ", "tofu enchiladas"])
@@ -135,6 +167,35 @@ def test_recipes_can_be_found_by_whether_ive_cooked_them(filled: Engine) -> None
     assert "Overnight oats" not in not_cooked
 
 
+def test_recipes_can_be_found_by_whether_ive_rated_them(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "curious")
+    set_verdict(filled, recipe_id(filled, "Raspberry oat bars"), "regularly")
+    # Rated, then cleared: not rated any more.
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), "want_to_cook")
+    set_interest(filled, recipe_id(filled, "Tofu enchiladas"), None)
+
+    assert names(filled, rated=True) == ["Overnight oats", "Raspberry oat bars"]
+    not_rated = names(filled, rated=False)
+    assert len(not_rated) == 12
+    assert "Tofu enchiladas" in not_rated
+
+
+def test_a_recipe_whose_ratings_are_all_cleared_is_unrated(filled: Engine) -> None:
+    oats = recipe_id(filled, "Overnight oats")
+    set_verdict(filled, oats, "regularly")
+    set_verdict(filled, oats, None)
+
+    assert "Overnight oats" in names(filled, rated=False)
+
+
+def test_rated_recipes_still_hide_those_not_for_me(filled: Engine) -> None:
+    set_interest(filled, recipe_id(filled, "Overnight oats"), "not_for_me")
+
+    assert names(filled, rated=True) == []
+    assert names(filled, rated=True, include_not_for_me=True) == ["Overnight oats"]
+    assert "Overnight oats" not in names(filled, rated=False)
+
+
 def test_recipes_can_be_found_by_whether_they_have_ingredients(
     filled: Engine,
 ) -> None:
@@ -163,6 +224,7 @@ def test_a_summary_has_what_a_list_shows(filled: Engine) -> None:
     assert (summary.interest, summary.verdict) == ("curious", None)
     assert summary.has_ingredients is True
     assert summary.start_seconds is not None  # it starts at its chapter
+    assert summary.recipes_in_video == 5  # with four others, all in chapters
 
 
 def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> None:
@@ -179,7 +241,9 @@ def test_recipes_whose_video_left_the_playlist_arent_found(filled: Engine) -> No
 
 
 def test_recipes_can_be_sorted_by_name_backwards(filled: Engine) -> None:
-    assert names(filled, descending=True) == names(filled)[::-1]
+    forwards = names(filled, sort="name")
+
+    assert names(filled, sort="name", descending=True) == forwards[::-1]
 
 
 def test_sorting_by_name_ignores_case(filled: Engine) -> None:
@@ -192,9 +256,48 @@ def test_sorting_by_name_ignores_case(filled: Engine) -> None:
             .values(name="overnight oats")
         )
 
-    found = names(filled)
+    found = names(filled, sort="name")
 
     assert found.index("overnight oats") == found.index("Overnight focaccia") + 1
+
+
+@pytest.mark.parametrize("descending", [True, False])
+def test_recipes_can_be_sorted_by_when_their_video_was_added(
+    filled: Engine, descending: bool
+) -> None:
+    order = VIDEOS_BY_ADDED[::-1] if descending else VIDEOS_BY_ADDED
+
+    assert video_ids(filled, sort="added", descending=descending) == order
+
+
+def test_sorting_by_added_keeps_each_videos_recipes_in_video_order(
+    filled: Engine,
+) -> None:
+    meal_prep = "nHr9LqK3PKc"
+    with filled.connect() as connection:
+        in_video_order = list(
+            connection.scalars(
+                select(recipes.c.name)
+                .where(recipes.c.video_id == meal_prep)
+                .order_by(recipes.c.position)
+            )
+        )
+
+    for descending in (True, False):
+        found = find_recipes(filled, sort="added", descending=descending)
+        in_meal_prep = [r.name for r in found if r.video_id == meal_prep]
+        assert in_meal_prep == in_video_order
+
+
+@pytest.mark.parametrize("descending", [True, False])
+def test_videos_with_no_added_date_sort_last(filled: Engine, descending: bool) -> None:
+    """Not from the data: a video stored before dates were kept."""
+    with filled.begin() as connection:
+        connection.execute(
+            update(videos).where(videos.c.id == "eG0tXlljTtI").values(added_at=None)
+        )
+
+    assert video_ids(filled, sort="added", descending=descending)[-1] == "eG0tXlljTtI"
 
 
 def rate_interests(engine: Engine) -> None:
@@ -253,3 +356,26 @@ def test_recipes_can_be_sorted_by_verdict(filled: Engine) -> None:
         assert found[:4] == first
         assert "Tofu burger patties" in found[4:]
         assert found[4:] == sorted(found[4:], key=str.lower)
+
+
+def test_a_recipes_details_have_its_written_recipe(filled: Engine) -> None:
+    enchiladas = recipe_id(filled, "Tofu enchiladas")
+
+    details = get_recipe(filled, enchiladas)
+
+    assert details.summary.name == "Tofu enchiladas"
+    assert details.ingredients is not None
+    assert Line("1 leek") in details.ingredients
+    assert details.source == "description"
+
+
+def test_a_recipe_without_a_written_recipe_has_no_lines(filled: Engine) -> None:
+    details = get_recipe(filled, recipe_id(filled, "Spicy seitan sausage"))
+
+    assert (details.ingredients, details.method) == (None, None)
+
+
+def test_details_of_a_recipe_that_isnt_stored_raise(filled: Engine) -> None:
+    """Not from the data: an ID no recipe has."""
+    with pytest.raises(NoSuchRecipeError):
+        get_recipe(filled, 9999)

@@ -1,0 +1,41 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  float: left; /* so the legend sits in the row, beside its chips */
+  width: 7.5rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* :where() so the global chosen style, from index.css, wins. */
+:where(.chip) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.chip:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+@media (width < 36rem) {
+  .legend {
+    float: none;
+    width: 100%;
+  }
+}

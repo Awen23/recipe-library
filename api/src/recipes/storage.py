@@ -28,10 +28,13 @@ from sqlalchemy import (
     ForeignKeyConstraint,
     Integer,
     MetaData,
+    Row,
+    Select,
     String,
     Table,
     Text,
     UniqueConstraint,
+    bindparam,
     case,
     event,
     func,
@@ -52,9 +55,11 @@ from recipes.models import (
     Interest,
     Line,
     Ratings,
+    RecipeDetails,
     RecipeName,
     RecipeSummary,
     Sort,
+    Source,
     StoredPage,
     Verdict,
     VideoToFill,
@@ -115,6 +120,9 @@ videos = Table(
     Column("thumbnail_url", String, nullable=False),
     Column("embeddable", Boolean, nullable=False),
     Column("first_seen_at", DateTime, nullable=False),
+    # When it was added to the playlist. Empty for videos stored before this was kept,
+    # until the next fetch.
+    Column("added_at", DateTime, nullable=True),
     # Set when a fetch no longer finds the video, instead of deleting it, so its
     # recipes and their ratings are kept.
     Column("removed_at", DateTime, nullable=True),
@@ -164,7 +172,7 @@ recipe_links = Table(
 # Who set a group of recipe fields: plain code, AI, or a correction by hand.
 SET_BY = ("code", "ai", "hand")
 # Where a recipe's written recipe was found.
-SOURCES = ("link", "description", "comment")
+SOURCES = get_args(Source.__value__)
 
 
 def _one_of(column: str, allowed: Sequence[str]) -> CheckConstraint:
@@ -217,8 +225,8 @@ recipes = Table(
 )
 
 # The levels of each rating, from the types in `models`.
-INTERESTS = get_args(Interest)
-VERDICTS = get_args(Verdict)
+INTERESTS = get_args(Interest.__value__)
+VERDICTS = get_args(Verdict.__value__)
 
 # My own ratings on recipes, set by hand: one row per recipe I've rated. Building
 # never reads or writes this table, so the ratings survive it. A recipe with no row
@@ -281,7 +289,8 @@ def save_playlist(
     """Store the videos that are new to the database, with their channels, chapters
     and creator comments, and mark the stored videos that have left the playlist.
 
-    Stored videos are otherwise left as they are. It all happens in one transaction.
+    Stored videos only get their added date refreshed. It all happens in one
+    transaction.
     `now` is when this fetch happened.
     """
     now = now or _utc_now()
@@ -302,7 +311,11 @@ def save_playlist(
             channels,
             [{"id": id_, "title": title} for id_, title in new_channels.items()],
         )
-        _insert(connection, videos, [_video_row(video, now) for video in new])
+        _insert(
+            connection,
+            videos,
+            [_video_row(video, playlist.added_at[video.id], now) for video in new],
+        )
         _insert(connection, chapters, [r for v in new for r in _chapter_rows(v)])
         _insert(
             connection,
@@ -313,6 +326,17 @@ def save_playlist(
                 for comment in playlist.creator_comments.get(video.id, ())
             ],
         )
+
+        # Every stored video, so older rows get a date and re-added ones a new one.
+        stored = [video.id for video in playlist.videos if video.id in stored_videos]
+        if stored:
+            connection.execute(
+                update(videos)
+                # Not the column names, which SQLAlchemy keeps for itself.
+                .where(videos.c.id == bindparam("id_"))
+                .values(added_at=bindparam("added")),
+                [{"id_": id_, "added": _utc(playlist.added_at[id_])} for id_ in stored],
+            )
 
         removed = connection.execute(
             update(videos)
@@ -582,6 +606,9 @@ def _rate(
     return Ratings(row.interest, row.verdict, row.updated_at)
 
 
+_HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
+
+
 def find_recipes(
     engine: Engine,
     *,
@@ -589,21 +616,22 @@ def find_recipes(
     interest: Sequence[Interest] = (),
     verdict: Sequence[Verdict] = (),
     cooked: bool | None = None,
+    rated: bool | None = None,
     has_ingredients: bool | None = None,
     include_not_for_me: bool = False,
-    sort: Sort = "name",
+    sort: Sort = "added",
     descending: bool = False,
 ) -> list[RecipeSummary]:
     """The playlist's recipes that match every filter given, sorted by `sort`
     (see `_order`).
 
     "not_for_me" recipes are left out unless `include_not_for_me` is set or
-    `interest` names them. `cooked` means having a verdict.
+    `interest` names them. Every word of `search` must be in the name or a line.
+    `cooked` means having a verdict, and `rated` having an interest or a verdict.
     """
-    has_lines = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
     conditions: list[ColumnElement[bool]] = [videos.c.removed_at.is_(None)]
-    if search and (term := search.strip()):
-        conditions.append(_mentions(term))
+    # Each word may be anywhere: "leek pasta" finds pasta with a leek line.
+    conditions.extend(_mentions(word) for word in (search or "").split())
     if interest:
         conditions.append(recipe_ratings.c.interest.in_(interest))
     elif not include_not_for_me:
@@ -614,48 +642,105 @@ def find_recipes(
     if cooked is not None:
         has_verdict = recipe_ratings.c.verdict.is_not(None)
         conditions.append(has_verdict if cooked else not_(has_verdict))
-    if has_ingredients is not None:
-        conditions.append(has_lines if has_ingredients else not_(has_lines))
-
-    query = (
-        select(
-            recipes.c.id,
-            recipes.c.name,
-            recipes.c.video_id,
-            recipes.c.start_seconds,
-            recipe_ratings.c.interest,
-            recipe_ratings.c.verdict,
-            has_lines.label("has_ingredients"),
+    if rated is not None:
+        has_rating = or_(
+            recipe_ratings.c.interest.is_not(None),
+            recipe_ratings.c.verdict.is_not(None),
         )
-        # Outer, to keep the recipes I haven't rated.
-        .select_from(recipes.join(videos).outerjoin(recipe_ratings))
-        .where(*conditions)
-        .order_by(*_order(sort, descending))
-    )
+        conditions.append(has_rating if rated else not_(has_rating))
+    if has_ingredients is not None:
+        conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
+
+    query = _summaries().where(*conditions).order_by(*_order(sort, descending))
     with engine.connect() as connection:
         rows = connection.execute(query).all()
-    return [
-        RecipeSummary(
-            id=row.id,
-            name=row.name,
-            video_id=row.video_id,
-            start_seconds=row.start_seconds,
-            interest=row.interest,
-            verdict=row.verdict,
-            has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
+    return [_summary(row) for row in rows]
+
+
+def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
+    """A recipe with its written recipe. Raises `NoSuchRecipeError` if there's no
+    recipe with this ID."""
+    query = (
+        _summaries()
+        .add_columns(
+            recipes.c.ingredients,
+            recipes.c.method,
+            recipes.c.source,
+            recipes.c.source_url,
         )
-        for row in rows
-    ]
+        .where(recipes.c.id == recipe_id)
+    )
+    with engine.connect() as connection:
+        row = connection.execute(query).one_or_none()
+    if row is None:
+        raise NoSuchRecipeError(recipe_id)
+    return RecipeDetails(
+        summary=_summary(row),
+        ingredients=_from_lines(row.ingredients),
+        method=_from_lines(row.method),
+        source=row.source,
+        source_url=row.source_url,
+    )
+
+
+def _summaries() -> Select[Any]:
+    """The columns a `RecipeSummary` is made from, for every recipe."""
+    same_video = recipes.alias("same_video")
+    recipes_in_video = (
+        select(func.count())
+        .where(same_video.c.video_id == recipes.c.video_id)
+        .scalar_subquery()
+    )
+    columns = select(
+        recipes.c.id,
+        recipes.c.name,
+        recipes.c.video_id,
+        videos.c.title.label("video_title"),
+        channels.c.title.label("channel"),
+        videos.c.thumbnail_url,
+        videos.c.embeddable,
+        recipes.c.start_seconds,
+        recipes_in_video.label("recipes_in_video"),
+        recipe_ratings.c.interest,
+        recipe_ratings.c.verdict,
+        _HAS_LINES.label("has_ingredients"),
+    )
+    # Outer, to keep the recipes I haven't rated.
+    return columns.select_from(
+        recipes.join(videos).join(channels).outerjoin(recipe_ratings)
+    )
+
+
+def _summary(row: Row[Any]) -> RecipeSummary:
+    return RecipeSummary(
+        id=row.id,
+        name=row.name,
+        video_id=row.video_id,
+        video_title=row.video_title,
+        channel=row.channel,
+        thumbnail_url=row.thumbnail_url,
+        embeddable=row.embeddable,
+        start_seconds=row.start_seconds,
+        recipes_in_video=row.recipes_in_video,
+        interest=row.interest,
+        verdict=row.verdict,
+        has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
+    )
 
 
 def _order(sort: Sort, descending: bool) -> list[ColumnElement[Any]]:
-    """What to order by. Ratings sort by level, as listed in their types, with
-    unrated recipes last either way. Ties go by name A to Z, then ID."""
+    """What to order by. "added" lists the videos added to the playlist last first,
+    keeping each video's recipes together in video order. Ratings sort by level, as
+    listed in their types, with unrated recipes last either way. Other ties go by
+    name A to Z, then ID."""
     # So "this with steak…" isn't after "Z…". Only A-Z are lowered on SQLite.
     name = func.lower(recipes.c.name)
     match sort:
         case "name":
             return [name.desc() if descending else name, recipes.c.id]
+        case "added":
+            added = videos.c.added_at if descending else videos.c.added_at.desc()
+            return [added.nulls_last(), videos.c.id, recipes.c.position]
         case "interest":
             column, levels = recipe_ratings.c.interest, INTERESTS
         case "verdict":
@@ -691,6 +776,10 @@ def _lines(lines: Sequence[Line] | None) -> list[dict[str, Any]] | None:
     return None if lines is None else [asdict(line) for line in lines]
 
 
+def _from_lines(stored: list[dict[str, Any]] | None) -> list[Line] | None:
+    return None if stored is None else [Line(**line) for line in stored]
+
+
 def _insert(
     connection: sqlalchemy.Connection, table: Table, rows: Sequence[dict[str, Any]]
 ) -> None:
@@ -698,7 +787,7 @@ def _insert(
         connection.execute(insert(table), rows)
 
 
-def _video_row(video: Video, now: datetime) -> dict[str, Any]:
+def _video_row(video: Video, added_at: str, now: datetime) -> dict[str, Any]:
     return {
         "id": video.id,
         "channel_id": video.channel_id,
@@ -709,6 +798,7 @@ def _video_row(video: Video, now: datetime) -> dict[str, Any]:
         "thumbnail_url": video.thumbnail_url,
         "embeddable": video.embeddable,
         "first_seen_at": now,
+        "added_at": _utc(added_at),
         "removed_at": None,
     }
 

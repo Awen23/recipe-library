@@ -1,0 +1,101 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+  transition: border-color 0.15s;
+}
+
+.card:hover {
+  border-color: var(--accent);
+}
+
+.thumbnail {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--border);
+}
+
+.body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+  padding: 0.75rem 0.9rem 0.9rem;
+}
+
+.name {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.meta {
+  margin: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.watch {
+  margin-top: auto;
+  padding-top: 0.3rem;
+  align-self: flex-start;
+  color: var(--green);
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+/* Still here until the list changes, but faded: it won't be next time. */
+.card[data-interest='not_for_me'] :is(.thumbnail:not([data-playing]), .name) {
+  opacity: 0.45;
+}
+
+/* On a phone, a row with a small thumbnail, so more fit on screen. */
+@media (width < 36rem) {
+  .card {
+    flex-direction: row;
+  }
+
+  .card > :first-child {
+    flex: 0 0 8rem;
+  }
+
+  /* A playing video takes the card's whole width. */
+  .card:has([data-playing]) {
+    flex-direction: column;
+  }
+
+  .card:has([data-playing]) > :first-child {
+    flex: none;
+    height: auto;
+  }
+
+  .thumbnail {
+    height: 100%;
+  }
+
+  .body {
+    padding: 0.5rem 0.75rem;
+  }
+
+  .name {
+    font-size: 0.95rem;
+  }
+}
+
+.name > a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.name > a:hover {
+  text-decoration: underline;
+}

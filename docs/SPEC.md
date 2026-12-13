@@ -16,8 +16,8 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 1. **Understand the playlist.** Fetch it, and measure what's actually there: how recipes are split across videos, how Shorts differ, and where recipe details live. *(Done: findings in Section 4.)*
 2. **Useful info for every recipe.** Split each video into its recipes, each with a name, a start time where there is one, and its ingredients and method wherever they can be found. Plain code does what it can, and AI does the parts Phase 1 showed plain code can't. *(Done: Section 5.)*
 3. **Rating, sorting and search.** Everything the UI needs from the data. Rate my interest in each recipe before cooking it ("not for me" hides it, such as the recipes in a multi-recipe video I don't care about), and what I thought after cooking it, so the library can be filtered down to what I'd actually cook. Search over names and ingredients, in one function. Tidy what the library shows, such as videos that aren't recipes. *(Done: Section 6.)*
-4. **The API.** FastAPI routes to refresh the playlist in the background, and for anything Phase 3 didn't add a route for, with response models that give the frontend its types. Access control, so only I can change ratings or start a refresh. Run locally: nothing is deployed yet.
-5. **The UI, deployed.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API. Then the whole app is deployed to Fly.io, with backups of the database.
+4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Planned in Section 7.)*
+5. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database.
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
@@ -28,12 +28,14 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Refreshing the library from the app** (e.g. a "refresh playlist" button), instead of running a fetch command.
 - **robots.txt:** check each site's before fetching its pages. Every link is one a creator chose, so for now they're fetched like a person following them would.
 - **Links that failed** (a timeout, a busy site) are fetched once and not tried again.
-- **Searchable ingredient names**, such as "chickpea" from "15 oz canned chickpeas (drained and rinsed)". Phase 3 searches the lines as written, so "pea" also finds chickpeas and peanuts, and "egg" finds "veggie". On SQLite it only ignores the case of A to Z, so "LÖK" doesn't find "lök". If that gets in the way, Claude could list each recipe's ingredient names (in English, so Swedish lines are found too), and search would match those instead.
+- **Searchable ingredient names**, such as "chickpea" from "15 oz canned chickpeas (drained and rinsed)". Phase 3 searches the lines as written, so "pea" also finds chickpeas and peanuts, and "egg" finds "veggie". On SQLite it only ignores the case of A to Z, so "LÖK" doesn't find "lök", and accents must match, so "rosti" doesn't find "rösti". If that gets in the way, Claude could list each recipe's ingredient names (in English, so Swedish lines are found too), and search would match those instead.
 - **Ranked or typo-tolerant search:** SQLite's FTS5, or `pg_trgm` after a move to Postgres.
 - **A dish made to go inside another** (meatballs for a meatball sub) is sometimes listed as two recipes. Splitting could merge them.
 - **Recipe pages laid out as tables** (javligtgott.se, 2 pages): the name and amount are in separate cells, so most lines are lost when the page's text is read. Keeping each table row on one line would fix it.
 - **Links to other videos** (YouTube, TikTok, Instagram): some creators link the video a recipe was shown in. That video's description could be read for the ingredients.
 - **Addresses behind hostnames:** links to this computer or to private IP addresses are refused, but a hostname that resolves to one isn't checked yet. Add it before the app is hosted.
+- **A verdict after "want to cook":** cooking doesn't clear the interest, so a recipe judged "not again" still shows under "want to cook". The verdict could win in filters, or set the interest.
+- **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
 Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters.
@@ -124,7 +126,7 @@ Each video also keeps its **thumbnail**, its **channel**, and whether it can be 
 ### Tables
 Fetched, created in PR 1:
 - **`channels`:** YouTube's channel ID and the channel's title.
-- **`videos`:** the title, description, length, publish date, thumbnail, whether it can be embedded, its channel, when it was first seen, and when it was removed from the playlist, if it was.
+- **`videos`:** the title, description, length, publish date, thumbnail, whether it can be embedded, its channel, when it was first seen, when it was added to the playlist (refreshed on every fetch), and when it was removed from the playlist, if it was.
 - **`chapters`:** each video's chapters in order, parsed from its description.
 - **`creator_comments`:** the comments posted by the video's own channel.
 
@@ -175,11 +177,11 @@ Everything the UI needs from the data, so Phases 4 and 5 only expose it. I can:
 
 I hide videos that aren't recipes by rating them "not for me".
 
-Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the rest of the API: refreshing, access control, and the routes for what's already built.
+Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the routes the UI needs, and Phase 5 adds refreshing and access control.
 
 ### How the data is kept
 - **My ratings are kept apart from built data,** in their own table, one row per recipe. Building never reads or writes them, and a recipe without a row has no ratings and is shown.
-- **Search is one function** in `storage.py`, a case-insensitive `LIKE` over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
+- **Search is one function** in `storage.py`, a case-insensitive `LIKE` for each word searched, over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
 
 ### Tables
 - **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `not_again`, or none), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
@@ -201,3 +203,29 @@ Each part comes with its API route, so it's tested the way the UI will use it. P
 - Searches for real ingredients ("leek", "garlic") find the recipes that use them, and the filters and sorts are tested on real data from the test fixtures.
 - The tests pass.
 
+
+## 7. Phase 4: the UI, run locally
+
+### Goal
+A UI I can use every day to find something to cook: search and filter the library, open a recipe's ingredients and method, jump to where it starts in its video, and rate it. Built in sections, each one usable and reviewed for usability and code before the next.
+
+### How it's built
+- **`web/`:** a Vite single-page app in React + TypeScript. FastAPI stays the only server, with every route under `/api`: in development Vite forwards `/api` to it, and later FastAPI serves the built files beside it.
+- **API types** are generated by orval from FastAPI's OpenAPI schema, so the UI's types can't drift from the API. (openapi-typescript, the usual choice, stopped receiving updates in November 2026.)
+- **TanStack Query** keeps what the API sent, and updates a rating on screen before the API answers. **TanStack Router** keeps the search, filters and open recipe in the URL, typed, so they survive a reload and the back button works.
+- **CSS Modules and native form elements,** which are accessible without a component library.
+- **Vitest, Testing Library and MSW** for tests; oxlint (what the Vite template now ships, instead of ESLint) and Prettier for lint and format.
+
+### Sections
+1. **Browse and search:** every recipe as a card with its video's thumbnail, name, video and channel, linking to where it starts. A search box over names and ingredients.
+2. **Filters and sort:** interest, verdict, cooked or not, with ingredients or not, and showing "not for me"; sort by name, interest or verdict, either way.
+3. **Rating:** set and clear interest and verdict from the list.
+4. **Details:** a `GET /recipes/{id}` route and a view of a recipe's ingredients, method and where they came from.
+5. **One more feature,** the most useful one the reviews of sections 1–4 point to, in the API and the UI. Chosen: **"not rated yet"** (`GET /api/recipes?rated=false`, and a toggle by the sort). The library starts unrated, so rating it is the first job, and nothing showed what was left. A cook mode (screen kept on, ingredients ticked off) came second, but needs no API.
+6. **One round of feedback** on how it looks and works:
+   - Purple and green branding: a header band with a logo, in light and dark.
+   - **"Recently added"** is the default sort: the newest videos in the playlist first, each video's recipes together in video order. Videos now keep when they were added to the playlist.
+   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding still link to YouTube.
+   - The rating buttons line up as an even row. Other rating levels were considered, and the current ones kept.
+
+*Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.

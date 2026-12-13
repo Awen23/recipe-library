@@ -1,0 +1,46 @@
+import { delay, http, HttpResponse } from 'msw'
+
+import type { RecipeSummaryResponse } from '../api/generated'
+import { details, recipes, server } from './server'
+
+/** A fake API that keeps the ratings it's sent and lists them, hiding "not for
+ * me" like the real one. Each save waits `saveMs`, and fails if `fail` is set. */
+export function fakeRatings({ saveMs = 0, fail = false } = {}) {
+  let stored: RecipeSummaryResponse[] = recipes
+  const sent: unknown[] = []
+  server.use(
+    http.get('/api/recipes', () =>
+      HttpResponse.json(stored.filter((r) => r.interest !== 'not_for_me')),
+    ),
+    http.get('/api/recipes/:id', ({ params }) => {
+      const id = Number(params.id)
+      const rated = stored.find((r) => r.id === id)!
+      const { interest, verdict } = rated
+      return HttpResponse.json({
+        ...details.find((r) => r.id === id),
+        interest,
+        verdict,
+      })
+    }),
+    http.put('/api/recipes/:id/:rating', async ({ params, request }) => {
+      const id = Number(params.id)
+      const body = (await request.json()) as Record<string, string | null>
+      sent.push({ id, ...body })
+      await delay(saveMs)
+      if (fail) {
+        return HttpResponse.json(
+          { detail: `No recipe has the ID ${id}.` },
+          { status: 404 },
+        )
+      }
+      stored = stored.map((r) => (r.id === id ? { ...r, ...body } : r))
+      return HttpResponse.json({
+        interest: null,
+        verdict: null,
+        ...body,
+        updated_at: '',
+      })
+    }),
+  )
+  return sent
+}

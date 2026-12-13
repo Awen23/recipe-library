@@ -68,24 +68,24 @@ def test_video_from_api_knows_when_embedding_is_turned_off() -> None:
     assert Video.from_api(item).embeddable is False
 
 
-def test_playlist_video_ids_asks_for_the_playlist(fake_api: FakeYouTubeApi) -> None:
+def test_playlist_items_asks_for_the_playlist(fake_api: FakeYouTubeApi) -> None:
     with YouTubeClient("test-key", transport=fake_api.transport) as client:
-        client.playlist_video_ids("PLAYLIST_ID")
+        client.playlist_items("PLAYLIST_ID")
 
     # The fake answers the same whatever we send, so check what we asked for here.
     first_request = fake_api.requests[0]
     assert first_request.url.path.endswith("/playlistItems")
     assert first_request.url.params["playlistId"] == "PLAYLIST_ID"
-    assert first_request.url.params["part"] == "contentDetails"
+    assert first_request.url.params["part"] == "snippet,contentDetails"
 
 
-def test_playlist_video_ids_follows_next_page_token(fake_api: FakeYouTubeApi) -> None:
+def test_playlist_items_follows_next_page_token(fake_api: FakeYouTubeApi) -> None:
     with YouTubeClient("test-key", transport=fake_api.transport) as client:
-        video_ids = client.playlist_video_ids("PLAYLIST_ID")
+        items = client.playlist_items("PLAYLIST_ID")
 
     # Both pages, in order. Deleted and private videos are still listed: the playlist
     # keeps an entry for them.
-    assert video_ids == [
+    assert [item.video_id for item in items] == [
         "whr7iOKRXTA",
         "nHr9LqK3PKc",
         "Iop_LKTis_U",  # deleted
@@ -100,9 +100,18 @@ def test_playlist_video_ids_follows_next_page_token(fake_api: FakeYouTubeApi) ->
     assert page_tokens == [None, page_two_token]
 
 
+def test_playlist_items_know_when_each_video_was_added(
+    fake_api: FakeYouTubeApi,
+) -> None:
+    with YouTubeClient("test-key", transport=fake_api.transport) as client:
+        items = client.playlist_items("PLAYLIST_ID")
+
+    assert items[0].added_at == "2025-06-18T11:55:10Z"
+
+
 def test_api_key_is_sent_in_a_header_not_the_url(fake_api: FakeYouTubeApi) -> None:
     with YouTubeClient("test-key", transport=fake_api.transport) as client:
-        client.playlist_video_ids("PLAYLIST_ID")
+        client.playlist_items("PLAYLIST_ID")
 
     for request in fake_api.requests:
         assert request.headers["X-Goog-Api-Key"] == "test-key"
@@ -117,7 +126,7 @@ def test_exhausted_quota_raises_quota_error() -> None:
         YouTubeClient("test-key", transport=httpx2.MockTransport(handler)) as client,
         pytest.raises(QuotaExceededError),
     ):
-        client.playlist_video_ids("PLAYLIST_ID")
+        client.playlist_items("PLAYLIST_ID")
 
 
 def test_other_api_errors_include_youtubes_message() -> None:
@@ -128,7 +137,7 @@ def test_other_api_errors_include_youtubes_message() -> None:
         YouTubeClient("test-key", transport=httpx2.MockTransport(handler)) as client,
         pytest.raises(YouTubeError, match="HTTP 404.*cannot be found"),
     ):
-        client.playlist_video_ids("NOT_A_PLAYLIST")
+        client.playlist_items("NOT_A_PLAYLIST")
 
 
 def test_videos_returns_only_what_the_api_describes(fake_api: FakeYouTubeApi) -> None:

@@ -1,0 +1,176 @@
+import { getRouteApi, useRouter } from '@tanstack/react-router'
+import { useEffect, useId, useRef } from 'react'
+
+import { ApiError } from '../api/fetch'
+import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
+import { RatingControls } from './RatingControls'
+import styles from './RecipeDetails.module.css'
+import { useRecipe } from './useRecipe'
+import { ExternalLink } from './ExternalLink'
+import { VideoPlayer } from './VideoPlayer'
+import { WatchLink } from './WatchLink'
+
+const route = getRouteApi('/_library/recipes/$id')
+
+/** A recipe's ingredients and method, in a dialog over the library. */
+export function RecipeDetails() {
+  const { id } = route.useParams()
+  const recipe = useRecipe(id)
+  const dialog = useRef<HTMLDialogElement>(null)
+  const title = useId()
+  const router = useRouter()
+
+  // Modal, so focus stays inside it.
+  useEffect(() => {
+    dialog.current?.showModal()
+  }, [])
+
+  const name = recipe.data?.name
+  useEffect(() => {
+    if (!name) return
+    const before = document.title
+    document.title = name
+    return () => {
+      document.title = before
+    }
+  }, [name])
+
+  // Closed first, so focus goes back to the link that opened it. Opened from
+  // the library, it then goes back there, so Back won't reopen it.
+  const close = () => {
+    dialog.current?.close()
+    if (router.history.canGoBack()) router.history.back()
+    else
+      router.navigate({
+        to: '/',
+        search: true,
+        replace: true,
+        resetScroll: false,
+      })
+  }
+
+  return (
+    <dialog
+      ref={dialog}
+      className={styles.dialog}
+      aria-labelledby={title}
+      // Escape. Its close event isn't used: browsers may delay it in a hidden tab.
+      onCancel={(event) => {
+        event.preventDefault()
+        close()
+      }}
+      // A click on the backdrop lands on the dialog itself.
+      onClick={(event) => {
+        if (event.target === event.currentTarget) close()
+      }}
+    >
+      <div className={styles.top}>
+        <h2 id={title} className={styles.name}>
+          {name ?? (recipe.isPending ? 'Loading recipe…' : 'Recipe')}
+        </h2>
+        <button type="button" onClick={close}>
+          Close
+        </button>
+      </div>
+      <div className={styles.body}>
+        {recipe.isError ? (
+          <p role="alert">{errorText(recipe.error)}</p>
+        ) : (
+          recipe.data && <Details recipe={recipe.data} />
+        )}
+      </div>
+    </dialog>
+  )
+}
+
+function errorText(error: Error): string {
+  // The API refuses an ID that isn't a number, and has no recipe for others.
+  return error instanceof ApiError && [404, 422].includes(error.status)
+    ? 'There’s no recipe with this ID.'
+    : 'The recipe couldn’t be loaded. Is the API running?'
+}
+
+function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
+  return (
+    <>
+      {recipe.embeddable ? (
+        <VideoPlayer className={styles.video} recipe={recipe} sizes="40rem" />
+      ) : (
+        <img className={styles.thumbnail} src={recipe.thumbnail_url} alt="" />
+      )}
+      <p className={styles.muted}>
+        {recipe.channel} · {recipe.video_title}
+      </p>
+      <WatchLink className={styles.watch} recipe={recipe} />
+      <RatingControls className={styles.rating} recipe={recipe} />
+      {recipe.ingredients ? (
+        <>
+          <h3>Ingredients</h3>
+          <Lines lines={recipe.ingredients} />
+          <Source recipe={recipe} />
+        </>
+      ) : (
+        <p className={styles.muted}>
+          No ingredient list was found with the video.{' '}
+          <Source recipe={recipe} />
+        </p>
+      )}
+      {recipe.method && (
+        <>
+          <h3>Method</h3>
+          <Lines lines={recipe.method} ordered />
+        </>
+      )}
+    </>
+  )
+}
+
+/** Lines as written. Notes (tips, footnotes) are set apart and left unnumbered. */
+function Lines({
+  lines,
+  ordered = false,
+}: {
+  lines: LineResponse[]
+  ordered?: boolean
+}) {
+  const List = ordered ? 'ol' : 'ul'
+  return (
+    <List className={styles.lines}>
+      {lines.map((line, index) => (
+        <li key={index} className={line.note ? styles.note : undefined}>
+          {line.text}
+        </li>
+      ))}
+    </List>
+  )
+}
+
+/** Where the lines came from, or for a recipe without them, where to look. */
+function Source({ recipe }: { recipe: RecipeDetailsResponse }) {
+  if (recipe.source === 'link' && recipe.source_url) {
+    const site = (
+      <ExternalLink href={recipe.source_url}>
+        {hostname(recipe.source_url)}
+      </ExternalLink>
+    )
+    return recipe.ingredients ? (
+      <span className={styles.source}>
+        From {site}, linked in the description.
+      </span>
+    ) : (
+      <>Try {site}, linked in the description.</>
+    )
+  }
+  if (!recipe.ingredients) return null
+  return (
+    <span className={styles.source}>
+      {recipe.source === 'comment'
+        ? 'From a comment on the video.'
+        : 'From the video’s description.'}
+    </span>
+  )
+}
+
+function hostname(url: string): string {
+  return URL.canParse(url) ? new URL(url).hostname : url
+}

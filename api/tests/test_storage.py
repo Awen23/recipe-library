@@ -65,6 +65,7 @@ def test_save_stores_each_video(engine: Engine, playlist: Playlist) -> None:
         "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
         "embeddable": True,
         "first_seen_at": FIRST_FETCH,
+        "added_at": datetime(2025, 6, 18, 11, 55, 10),  # "2025-06-18T11:55:10Z"
         "removed_at": None,
     }
 
@@ -160,6 +161,18 @@ def test_a_video_that_comes_back_is_no_longer_removed(
     video = row(engine, videos, id="whr7iOKRXTA")
     assert video["removed_at"] is None
     assert video["first_seen_at"] == FIRST_FETCH
+
+
+def test_a_video_added_again_gets_its_new_date(
+    engine: Engine, playlist: Playlist
+) -> None:
+    """Not from the data: the video's new date."""
+    save_playlist(playlist, engine, now=FIRST_FETCH)
+    re_added = {**playlist.added_at, "whr7iOKRXTA": "2026-12-01T09:00:00Z"}
+
+    save_playlist(replace(playlist, added_at=re_added), engine)
+
+    assert row(engine, videos, id="whr7iOKRXTA")["added_at"] == datetime(2026, 12, 1, 9)
 
 
 def test_needs_migrating_until_every_migration_has_run(
