@@ -115,6 +115,18 @@ def test_going_back_before_with_changes_keeps_the_verdict_nearest(
     assert verdict == "special_occasion"
 
 
+def test_recipes_rated_before_stars_start_unstarred(alembic_config: Config) -> None:
+    """Not from the data: one rated recipe, migrated up past stars."""
+    command.upgrade(alembic_config, "c419bf50f6f1")
+    _store_a_rated_recipe(verdict="regularly")
+
+    command.upgrade(alembic_config, "head")
+
+    with create_engine().connect() as connection:
+        starred = connection.scalar(text("SELECT starred FROM recipe_ratings"))
+    assert starred == 0  # false, as SQLite stores it
+
+
 def _store_a_rated_recipe(verdict: str) -> None:
     """Not from the data: one recipe, its video and channel, and its verdict."""
     with create_engine().begin() as connection:

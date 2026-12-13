@@ -34,6 +34,7 @@ class Ratings:
     interest: Interest | None
     verdict: Verdict | None
     notes: str | None  # what wasn't great, or what to change
+    starred: bool  # to make next
     updated_at: datetime
 
 
@@ -52,6 +53,7 @@ class RecipeSummary:
     recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
+    starred: bool  # to make next
     has_ingredients: bool
 
 

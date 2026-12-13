@@ -53,6 +53,7 @@ def test_listing_answers_with_each_recipes_summary(
             "recipes_in_video": 1,
             "interest": None,
             "verdict": None,
+            "starred": False,
             "has_ingredients": False,
         }
     ]
@@ -118,6 +119,29 @@ def test_the_rated_filter_reaches_find_recipes(
     assert response.status_code == 200
     assert oats not in [recipe["id"] for recipe in response.json()]
     assert len(response.json()) == 13
+
+
+def test_the_starred_filter_reaches_find_recipes(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    response = client.put(f"/api/recipes/{oats}/starred", json={"starred": True})
+    assert response.json()["starred"] is True
+
+    starred = client.get("/api/recipes", params={"starred": "true"})
+
+    assert [recipe["id"] for recipe in starred.json()] == [oats]
+    assert starred.json()[0]["starred"] is True
+
+
+def test_a_star_can_be_taken_off(client: TestClient, split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/recipes/{oats}/starred", json={"starred": True})
+
+    response = client.put(f"/api/recipes/{oats}/starred", json={"starred": False})
+
+    assert response.json()["starred"] is False
+    assert client.get(f"/api/recipes/{oats}").json()["starred"] is False
 
 
 def test_the_ingredients_filter_reaches_find_recipes(client: TestClient) -> None:

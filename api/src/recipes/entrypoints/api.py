@@ -103,10 +103,15 @@ class NotesBody(BaseModel):
     )
 
 
+class StarredBody(BaseModel):
+    starred: bool
+
+
 class RatingsResponse(BaseModel):
     interest: Interest | None
     verdict: Verdict | None
     notes: str | None
+    starred: bool  # to make next
     updated_at: datetime  # UTC
 
     @classmethod
@@ -115,6 +120,7 @@ class RatingsResponse(BaseModel):
             interest=ratings.interest,
             verdict=ratings.verdict,
             notes=ratings.notes,
+            starred=ratings.starred,
             updated_at=ratings.updated_at,
         )
 
@@ -131,6 +137,7 @@ class RecipeFilters(BaseModel):
     verdict: list[Verdict] = []
     cooked: bool | None = None
     rated: bool | None = None
+    starred: bool | None = None
     has_ingredients: bool | None = None
     include_not_for_me: bool = False
     sort: Sort = "added"
@@ -149,6 +156,7 @@ class RecipeSummaryResponse(BaseModel):
     recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
+    starred: bool  # to make next
     has_ingredients: bool
 
     @classmethod
@@ -165,6 +173,7 @@ class RecipeSummaryResponse(BaseModel):
             recipes_in_video=recipe.recipes_in_video,
             interest=recipe.interest,
             verdict=recipe.verdict,
+            starred=recipe.starred,
             has_ingredients=recipe.has_ingredients,
         )
 
@@ -217,6 +226,7 @@ def list_recipes(
         verdict=filters.verdict,
         cooked=filters.cooked,
         rated=filters.rated,
+        starred=filters.starred,
         has_ingredients=filters.has_ingredients,
         include_not_for_me=filters.include_not_for_me,
         sort=filters.sort,
@@ -256,6 +266,14 @@ def set_notes(
     """Set my notes on a recipe, such as what wasn't great or what to change, or
     clear them with null or blank notes."""
     return RatingsResponse.of(storage.set_notes(engine, recipe_id, body.notes))
+
+
+@api.put("/recipes/{recipe_id}/starred", responses=NOT_FOUND)
+def set_starred(
+    recipe_id: int, body: StarredBody, engine: DatabaseEngine
+) -> RatingsResponse:
+    """Star a recipe to make next, or take its star off."""
+    return RatingsResponse.of(storage.set_starred(engine, recipe_id, body.starred))
 
 
 @app.exception_handler(storage.NoSuchRecipeError)

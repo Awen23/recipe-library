@@ -1,5 +1,5 @@
 """The ratings I set by hand on recipes, in `recipe_ratings`: my interest before cooking
-one, and my verdict and notes after."""
+one, my verdict and notes after, and a star on those to make next."""
 
 from datetime import datetime
 from typing import Any
@@ -17,6 +17,7 @@ from recipes.storage import (
     recipes,
     set_interest,
     set_notes,
+    set_starred,
     set_verdict,
 )
 
@@ -51,6 +52,7 @@ def test_setting_interest_stores_it(split: Engine) -> None:
             "interest": "want_to_cook",
             "verdict": None,
             "notes": None,
+            "starred": False,
             "updated_at": MONDAY,
         }
     }
@@ -62,7 +64,7 @@ def test_setting_interest_answers_with_the_ratings(split: Engine) -> None:
     found = set_interest(split, oats, "curious", now=MONDAY)
 
     assert found == Ratings(
-        interest="curious", verdict=None, notes=None, updated_at=MONDAY
+        interest="curious", verdict=None, notes=None, starred=False, updated_at=MONDAY
     )
 
 
@@ -128,6 +130,7 @@ def test_ratings_survive_building_again(split: Engine) -> None:
     set_interest(split, oats, "want_to_cook", now=MONDAY)
     set_verdict(split, oats, "regularly", now=MONDAY)
     set_notes(split, oats, "Less sugar", now=MONDAY)  # Not from the data
+    set_starred(split, oats, True, now=MONDAY)
     before = ratings(split)
 
     # The same steps as `recipes build`: recipes, then their details.
@@ -149,7 +152,21 @@ def test_notes_keep_the_ratings(split: Engine) -> None:
         interest=None,
         verdict="with_changes",
         notes="Too sweet: halve the sugar.",
+        starred=False,
         updated_at=TUESDAY,
+    )
+
+
+def test_a_star_keeps_the_ratings(split: Engine) -> None:
+    bars = recipe_id(split, "Raspberry oat bars")
+    set_verdict(split, bars, "with_changes", now=MONDAY)
+
+    found = set_starred(split, bars, True, now=TUESDAY)
+
+    assert (found.verdict, found.starred, found.updated_at) == (
+        "with_changes",
+        True,
+        TUESDAY,
     )
 
 
