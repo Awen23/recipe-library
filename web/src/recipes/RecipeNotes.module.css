@@ -24,3 +24,7 @@
 .status {
   color: var(--muted);
 }
+
+.error {
+  color: var(--error);
+}
