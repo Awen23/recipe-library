@@ -3,10 +3,24 @@ import { delay, http, HttpResponse } from 'msw'
 import type { RecipeSummaryResponse } from '../api/generated'
 import { details, recipes, server } from './server'
 
+type Stored = RecipeSummaryResponse & { notes?: string | null }
+
 /** A fake API that keeps the ratings and notes it's sent and lists them,
- * hiding "not for me" like the real one. Each save waits `saveMs`, and fails if `fail` is set. */
-export function fakeRatings({ saveMs = 0, fail = false } = {}) {
-  let stored: (RecipeSummaryResponse & { notes?: string | null })[] = recipes
+ * hiding "not for me" like the real one. It starts with the `rated` ones. Each
+ * save waits `saveMs`, and fails if `fail` is set. */
+export function fakeRatings({
+  saveMs = 0,
+  fail = false,
+  rated = [],
+}: {
+  saveMs?: number
+  fail?: boolean
+  rated?: (Partial<Stored> & Pick<Stored, 'id'>)[]
+} = {}) {
+  let stored: Stored[] = recipes.map((recipe) => ({
+    ...recipe,
+    ...rated.find((r) => r.id === recipe.id),
+  }))
   const sent: unknown[] = []
   server.use(
     http.get('/api/recipes', () =>

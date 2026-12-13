@@ -7,6 +7,14 @@ import { renderApp } from '../test/render'
 import { recipeNamed } from '../test/server'
 
 const patties = recipeNamed('Tofu burger patties').id
+const enchiladas = recipeNamed('Tofu enchiladas').id
+const lasagne = recipeNamed('Hearty vegan lasagne').id
+
+// Not from the data: verdicts, so the notes box is shown.
+const rated = [patties, enchiladas, lasagne].map((id) => ({
+  id,
+  verdict: 'with_changes' as const,
+}))
 
 async function findNotes() {
   const dialog = within(await screen.findByRole('dialog'))
@@ -24,7 +32,7 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, 50))
 // Not from the data: made-up notes.
 describe('a recipe’s notes', () => {
   it('are saved on leaving the box', async () => {
-    const sent = fakeRatings()
+    const sent = fakeRatings({ rated })
     const { notes } = await openNotes()
     await userEvent.type(notes, 'Too salty: halve the soy sauce')
 
@@ -37,7 +45,7 @@ describe('a recipe’s notes', () => {
   })
 
   it('are saved when the recipe is closed with Escape', async () => {
-    const sent = fakeRatings()
+    const sent = fakeRatings({ rated })
     const { notes } = await openNotes()
     await userEvent.type(notes, 'Bake, don’t fry')
 
@@ -48,7 +56,7 @@ describe('a recipe’s notes', () => {
   })
 
   it('are sent once when the box is left by closing the recipe', async () => {
-    const sent = fakeRatings({ saveMs: 20 })
+    const sent = fakeRatings({ saveMs: 20, rated })
     const { notes } = await openNotes()
     await userEvent.type(notes, 'Bake, don’t fry')
 
@@ -59,7 +67,7 @@ describe('a recipe’s notes', () => {
   })
 
   it('aren’t sent when they haven’t changed', async () => {
-    const sent = fakeRatings()
+    const sent = fakeRatings({ rated })
     const { notes } = await openNotes()
     await userEvent.click(notes)
 
@@ -70,7 +78,7 @@ describe('a recipe’s notes', () => {
   })
 
   it('are saved in the order they were written', async () => {
-    const sent = fakeRatings({ saveMs: 30 })
+    const sent = fakeRatings({ saveMs: 30, rated })
     const { notes } = await openNotes()
     await userEvent.type(notes, 'Too salty')
     await userEvent.tab()
@@ -86,8 +94,8 @@ describe('a recipe’s notes', () => {
   })
 
   it('say when they couldn’t be saved, and keep what was typed', async () => {
-    fakeRatings({ fail: true })
-    const { notes } = await openNotes(recipeNamed('Tofu enchiladas').id)
+    fakeRatings({ fail: true, rated })
+    const { notes } = await openNotes(enchiladas)
     await userEvent.type(notes, 'Needs more garlic')
 
     await userEvent.tab()
@@ -99,8 +107,7 @@ describe('a recipe’s notes', () => {
   })
 
   it('that couldn’t be saved on closing are there when it’s opened again', async () => {
-    fakeRatings({ fail: true })
-    const lasagne = recipeNamed('Hearty vegan lasagne').id
+    fakeRatings({ fail: true, rated })
     const { notes, router } = await openNotes(lasagne)
     await userEvent.type(notes, 'Needs more garlic')
     await userEvent.keyboard('{Escape}')
@@ -111,5 +118,71 @@ describe('a recipe’s notes', () => {
 
     expect(await findNotes()).toHaveValue('Needs more garlic')
     expect(screen.getByText(/Your notes couldn’t be saved/)).toBeInTheDocument()
+  })
+})
+
+// Not from the data: made-up verdicts and notes.
+describe('the notes box', () => {
+  async function findVerdict() {
+    return within(await screen.findByRole('dialog')).findByRole('combobox', {
+      name: /Verdict/,
+    })
+  }
+
+  async function openRecipe(id = patties) {
+    renderApp(`/recipes/${id}`)
+    return findVerdict()
+  }
+
+  it('is hidden until the recipe has been cooked', async () => {
+    fakeRatings()
+    await openRecipe()
+
+    expect(screen.queryByRole('textbox', { name: 'Notes' })).toBeNull()
+  })
+
+  it('shows once a verdict is chosen', async () => {
+    fakeRatings()
+    const verdict = await openRecipe()
+
+    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+
+    expect(await findNotes()).toBeInTheDocument()
+  })
+
+  it('stays when the verdict is cleared', async () => {
+    fakeRatings()
+    const verdict = await openRecipe()
+    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+    const notes = await findNotes()
+
+    await userEvent.selectOptions(verdict, 'Cooked it?')
+
+    expect(notes).toBeInTheDocument()
+  })
+
+  it('shows notes that couldn’t be saved, even with no verdict', async () => {
+    fakeRatings({ fail: true })
+    // Its verdict can't be saved either, so it has none.
+    const { id } = recipeNamed('Overnight oats')
+    const { router } = renderApp(`/recipes/${id}`)
+    const verdict = await findVerdict()
+    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+    await userEvent.type(await findNotes(), 'Needs more cinnamon')
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+    await settle()
+
+    await router.navigate({ to: '/recipes/$id', params: { id } })
+
+    expect(await findVerdict()).toHaveValue('')
+    expect(await findNotes()).toHaveValue('Needs more cinnamon')
+  })
+
+  it('shows notes already written, even with no verdict', async () => {
+    fakeRatings({ rated: [{ id: patties, notes: 'Too salty' }] })
+    await openRecipe()
+
+    expect(await findNotes()).toHaveValue('Too salty')
   })
 })

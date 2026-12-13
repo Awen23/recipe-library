@@ -13,11 +13,21 @@ const MAX_LENGTH = 2000
 const unsaved = new Map<number, string>()
 
 interface Props {
-  recipe: Pick<RecipeDetailsResponse, 'id' | 'notes'>
+  recipe: Pick<RecipeDetailsResponse, 'id' | 'notes' | 'verdict'>
 }
 
-/** My notes on a recipe, saved when I leave the box or close the recipe. */
+/** My notes on a recipe, once I've cooked it or written some. Once shown, the
+ * box stays until the recipe is closed, so clearing the verdict can't hide it. */
 export function RecipeNotes({ recipe }: Props) {
+  const [shown, setShown] = useState(false)
+  const show =
+    recipe.verdict !== null || !!recipe.notes || unsaved.has(recipe.id)
+  if (show && !shown) setShown(true)
+  return show || shown ? <NotesBox recipe={recipe} /> : null
+}
+
+/** The notes box, saved when I leave it or close the recipe. */
+function NotesBox({ recipe }: Props) {
   const queryClient = useQueryClient()
   const id = useId()
   const { id: recipeId } = recipe

@@ -249,6 +249,6 @@ A UI I can use every day to find something to cook: search and filter the librar
 **1. Verdicts with changes, and notes**, in commits:
 1. **Again, with changes:** a migration that widens the verdict check, the API's type, and its label in the UI.
 2. **Notes in the API:** a migration adding `notes`, `set_notes` in storage, and `PUT /recipes/{id}/notes` (`{"notes": "..."}`, where `null` or blank clears them, up to 2,000 characters). The ratings it answers with, and a recipe's details, include its notes.
-3. **Notes in the UI:** a notes box in a recipe's details, saved when I leave it or close the recipe, one save at a time and in order. Notes that couldn't be saved are kept, with a message, and shown again when the recipe is reopened.
+3. **Notes in the UI:** a notes box in a recipe's details, shown once I've given it a verdict or written notes, and kept while the recipe is open. They're saved when I leave it or close the recipe, one save at a time and in order. Notes that couldn't be saved are kept, with a message, and shown again when the recipe is reopened.
 
 *Done when:* I can give a recipe either verdict and write notes on it, they survive building again, and the tests pass.
