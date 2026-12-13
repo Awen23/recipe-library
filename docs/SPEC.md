@@ -126,7 +126,7 @@ Each video also keeps its **thumbnail**, its **channel**, and whether it can be 
 ### Tables
 Fetched, created in PR 1:
 - **`channels`:** YouTube's channel ID and the channel's title.
-- **`videos`:** the title, description, length, publish date, thumbnail, whether it can be embedded, its channel, when it was first seen, and when it was removed from the playlist, if it was.
+- **`videos`:** the title, description, length, publish date, thumbnail, whether it can be embedded, its channel, when it was first seen, when it was added to the playlist (refreshed on every fetch), and when it was removed from the playlist, if it was.
 - **`chapters`:** each video's chapters in order, parsed from its description.
 - **`creator_comments`:** the comments posted by the video's own channel.
 
@@ -222,5 +222,10 @@ A UI I can use every day to find something to cook: search and filter the librar
 3. **Rating:** set and clear interest and verdict from the list.
 4. **Details:** a `GET /recipes/{id}` route and a view of a recipe's ingredients, method and where they came from.
 5. **One more feature,** the most useful one the reviews of sections 1–4 point to, in the API and the UI. Chosen: **"not rated yet"** (`GET /api/recipes?rated=false`, and a toggle by the sort). The library starts unrated, so rating it is the first job, and nothing showed what was left. A cook mode (screen kept on, ingredients ticked off) came second, but needs no API.
+6. **One round of feedback** on how it looks and works:
+   - Purple and green branding: a header band with a logo, in light and dark.
+   - **"Recently added"** is the default sort: the newest videos in the playlist first, each video's recipes together in video order. Videos now keep when they were added to the playlist.
+   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding still link to YouTube.
+   - The rating buttons line up as an even row. Other rating levels were considered, and the current ones kept.
 
 *Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.
