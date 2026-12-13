@@ -188,7 +188,7 @@ Each part comes with its API route, so it's tested the way the UI will use it. P
 - **Search is one function** in `storage.py`, a case-insensitive `LIKE` for each word searched, over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
 
 ### Tables
-- **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `not_again`, or none), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
+- **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `with_changes` from Phase 5, `not_again`, or none), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
 
 ### PRs
 **1. Interest and verdicts** *(done)*
