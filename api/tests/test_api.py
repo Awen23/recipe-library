@@ -225,6 +225,19 @@ def test_notes_longer_than_2000_characters_are_refused(
     assert client.get(f"/api/recipes/{bars}").json()["notes"] is None
 
 
+def test_spaces_around_notes_dont_count_towards_their_length(
+    client: TestClient, split: Engine
+) -> None:
+    """Not from the data: made-up notes, as long as they can be, then a new line."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(
+        f"/api/recipes/{bars}/notes", json={"notes": "a" * 2000 + "\n"}
+    )
+
+    assert response.json()["notes"] == "a" * 2000
+
+
 @pytest.mark.parametrize(
     ("rating", "body"),
     [("interest", {"interest": "5 stars"}), ("verdict", {"verdict": "loved it"})],

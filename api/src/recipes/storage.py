@@ -228,9 +228,9 @@ recipes = Table(
 INTERESTS = get_args(Interest.__value__)
 VERDICTS = get_args(Verdict.__value__)
 
-# My own ratings on recipes, set by hand: one row per recipe I've rated. Building
-# never reads or writes this table, so the ratings survive it. A recipe with no row
-# has no ratings, and is shown.
+# My own ratings and notes on recipes, set by hand: one row per recipe I've rated or
+# written notes on. Building never reads or writes this table, so they survive it. A
+# recipe with no row has no ratings, and is shown. One with only notes is unrated.
 recipe_ratings = Table(
     "recipe_ratings",
     metadata,

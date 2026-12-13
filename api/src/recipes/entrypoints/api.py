@@ -13,7 +13,7 @@ from typing import Annotated, Any, TypedDict
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import Engine
 
 from recipes import storage
@@ -96,7 +96,11 @@ class VerdictBody(BaseModel):
 
 
 class NotesBody(BaseModel):
-    notes: Annotated[str | None, Field(max_length=2000)]  # null or blank clears them
+    # Counted without the spaces around them, which aren't kept. Null or blank
+    # clears them.
+    notes: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None
+    )
 
 
 class RatingsResponse(BaseModel):
