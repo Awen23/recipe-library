@@ -7,9 +7,14 @@ export function percent(part: number, whole: number): string {
   return `${rounded}%`
 }
 
+/** The noun for `n` of them: "video" for 1, else "videos". */
+export function plural(n: number, noun: string, nouns = `${noun}s`): string {
+  return n === 1 ? noun : nouns
+}
+
 /** `n` and its noun, such as "1 video" or "12 videos". */
-export function count(n: number, noun: string, nouns = `${noun}s`): string {
-  return `${n} ${n === 1 ? noun : nouns}`
+export function count(n: number, noun: string, nouns?: string): string {
+  return `${n} ${plural(n, noun, nouns)}`
 }
 
 const AGO = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })

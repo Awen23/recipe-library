@@ -20,19 +20,20 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
   if (months.length === 0)
     return <p className={styles.note}>No video says when it was saved.</p>
 
-  const busiest = months.reduce((most, month) =>
-    month.videos > most.videos ? month : most,
-  )
-  // A tick each quarter, so the labels don't crowd.
-  const ticks = months
+  const most = Math.max(...months.map(({ videos }) => videos))
+  const busiest = months.filter(({ videos }) => videos === most)
+  // A tick each quarter, so the labels don't crowd; each month when that's
+  // too few.
+  const quarters = months
     .map(({ month }) => month)
     .filter((month) => ['01', '04', '07', '10'].includes(month.slice(5)))
+  const ticks =
+    quarters.length >= 2 ? quarters : months.map(({ month }) => month)
 
   return (
     <>
       <p className={styles.takeaway}>
-        My busiest month was {monthName(busiest.month)}, with{' '}
-        {count(busiest.videos, 'video')} saved. A typical month has{' '}
+        {busiestSentence(busiest)} A typical month has{' '}
         {count(typical(months), 'video')}.
       </p>
       {/* The table below says the same in words. */}
@@ -71,7 +72,7 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
               <Cell
                 key={month.month}
                 fill={
-                  month === busiest
+                  busiest.includes(month)
                     ? 'var(--chart-bar)'
                     : 'var(--chart-bar-quiet)'
                 }
@@ -103,6 +104,18 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
   )
 }
 
+/** Which month I saved most in, or which months when they tie. */
+function busiestSentence(busiest: MonthCountResponse[]): string {
+  const saved = `${count(busiest[0].videos, 'video')} saved`
+  if (busiest.length === 1)
+    return `My busiest month was ${monthName(busiest[0].month)}, with ${saved}.`
+  const names =
+    busiest.length <= 3
+      ? LIST.format(busiest.map(({ month }) => monthName(month)))
+      : `${busiest.length} months`
+  return `My busiest months were ${names}, with ${saved} in each.`
+}
+
 /** The median month's videos. */
 function typical(months: MonthCountResponse[]): number {
   const counts = months.map(({ videos }) => videos).sort((a, b) => a - b)
@@ -114,6 +127,7 @@ function typical(months: MonthCountResponse[]): number {
   return median
 }
 
+const LIST = new Intl.ListFormat('en-GB')
 const LONG = new Intl.DateTimeFormat('en-GB', {
   month: 'long',
   year: 'numeric',

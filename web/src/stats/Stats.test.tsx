@@ -118,35 +118,61 @@ test('an API that can’t be reached is said so', async () => {
   )
 })
 
+function channelNames(channels: Awaited<ReturnType<typeof section>>) {
+  return channels
+    .getAllByRole('listitem')
+    .map((item) => item.querySelector('span')?.textContent)
+}
+
 test('top channels rank by videos saved, or by recipes cooked', async () => {
   answerWith({
     channels: [
       { channel: 'Amanda Ducks', videos: 3, cooked: 0 },
-      { channel: 'Edgy Veg ', videos: 5, cooked: 1 },
+      { channel: 'Edgy Veg', videos: 5, cooked: 1 },
       { channel: 'Mina Rome', videos: 1, cooked: 2 },
     ],
   })
   renderApp('/stats')
   const channels = await section('Top channels')
-  const names = () =>
-    channels
-      .getAllByRole('listitem')
-      .map((item) => item.firstChild?.textContent)
 
-  expect(names()).toEqual(['Edgy Veg', 'Amanda Ducks', 'Mina Rome'])
+  expect(channelNames(channels)).toEqual([
+    'Edgy Veg',
+    'Amanda Ducks',
+    'Mina Rome',
+  ])
   expect(channels.getAllByRole('listitem')[0]).toHaveTextContent('5 videos')
-  expect(
-    channels.getByText(/made 100% of the videos I’ve saved/),
-  ).toBeInTheDocument()
+  expect(channels.getByText('I’ve saved from 3 channels.')).toBeInTheDocument()
 
   // Only channels I've cooked from.
   await userEvent.click(channels.getByLabelText('Recipes cooked'))
-  expect(names()).toEqual(['Mina Rome', 'Edgy Veg'])
+  expect(channelNames(channels)).toEqual(['Mina Rome', 'Edgy Veg'])
   expect(channels.getAllByRole('listitem')[1]).toHaveTextContent(
     '1 recipe cooked',
   )
   expect(
     channels.getByText('I’ve cooked from 2 of the 3 channels I’ve saved from.'),
+  ).toBeInTheDocument()
+})
+
+test('only the top 10 channels show, ties in the API’s order', async () => {
+  answerWith({
+    channels: Array.from({ length: 12 }, (_, index) => ({
+      channel: `Channel ${String.fromCharCode(65 + index)}`,
+      videos: index === 11 ? 9 : 2,
+      cooked: 0,
+    })),
+  })
+  renderApp('/stats')
+  const channels = await section('Top channels')
+
+  expect(channelNames(channels)).toEqual([
+    'Channel L',
+    ...'ABCDEFGHI'.split('').map((letter) => `Channel ${letter}`),
+  ])
+  expect(
+    channels.getByText(
+      'The top 10 of 12 channels made 87% of the videos I’ve saved.',
+    ),
   ).toBeInTheDocument()
 })
 
@@ -172,7 +198,9 @@ test('the more cooked kind of video is said by how much', async () => {
   const kinds = await section('Shorts vs long videos')
 
   expect(
-    kinds.getByText('I cook from Shorts 3.0× as often as from long videos.'),
+    kinds.getByText(
+      'Recipes from Shorts are 3× as likely to get cooked as ones from long videos.',
+    ),
   ).toBeInTheDocument()
 })
 
@@ -195,6 +223,50 @@ test('saving over time picks out the busiest month', async () => {
   expect(
     saving.getByRole('row', { name: 'January 2026 1' }),
   ).toBeInTheDocument()
+})
+
+test('months that tie for the busiest are all named', async () => {
+  answerWith({
+    saved_by_month: [
+      { month: '2025-12', videos: 4 },
+      { month: '2026-01', videos: 1 },
+      { month: '2026-02', videos: 4 },
+    ],
+  })
+  renderApp('/stats')
+  const saving = await section('Saving over time')
+
+  expect(
+    saving.getByText(
+      'My busiest months were December 2025 and February 2026, with 4 videos saved in each. A typical month has 4 videos.',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('a library with nothing saved or cooked says so', async () => {
+  answerWith({
+    channels: [],
+    saved_by_month: [],
+    kinds: [
+      { kind: 'short', counted: 0, cooked: 0 },
+      { kind: 'long', counted: 3, cooked: 0 },
+    ],
+    waiting: [],
+    cooked_videos: [],
+  })
+  renderApp('/stats')
+
+  expect(
+    (await section('Top channels')).getByText('No channels yet.'),
+  ).toBeInTheDocument()
+  expect(
+    (await section('Saving over time')).getByText(
+      'No video says when it was saved.',
+    ),
+  ).toBeInTheDocument()
+  const kinds = await section('Shorts vs long videos')
+  expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
+  expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
 })
 
 test('the recipes waiting longest link to each recipe', async () => {

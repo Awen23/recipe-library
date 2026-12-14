@@ -41,19 +41,12 @@
   height: 100%;
   border-radius: 4px;
   background: var(--bar);
-  transition: width 0.4s ease-out;
 }
 
 .detail {
   grid-column: 1 / -1;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    transition: none;
-  }
 }
 
 @media (forced-colors: active) {

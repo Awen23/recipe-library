@@ -27,7 +27,11 @@ export function BarList({
 }: Props) {
   const List = ordered ? 'ol' : 'ul'
   return (
-    <List className={styles.list} style={{ '--bar': color } as CSSProperties}>
+    <List
+      role="list" // kept, though the markers are hidden (VoiceOver drops it)
+      className={styles.list}
+      style={{ '--bar': color } as CSSProperties}
+    >
       {items.map((item) => (
         <li key={item.key} className={styles.item}>
           <span className={styles.label}>{item.label}</span>
