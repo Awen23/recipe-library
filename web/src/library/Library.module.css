@@ -127,8 +127,13 @@
   margin: 0;
 }
 
-/* A chip, apart from the sort: it narrows the list, like the filters. */
-.unrated {
+/* Chips, apart from the sort: they narrow the list, like the filters. */
+.quick {
+  display: flex;
+  gap: 0.5rem;
   margin-right: auto;
+}
+
+.quick > button {
   border-radius: var(--radius-pill);
 }

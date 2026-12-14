@@ -133,6 +133,21 @@ describe('filters', () => {
     expect(router.state.location.searchStr).toBe('')
   })
 
+  it('show only starred recipes with one tap, and all of them with another', async () => {
+    const queries = recordQueries()
+    const { router } = renderApp()
+    const starred = await screen.findByRole('button', { name: 'Starred' })
+
+    await userEvent.click(starred)
+
+    expect(router.state.location.searchStr).toBe('?starred=true')
+    await waitFor(() => expect(queries.at(-1)).toBe('?starred=true&sort=added'))
+    expect(starred).toHaveAttribute('aria-pressed', 'true')
+
+    await userEvent.click(starred)
+    expect(router.state.location.searchStr).toBe('')
+  })
+
   it('show only what’s not rated yet, without the rating filters', async () => {
     const queries = recordQueries()
     const { router } = renderApp('/?interest=curious')

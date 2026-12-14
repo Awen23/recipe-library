@@ -10,11 +10,13 @@ interface Props {
     'id' | 'name' | 'interest' | 'verdict' | 'starred'
   >
   className?: string
+  /** Called when a verdict is chosen, not when it's cleared. */
+  onCooked?: () => void
 }
 
 /** Set a recipe's interest with one tap (tap again to clear), its verdict once
  * it's been cooked, and a star to make it next. */
-export function RatingControls({ recipe, className }: Props) {
+export function RatingControls({ recipe, className, onCooked }: Props) {
   const rate = useRate(recipe.id)
   return (
     <div className={[styles.rating, className].filter(Boolean).join(' ')}>
@@ -50,12 +52,11 @@ export function RatingControls({ recipe, className }: Props) {
           className={styles.verdict}
           aria-label={`Verdict on ${recipe.name}`}
           value={recipe.verdict ?? ''}
-          onChange={(event) =>
-            rate.mutate({
-              verdict:
-                oneOf(Object.values(Verdict), event.target.value) ?? null,
-            })
-          }
+          onChange={(event) => {
+            const verdict = oneOf(Object.values(Verdict), event.target.value)
+            rate.mutate({ verdict: verdict ?? null })
+            if (verdict) onCooked?.()
+          }}
         >
           <option value="">Cooked it?</option>
           {Object.values(Verdict).map((verdict) => (

@@ -1,7 +1,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import { type RecipeDetailsResponse, setNotes } from '../api/generated'
+import {
+  type RecipeDetailsResponse,
+  type RecipeSummaryResponse,
+  setNotes,
+} from '../api/generated'
 import { recipeKeys } from './recipeKeys'
 import styles from './RecipeNotes.module.css'
 
@@ -13,12 +17,16 @@ const MAX_LENGTH = 2000
 const unsaved = new Map<number, string>()
 
 interface Props {
-  recipe: Pick<RecipeDetailsResponse, 'id' | 'notes' | 'verdict'>
+  recipe: Pick<RecipeSummaryResponse, 'id' | 'notes'>
 }
 
 /** My notes on a recipe, once I've cooked it or written some. Once shown, the
  * box stays until the recipe is closed, so clearing the verdict can't hide it. */
-export function RecipeNotes({ recipe }: Props) {
+export function RecipeNotes({
+  recipe,
+}: {
+  recipe: Pick<RecipeSummaryResponse, 'id' | 'notes' | 'verdict'>
+}) {
   const [shown, setShown] = useState(false)
   const show =
     recipe.verdict !== null || !!recipe.notes || unsaved.has(recipe.id)
@@ -27,7 +35,7 @@ export function RecipeNotes({ recipe }: Props) {
 }
 
 /** The notes box, saved when I leave it or close the recipe. */
-function NotesBox({ recipe }: Props) {
+export function NotesBox({ recipe }: Props) {
   const queryClient = useQueryClient()
   const id = useId()
   const { id: recipeId } = recipe
@@ -36,17 +44,35 @@ function NotesBox({ recipe }: Props) {
   const typed = useRef(shown)
   // What was last sent, so the same notes aren't sent twice: null when it's
   // unknown whether they were saved.
-  const sent = useRef<string | null>(recipe.notes ?? '')
+  const sent = useRef<string | null>(
+    draft === undefined ? (recipe.notes ?? '') : null,
+  )
+  const box = useRef<HTMLTextAreaElement>(null)
+
+  // Notes saved from another box for this recipe (its card's, or its details')
+  // replace these, unless I'm writing here or these couldn't be saved.
+  const saved = recipe.notes ?? ''
+  useEffect(() => {
+    if (!box.current || document.activeElement === box.current) return
+    if (sent.current === null || saved === typed.current.trim()) return
+    box.current.value = saved
+    typed.current = saved
+    sent.current = saved
+  }, [saved])
 
   const save = useMutation({
     // One recipe's notes are saved in the order they were written.
     scope: { id: `notes-${recipeId}` },
     mutationFn: (notes: string) => setNotes(recipeId, { notes }),
-    onSuccess: (ratings) => {
+    onSuccess: ({ notes }) => {
       unsaved.delete(recipeId)
+      queryClient.setQueriesData<RecipeSummaryResponse[]>(
+        { queryKey: recipeKeys.lists() },
+        (list) => list?.map((r) => (r.id === recipeId ? { ...r, notes } : r)),
+      )
       queryClient.setQueryData<RecipeDetailsResponse>(
         recipeKeys.detail(recipeId),
-        (details) => details && { ...details, notes: ratings.notes },
+        (details) => details && { ...details, notes },
       )
     },
     onError: (_error, notes) => {
@@ -70,6 +96,7 @@ function NotesBox({ recipe }: Props) {
     <div className={styles.notes}>
       <label htmlFor={id}>Notes</label>
       <textarea
+        ref={box}
         id={id}
         defaultValue={shown}
         maxLength={MAX_LENGTH}
