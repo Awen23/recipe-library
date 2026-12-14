@@ -39,7 +39,7 @@ def test_upgrade_creates_the_tables(alembic_config: Config) -> None:
 def test_migrations_match_the_tables_in_storage(alembic_config: Config) -> None:
     command.upgrade(alembic_config, "head")
 
-    # Fails if a table in storage.py was changed without a migration to match.
+    # Fails if a table in storage/tables.py was changed without a migration to match.
     command.check(alembic_config)
 
 

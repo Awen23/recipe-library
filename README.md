@@ -84,5 +84,5 @@ CI runs the same on every pull request.
 
 After changing the API, run `npm run generate:api` from `web/` with the api's virtual environment active, to update the UI's types, and `UPDATE_UI_TEST_DATA=1 pytest` from `api/` to update the UI tests' data.
 
-After changing the tables in `src/recipes/storage.py`, write a migration with `alembic revision --autogenerate -m "describe the change"` and review it before committing.
+After changing the tables in `src/recipes/storage/tables.py`, write a migration with `alembic revision --autogenerate -m "describe the change"` and review it before committing.
 
