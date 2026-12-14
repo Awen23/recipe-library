@@ -18,7 +18,7 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 3. **Rating, sorting and search.** Everything the UI needs from the data. Rate my interest in each recipe before cooking it ("not for me" hides it, such as the recipes in a multi-recipe video I don't care about), and what I thought after cooking it, so the library can be filtered down to what I'd actually cook. Search over names and ingredients, in one function. Tidy what the library shows, such as videos that aren't recipes. *(Done: Section 6.)*
 4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Planned in Section 7.)*
 5. **Verdicts with changes, notes, and stars.** A verdict for "cook again, with changes", split from "special occasion", a notes field on each recipe for what wasn't great or what to change, and stars for what to make next. *(Planned in Section 8.)*
-6. **Stats.** A page showing how much of the library I've cooked (overall and per video), and how many recipes have each interest and verdict.
+6. **Stats.** A page showing how much of the library I've cooked (overall and per video), and how many recipes have each interest and verdict. *(Planned in Section 9.)*
 7. **A week plan, made by hand.** Add recipes to a week, put them on days, and mark them cooked, which asks for a verdict. The week's ingredients are listed by recipe, to tick off while shopping. The stats page then shows what I've cooked over time, from the plan.
 8. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database. It comes before the AI features, so they only run behind a login, and so the plan works from my phone.
 9. **Chapters from a screenshot.** For a video that should be split but has no chapters in its description, upload a screenshot of YouTube's automatic chapters, and Claude reads the times and titles. After I check them, the video is split again, keeping the IDs and ratings of recipes that match. First, re-check whether an API returns automatic chapters, which would make the screenshot unnecessary.
@@ -49,6 +49,8 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Addresses behind hostnames:** links to this computer or to private IP addresses are refused, but a hostname that resolves to one isn't checked yet. Add it before the app is hosted.
 - **A verdict after "want to cook":** cooking doesn't clear the interest, so a recipe judged "not again" still shows under "want to cook". The verdict could win in filters, or set the interest.
 - **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
+- **A video filter in the library,** so a video on the stats page could link to its recipes there.
+- **Ingredient stats** ("your library loves garlic"), once Phase 7 reads the names out of ingredient lines.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
 Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters such as gluten-free (nutrition tags are Phase 10).
@@ -264,3 +266,32 @@ A UI I can use every day to find something to cook: search and filter the librar
 4. **Stars:** a migration adding `starred`, `PUT /recipes/{id}/starred` (`{"starred": true}`), a `starred` filter on `GET /recipes`, and in the UI a star button beside the verdict, a "Starred" filter, and a "Starred" button beside "Not rated yet" to see them in one tap.
 
 *Done when:* I can give a recipe either verdict, write notes on it and star it, they survive building again, and the tests pass.
+
+
+## 9. Phase 6: stats
+
+### Goal
+A page that tells me something about my playlist from what I've added to it, and makes me curious to cook more. It shows:
+- **At a glance:** videos saved, recipes, hours of video, cooked, and starred.
+- **Cooked so far:** how many of the recipes I mean to cook I've cooked. A recipe with a verdict or "want to cook" always counts, unrated ones count by default, and curious ones don't (curious is often not why I saved a video). Both can be switched, and the choice is kept in the URL. "Not for me" never counts, and hides cooked recipes too, as the library's filters do.
+- **Interest and verdicts:** a donut of each, the verdicts over cooked recipes only. Each slice links to the library filtered to it, so its count matches the list it opens.
+- **Top channels:** by videos saved, recipes cooked, or hit rate (the share of cooked recipes I'd make again, for channels with at least 2 cooked).
+- **Saving over time:** videos added to the playlist per month.
+- **Shorts vs long videos:** how many recipes each has, and the share I've cooked. A Short is 3 minutes or less, as in Phase 1.
+- **Waiting longest:** the "want to cook" recipes I saved longest ago and haven't cooked.
+- **Videos I've cooked from:** how many of each one's recipes I've cooked, and which.
+
+### How it's counted
+- **One route, `GET /api/stats`,** counted in the database, so the rules sit beside the library's own. Phase 7's counts over time will need the server anyway. The UI counting what `GET /recipes` sends was rejected: it would fetch every recipe to count them.
+- **`storage.py` becomes a package,** `storage/`, still the only code that touches the database, with a module each for the tables, the playlist, ratings, finding and stats.
+- **Months are counted in Python,** from when each video was added, since SQLite and Postgres format dates differently.
+
+### How it's drawn
+- **Recharts** for the charts: hover, tooltips and animation are built in, and it draws SVG, so the brand's colours in light and dark work as they are. Rejected: hand-written SVG with d3-shape (smallest, but hover and tooltips would be ours to write), MUI X Charts (needs Material UI), Nivo (no release since May 2025), TanStack Charts (alpha), and canvas libraries such as Chart.js (they can't use CSS variables).
+- Each chart's numbers are also links in text, for the keyboard and screen readers.
+- **One header for every page,** with links to the library and stats. The week plan adds its own link to it.
+
+### PRs
+**1. Stats**, in commits: this plan; storage as a package; the API's counts, then its channels, months, kinds, waiting recipes and videos; the shared header; the page's top half (at a glance, cooked, the donuts); then the rest.
+
+*Done when:* the page runs on the real library, its counts match the lists their links open, and the tests pass.
