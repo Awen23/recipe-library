@@ -56,9 +56,9 @@ test('each part of a donut opens those recipes in the library', async () => {
   ).toHaveAttribute('href', '/?rated=false')
 
   // Cooked without an interest: the library has no list of just those.
-  expect(interest.getByText('Cooked, never marked')).toBeInTheDocument()
+  expect(interest.getByText('Cooked')).toBeInTheDocument()
   expect(
-    interest.queryByRole('link', { name: /Cooked, never marked/ }),
+    interest.queryByRole('link', { name: /^Cooked/ }),
   ).not.toBeInTheDocument()
 
   const verdicts = await section('Verdicts')

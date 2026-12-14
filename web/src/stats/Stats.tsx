@@ -132,7 +132,7 @@ function interestParts(stats: StatsResponse): Part[] {
     // The rest were given a verdict without an interest first.
     {
       key: 'cooked',
-      label: 'Cooked, never marked',
+      label: 'Cooked',
       count: stats.recipes - rated - stats.unrated,
       color: 'var(--chart-cooked-only)',
     },
