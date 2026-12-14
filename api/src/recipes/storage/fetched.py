@@ -1,4 +1,5 @@
-"""Storing what was fetched from the playlist, and the recipes built from it."""
+"""What was fetched from the playlist, and the recipes worked out from it: saving
+them, and reading what building them needs."""
 
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass

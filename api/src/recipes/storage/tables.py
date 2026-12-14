@@ -38,7 +38,6 @@ from recipes.models import Interest, Source, Verdict
 DEFAULT_DATABASE_URL = "sqlite:///data/recipes.db"  # relative to the folder it runs in
 PYPROJECT = Path(__file__).parents[3] / "pyproject.toml"  # holds Alembic's settings
 
-
 # Every table. Alembic compares this with the database to write migrations.
 metadata = MetaData(
     # Names for constraints and indexes, so a later migration can find one to change
@@ -53,16 +52,13 @@ metadata = MetaData(
     }
 )
 
-
 # JSON that stores None as SQL NULL, not as the JSON text "null", so `IS NULL` finds
 # it.
 _JSON = JSON(none_as_null=True)
 
-
 # The tables below hold what the YouTube API returned, kept as it arrived, so recipes
 # can be worked out from it again without fetching. IDs are YouTube's own. Times are
 # UTC. Columns are NOT NULL unless they say otherwise.
-
 
 channels = Table(
     "channels",
@@ -70,7 +66,6 @@ channels = Table(
     Column("id", String, primary_key=True),
     Column("title", String, nullable=False),
 )
-
 
 videos = Table(
     "videos",
@@ -98,7 +93,6 @@ videos = Table(
     Column("removed_at", DateTime, nullable=True),
 )
 
-
 # Parsed from the description when the video is first stored.
 chapters = Table(
     "chapters",
@@ -109,7 +103,6 @@ chapters = Table(
     Column("title", String, nullable=False),
 )
 
-
 # Only the comments posted by the video's own channel.
 creator_comments = Table(
     "creator_comments",
@@ -119,7 +112,6 @@ creator_comments = Table(
     Column("text", Text, nullable=False),
     Column("published_at", DateTime, nullable=False),
 )
-
 
 # One row per link in a video's description or creator comments that may lead to a
 # written recipe (`links.find_links`), with what fetching it found. A video's links
@@ -159,7 +151,6 @@ def _set_by(column: str) -> CheckConstraint:
 
 # The tables below are worked out from the fetched ones, by code and by AI.
 
-
 # One row per recipe. A video has one or more, in the order they appear in it. Rows
 # are only ever added, so ratings and corrections stay attached. A recipe whose video
 # has left the playlist is removed along with it (`videos.removed_at`).
@@ -198,11 +189,9 @@ recipes = Table(
     sqlite_autoincrement=True,  # what keeps `id`s from being reused
 )
 
-
 # The levels of each rating, from the types in `models`.
 INTERESTS = get_args(Interest.__value__)
 VERDICTS = get_args(Verdict.__value__)
-
 
 # My own ratings, notes and stars on recipes, set by hand: one row per recipe I've
 # rated, written notes on or starred. Building never reads or writes this table, so
@@ -254,6 +243,10 @@ def needs_migrating(engine: Engine) -> bool:
         # Read from the `alembic_version` table, which is empty before any have run.
         current = MigrationContext.configure(connection).get_current_heads()
     return set(current) != set(newest)
+
+
+class NoSuchRecipeError(LookupError):
+    """There's no recipe with this ID."""
 
 
 def utc_now() -> datetime:

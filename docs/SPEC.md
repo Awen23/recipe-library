@@ -136,7 +136,7 @@ Each video also keeps its **thumbnail**, its **channel**, and whether it can be 
 - **Fetching and building again only add new videos and their recipes.** Stored videos and recipes are left as they are, since they're already in use. A video that leaves the playlist is marked as removed, not deleted, and its recipes go with it.
 - **Each recipe gets an ID when it's created, and keeps it,** so Phase 3's ratings stay attached.
 - **Each field records who set it:** plain code, AI (with how sure it was), or a correction I made by hand. Building never overwrites a stored field: it only fills in details that are still empty, so hand corrections are kept.
-- **The tables are designed up front, and each PR creates the ones it fills,** with an Alembic migration. All database access goes through `storage.py`.
+- **The tables are designed up front, and each PR creates the ones it fills,** with an Alembic migration. All database access goes through `storage`.
 
 ### Tables
 Fetched, created in PR 1:
@@ -196,7 +196,7 @@ Each part comes with its API route, so it's tested the way the UI will use it. P
 
 ### How the data is kept
 - **My ratings are kept apart from built data,** in their own table, one row per recipe. Building never reads or writes them, and a recipe without a row has no ratings and is shown.
-- **Search is one function** in `storage.py`, a case-insensitive `LIKE` for each word searched, over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
+- **Search is one function** in `storage`, a case-insensitive `LIKE` for each word searched, over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
 
 ### Tables
 - **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `with_changes` from Phase 5, `not_again`, or none), `notes` (from Phase 5, or none), `starred` (from Phase 5), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
@@ -283,7 +283,7 @@ A page that tells me something about my playlist from what I've added to it, and
 
 ### How it's counted
 - **One route, `GET /api/stats`,** counted in the database, so the rules sit beside the library's own. Phase 7's counts over time will need the server anyway. The UI counting what `GET /recipes` sends was rejected: it would fetch every recipe to count them.
-- **`storage.py` becomes a package,** `storage/`, still the only code that touches the database, with a module each for the tables, the playlist, ratings, finding and stats.
+- **`storage.py` becomes a package,** `storage/`, still the only code that touches the database, with a module each for the tables, fetched data and built recipes, ratings, finding and stats.
 - **Months are counted in Python,** from when each video was added, since SQLite and Postgres format dates differently.
 
 ### How it's drawn

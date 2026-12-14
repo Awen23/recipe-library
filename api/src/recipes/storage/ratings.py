@@ -7,8 +7,7 @@ from sqlalchemy import Engine, select
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from recipes.models import Interest, Ratings, Verdict
-from recipes.storage.finding import NoSuchRecipeError
-from recipes.storage.tables import recipe_ratings, recipes, utc_now
+from recipes.storage.tables import NoSuchRecipeError, recipe_ratings, recipes, utc_now
 
 
 def set_interest(

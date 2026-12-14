@@ -1,8 +1,7 @@
 """Where fetched videos and pages, the recipes worked out from them, and my ratings
 are kept. All database access goes through this package."""
 
-from recipes.storage.finding import NoSuchRecipeError, find_recipes, get_recipe
-from recipes.storage.playlist import (
+from recipes.storage.fetched import (
     SaveSummary,
     save_details,
     save_pages,
@@ -12,11 +11,13 @@ from recipes.storage.playlist import (
     videos_to_fetch_pages,
     videos_to_fill,
 )
+from recipes.storage.finding import find_recipes, get_recipe
 from recipes.storage.ratings import set_interest, set_notes, set_starred, set_verdict
 from recipes.storage.tables import (
     INTERESTS,
     PYPROJECT,
     VERDICTS,
+    NoSuchRecipeError,
     channels,
     chapters,
     create_engine,

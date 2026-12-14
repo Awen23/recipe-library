@@ -21,16 +21,12 @@ from recipes.models import Interest, Line, RecipeDetails, RecipeSummary, Sort, V
 from recipes.storage.tables import (
     INTERESTS,
     VERDICTS,
+    NoSuchRecipeError,
     channels,
     recipe_ratings,
     recipes,
     videos,
 )
-
-
-class NoSuchRecipeError(LookupError):
-    """There's no recipe with this ID."""
-
 
 _HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
 # False for recipes with no ratings row.
