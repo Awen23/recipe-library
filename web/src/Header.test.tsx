@@ -1,8 +1,11 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { expect, test } from 'vitest'
+import { beforeAll, expect, test } from 'vitest'
 
 import { renderApp } from './test/render'
+
+// The stats page loads when first opened; load it before the tests.
+beforeAll(() => import('./stats/Stats'))
 
 async function navLink(name: string) {
   const nav = await screen.findByRole('navigation', { name: 'Pages' })
@@ -24,10 +27,14 @@ test('the nav goes to the stats, and back to the whole library', async () => {
   expect(router.state.location.pathname).toBe('/stats')
   expect(await navLink('Stats')).toHaveAttribute('aria-current', 'page')
   expect(await navLink('Library')).not.toHaveAttribute('aria-current')
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Stats')
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Stats' }),
+  ).toBeInTheDocument()
 
   await userEvent.click(await navLink('Library'))
   expect(router.state.location.pathname).toBe('/')
   expect(router.state.location.search).toEqual({})
-  expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Library')
+  expect(
+    await screen.findByRole('heading', { level: 1, name: 'Library' }),
+  ).toBeInTheDocument()
 })
