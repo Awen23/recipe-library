@@ -28,14 +28,6 @@ export interface CountedRecipeResponse {
   verdict: Verdict | null;
 }
 
-export interface CookedVideoResponse {
-  id: string;
-  title: string;
-  channel: string;
-  thumbnail_url: string;
-  recipes: CountedRecipeResponse[];
-}
-
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -170,6 +162,14 @@ export interface VerdictCountResponse {
   count: number;
 }
 
+export interface TopVideoResponse {
+  id: string;
+  title: string;
+  channel: string;
+  thumbnail_url: string;
+  recipes: CountedRecipeResponse[];
+}
+
 /**
  * Counts over the library. Apart from `recipes`, "not for me" recipes count only
  * under their interest, so each count matches the library's list for it.
@@ -187,7 +187,7 @@ export interface StatsResponse {
   channels: ChannelStatsResponse[];
   saved_by_month: MonthCountResponse[];
   kinds: KindStatsResponse[];
-  top_videos: CookedVideoResponse[];
+  top_videos: TopVideoResponse[];
 }
 
 export interface VerdictBody {

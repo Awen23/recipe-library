@@ -102,8 +102,8 @@ class CountedRecipe:
 
 
 @dataclass(frozen=True)
-class CookedVideo:
-    """A video I've cooked from, with the recipes in it I mean to cook."""
+class TopVideo:
+    """A video, with the recipes in it I mean to cook."""
 
     id: str
     title: str
@@ -129,7 +129,7 @@ class LibraryStats:
     channels: list[ChannelStats]  # by name
     saved_by_month: list[MonthCount]  # oldest first, months with none included
     kinds: list[KindStats]  # Shorts, then long videos
-    top_videos: list[CookedVideo]  # the ones I've cooked most from, most first
+    top_videos: list[TopVideo]  # those with the most I mean to cook, most first
 
 
 @dataclass(frozen=True)

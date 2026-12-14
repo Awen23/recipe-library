@@ -65,7 +65,9 @@ export function TopChannels({
 
   return (
     <>
-      <p className={styles.takeaway}>{takeaway(channels, ranked, view)}</p>
+      <p className={`${styles.takeaway} ${styles.steady}`}>
+        {takeaway(channels, ranked, view)}
+      </p>
       <div className={styles.controls}>
         <Segmented
           legend="Rank channels by"
@@ -112,8 +114,7 @@ function takeaway(
         return 'I’ve cooked from every channel I’ve saved from.'
       if (ranked.length === channels.length)
         return `I haven’t cooked from any of the ${saved} I’ve saved from yet.`
-      const [first] = ranked
-      return `I’ve never cooked from ${ranked.length} of the ${saved} I’ve saved from, most of all ${first.channel}, with ${count(first.videos, 'video')}.`
+      return `I’ve never cooked from ${ranked.length} of the ${saved} I’ve saved from.`
     }
     case 'saved': {
       if (ranked.length <= TOP) return `I’ve saved from ${saved}.`

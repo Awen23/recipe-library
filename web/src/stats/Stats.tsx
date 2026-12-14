@@ -48,8 +48,11 @@ export function Stats() {
                   onChange={change}
                 />
               </Card>
-              <Card title="Shorts vs long videos">
-                <ShortsVsLong kinds={stats.data.kinds} />
+              <Card title="Top channels">
+                <TopChannels channels={stats.data.channels} />
+              </Card>
+              <Card title="Videos with the most to cook">
+                <TopVideos videos={stats.data.top_videos} />
               </Card>
               <Card title="Verdicts">
                 <p className={styles.takeaway}>{verdictTakeaway(stats.data)}</p>
@@ -61,11 +64,8 @@ export function Stats() {
                 </p>
                 <Donut parts={interestParts(stats.data)} noun="recipes" />
               </Card>
-              <Card title="Videos I cook from most">
-                <TopVideos videos={stats.data.top_videos} />
-              </Card>
-              <Card title="Top channels">
-                <TopChannels channels={stats.data.channels} />
+              <Card title="Shorts vs long videos">
+                <ShortsVsLong kinds={stats.data.kinds} />
               </Card>
               <Card title="Saving over time" full>
                 <SavingOverTime months={stats.data.saved_by_month} />

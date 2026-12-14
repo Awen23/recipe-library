@@ -64,6 +64,8 @@
 /* A container, so a card's contents can fit its width rather than the page's. */
 .card {
   container-type: inline-size;
+  display: flex;
+  flex-direction: column;
   min-width: 0;
   padding: 1rem 1.25rem;
   border: 1px solid var(--border);
@@ -94,6 +96,11 @@
   margin: 0 0 1rem;
   font-size: 1.05rem;
   text-wrap: balance;
+}
+
+/* Two lines kept, so switching to a shorter answer doesn't move what's below. */
+.steady {
+  min-height: 2lh;
 }
 
 .note {

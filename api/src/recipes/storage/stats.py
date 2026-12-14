@@ -9,12 +9,12 @@ from sqlalchemy import ColumnElement, Connection, Engine, func, or_, select
 
 from recipes.models import (
     ChannelStats,
-    CookedVideo,
     CountedRecipe,
     InterestCount,
     KindStats,
     LibraryStats,
     MonthCount,
+    TopVideo,
     VerdictCount,
 )
 from recipes.storage.finding import COOKED, LIVE, SHOWN, STARRED
@@ -29,7 +29,7 @@ from recipes.storage.tables import (
 
 # The API doesn't mark Shorts, so 3 minutes or less counts as one.
 SHORT_SECONDS = 180
-TOP_VIDEOS = 5  # how many of the videos I've cooked most from to list
+TOP_VIDEOS = 5  # how many videos to list, of those with the most I mean to cook
 
 _EVERY_RECIPE = recipes.join(videos).outerjoin(recipe_ratings)
 
@@ -194,16 +194,9 @@ def _kinds(connection: Connection, to_cook: ColumnElement[bool]) -> list[KindSta
     ]
 
 
-def _top_videos(
-    connection: Connection, to_cook: ColumnElement[bool]
-) -> list[CookedVideo]:
-    """The videos I've cooked most from, each with the recipes in it I mean to
-    cook, in order. Most cooked first, then the largest share cooked."""
-    cooked_from = (
-        select(recipes.c.video_id)
-        .select_from(recipes.join(recipe_ratings))
-        .where(SHOWN, COOKED)
-    )
+def _top_videos(connection: Connection, to_cook: ColumnElement[bool]) -> list[TopVideo]:
+    """The videos with the most recipes I mean to cook, cooked or not, each with
+    those recipes in order. Ties go to the one I've cooked more from."""
     rows = connection.execute(
         select(
             videos.c.id,
@@ -215,7 +208,7 @@ def _top_videos(
             recipe_ratings.c.verdict,
         )
         .select_from(_EVERY_RECIPE.join(channels))
-        .where(LIVE, to_cook, videos.c.id.in_(cooked_from))
+        .where(LIVE, to_cook)
         .order_by(videos.c.id, recipes.c.position)
     ).all()
     found = []
@@ -223,7 +216,7 @@ def _top_videos(
         group = list(grouped)
         video = group[0]
         found.append(
-            CookedVideo(
+            TopVideo(
                 id=video.id,
                 title=video.title,
                 channel=video.channel,
@@ -232,8 +225,8 @@ def _top_videos(
             )
         )
 
-    def most_cooked(video: CookedVideo) -> tuple[int, float, str]:
+    def most_to_cook(video: TopVideo) -> tuple[int, int, str]:
         cooked = sum(recipe.verdict is not None for recipe in video.recipes)
-        return -cooked, -cooked / len(video.recipes), video.title.lower()
+        return -len(video.recipes), -cooked, video.title.lower()
 
-    return sorted(found, key=most_cooked)[:TOP_VIDEOS]
+    return sorted(found, key=most_to_cook)[:TOP_VIDEOS]

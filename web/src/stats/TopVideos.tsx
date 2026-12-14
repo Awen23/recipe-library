@@ -1,16 +1,16 @@
 import { Link } from '@tanstack/react-router'
 
-import type { CookedVideoResponse } from '../api/generated'
+import type { TopVideoResponse } from '../api/generated'
 import { ExternalLink } from '../recipes/ExternalLink'
 import { verdictLabels } from '../recipes/labels'
 import { watchUrl } from '../recipes/youtube'
 import { VERDICT_COLORS } from './colors'
 import styles from './TopVideos.module.css'
 
-/** The videos I've cooked most from, each with its recipes and verdicts. */
-export function TopVideos({ videos }: { videos: CookedVideoResponse[] }) {
-  if (videos.length === 0)
-    return <p>Once I’ve cooked a recipe, its video shows here.</p>
+/** The videos with the most recipes I mean to cook, each with those recipes
+ * and their verdicts. */
+export function TopVideos({ videos }: { videos: TopVideoResponse[] }) {
+  if (videos.length === 0) return <p>No recipe is marked to cook yet.</p>
 
   return (
     <ol className={styles.videos}>
@@ -21,7 +21,7 @@ export function TopVideos({ videos }: { videos: CookedVideoResponse[] }) {
   )
 }
 
-function Video({ video }: { video: CookedVideoResponse }) {
+function Video({ video }: { video: TopVideoResponse }) {
   const cooked = video.recipes.filter((recipe) => recipe.verdict).length
   const watch = watchUrl(video.id, null)
   return (

@@ -1,5 +1,8 @@
+/* Centred down the card too, when a taller card beside it stretches it. */
 .cooked {
   display: grid;
+  flex: 1;
+  align-content: center;
   justify-items: center;
   gap: 1rem;
 }

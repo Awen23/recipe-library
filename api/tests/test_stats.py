@@ -186,18 +186,28 @@ def test_shorts_and_long_videos_are_counted_apart(filled: Engine) -> None:
     assert curious.kinds == [KindStats("short", 2, 1), KindStats("long", 2, 1)]
 
 
-def test_top_videos_list_the_recipes_i_mean_to_cook(filled: Engine) -> None:
+def test_top_videos_have_the_most_recipes_i_mean_to_cook(filled: Engine) -> None:
+    rate_some(filled)
+
+    found = library_stats(filled, include_unrated=False).top_videos
+
+    # One each, so cooked from first; the enchiladas aren't cooked yet.
+    assert [[r.name for r in video.recipes] for video in found] == [
+        ["Blueberry baked oatmeal"],
+        ["Overnight oats"],
+        ["Tofu enchiladas"],
+    ]
+    assert [r.verdict for r in found[0].recipes] == ["once_in_a_while"]
+
+
+def test_top_videos_list_their_recipes_in_video_order(filled: Engine) -> None:
     rate_some(filled)
 
     found = library_stats(filled).top_videos
+    oats = next(video for video in found if video.id == "whr7iOKRXTA")
 
-    assert [video.id for video in found] == ["gOxwhuntyMY", "whr7iOKRXTA"]
-    oatmeal, oats = found
-    # All of one, cooked, before one of four.
-    assert [(r.name, r.verdict) for r in oatmeal.recipes] == [
-        ("Blueberry baked oatmeal", "once_in_a_while")
-    ]
-    # In video order, without the curious bars.
+    assert [len(video.recipes) for video in found] == [5, 4, 1, 1, 1]
+    # Without the curious bars.
     assert [r.name for r in oats.recipes] == [
         "Overnight oats",
         "Mexican inspired salad",
@@ -212,4 +222,4 @@ def test_only_the_top_videos_are_listed(
     rate_some(filled)
     monkeypatch.setattr(stats, "TOP_VIDEOS", 1)
 
-    assert [video.id for video in library_stats(filled).top_videos] == ["gOxwhuntyMY"]
+    assert len(library_stats(filled).top_videos) == 1

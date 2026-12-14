@@ -283,15 +283,15 @@ test('a library with nothing saved or cooked says so', async () => {
   expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
   expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
   expect(
-    (await section('Videos I cook from most')).getByText(
-      'Once I’ve cooked a recipe, its video shows here.',
+    (await section('Videos with the most to cook')).getByText(
+      'No recipe is marked to cook yet.',
     ),
   ).toBeInTheDocument()
 })
 
 test('the most cooked videos list their recipes and verdicts', async () => {
   renderApp('/stats')
-  const videos = await section('Videos I cook from most')
+  const videos = await section('Videos with the most to cook')
 
   const summary = videos.getByText(/1 of 6 cooked/)
   expect(summary).toHaveTextContent('1 of 6 cooked See recipes')
@@ -324,7 +324,7 @@ test('untried channels are the ones I save from but haven’t cooked from', asyn
   expect(channelNames(channels)).toEqual(['So Vegan', 'Amanda Ducks'])
   expect(
     channels.getByText(
-      'I’ve never cooked from 2 of the 3 channels I’ve saved from, most of all So Vegan, with 4 videos.',
+      'I’ve never cooked from 2 of the 3 channels I’ve saved from.',
     ),
   ).toBeInTheDocument()
 })

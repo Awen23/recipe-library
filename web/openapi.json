@@ -507,42 +507,6 @@
         ],
         "title": "ChannelStatsResponse"
       },
-      "CookedVideoResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "channel": {
-            "type": "string",
-            "title": "Channel"
-          },
-          "thumbnail_url": {
-            "type": "string",
-            "title": "Thumbnail Url"
-          },
-          "recipes": {
-            "items": {
-              "$ref": "#/components/schemas/CountedRecipeResponse"
-            },
-            "type": "array",
-            "title": "Recipes"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "title",
-          "channel",
-          "thumbnail_url",
-          "recipes"
-        ],
-        "title": "CookedVideoResponse"
-      },
       "CountedRecipeResponse": {
         "properties": {
           "id": {
@@ -1119,7 +1083,7 @@
           },
           "top_videos": {
             "items": {
-              "$ref": "#/components/schemas/CookedVideoResponse"
+              "$ref": "#/components/schemas/TopVideoResponse"
             },
             "type": "array",
             "title": "Top Videos"
@@ -1143,6 +1107,42 @@
         ],
         "title": "StatsResponse",
         "description": "Counts over the library. Apart from `recipes`, \"not for me\" recipes count only\nunder their interest, so each count matches the library's list for it."
+      },
+      "TopVideoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/CountedRecipeResponse"
+            },
+            "type": "array",
+            "title": "Recipes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "channel",
+          "thumbnail_url",
+          "recipes"
+        ],
+        "title": "TopVideoResponse"
       },
       "ValidationError": {
         "properties": {

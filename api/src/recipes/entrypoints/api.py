@@ -258,7 +258,7 @@ class CountedRecipeResponse(ReadFromModel):
     verdict: Verdict | None
 
 
-class CookedVideoResponse(ReadFromModel):
+class TopVideoResponse(ReadFromModel):
     id: str
     title: str
     channel: str
@@ -282,7 +282,7 @@ class StatsResponse(ReadFromModel):
     channels: list[ChannelStatsResponse]  # every channel in the playlist, by name
     saved_by_month: list[MonthCountResponse]  # oldest first, empty months included
     kinds: list[KindStatsResponse]  # Shorts, then long videos
-    top_videos: list[CookedVideoResponse]  # the ones I've cooked most from, most first
+    top_videos: list[TopVideoResponse]  # those with the most I mean to cook, most first
 
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
