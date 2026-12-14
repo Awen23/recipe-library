@@ -67,6 +67,13 @@
   color: var(--brand);
 }
 
+/* Forced colours drop the background, which marks the current page. */
+@media (forced-colors: active) {
+  .link[aria-current='page'] {
+    border: 2px solid Highlight;
+  }
+}
+
 @media (width < 36rem) {
   .logo {
     width: 2.25rem;
