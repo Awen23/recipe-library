@@ -14,17 +14,11 @@ interface Props {
   items: BarItem[]
   color: string // a CSS colour, such as var(--chart-bar)
   ordered?: boolean // a ranking, read out as one
-  track?: boolean // shows the whole each bar is a share of
 }
 
 /** Labelled bars in plain HTML, so names never collide and the text reads as
  * a list. */
-export function BarList({
-  items,
-  color,
-  ordered = false,
-  track = false,
-}: Props) {
+export function BarList({ items, color, ordered = false }: Props) {
   const List = ordered ? 'ol' : 'ul'
   return (
     <List
@@ -36,10 +30,7 @@ export function BarList({
         <li key={item.key} className={styles.item}>
           <span className={styles.label}>{item.label}</span>
           <span className={styles.value}>{item.value}</span>
-          <span
-            className={track ? `${styles.track} ${styles.whole}` : styles.track}
-            aria-hidden
-          >
+          <span className={styles.track} aria-hidden>
             <span
               className={styles.bar}
               style={{ width: `${item.share * 100}%` }}

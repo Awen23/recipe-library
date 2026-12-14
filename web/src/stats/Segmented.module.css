@@ -16,11 +16,10 @@
   cursor: pointer;
 }
 
+/* Filled with the accent, as chosen chips are in the library. */
 .option:has(input:checked) {
-  background: var(--surface);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
-  color: var(--text);
-  font-weight: 600;
+  background: var(--accent);
+  color: var(--on-accent);
 }
 
 .option:has(input:focus-visible) {

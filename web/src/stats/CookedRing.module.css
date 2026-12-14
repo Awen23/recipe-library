@@ -33,27 +33,33 @@
 
 .sentence {
   margin: 0;
+  font-size: 1.05rem;
   text-align: center;
+  text-wrap: balance;
 }
 
+/* One quiet row under the sentence. */
 .choices {
-  justify-self: stretch;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
 }
 
-.choices summary {
-  cursor: pointer;
+.choices legend {
+  float: left; /* in the row, beside its checkboxes */
+  padding: 0;
 }
 
 .choices label {
-  display: block;
-  margin-top: 0.2rem;
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
   color: var(--text);
-}
-
-.hint {
-  margin: 0.4rem 0 0.2rem;
-  color: var(--muted);
-  font-size: 0.85rem;
+  cursor: pointer;
 }

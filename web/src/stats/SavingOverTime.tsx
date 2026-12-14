@@ -32,10 +32,7 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
 
   return (
     <>
-      <p className={styles.takeaway}>
-        {busiestSentence(busiest)} A typical month has{' '}
-        {count(typical(months), 'video')}.
-      </p>
+      <p className={styles.takeaway}>{busiestSentence(busiest)}</p>
       {/* The table below says the same for screen readers. */}
       <div aria-hidden>
         <BarChart
@@ -104,25 +101,13 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
 
 /** Which month I saved most in, or which months when they tie. */
 function busiestSentence(busiest: MonthCountResponse[]): string {
-  const saved = `${count(busiest[0].videos, 'video')} saved`
+  const saved = count(busiest[0].videos, 'video')
   if (busiest.length === 1)
-    return `My busiest month was ${monthName(busiest[0].month)}, with ${saved}.`
-  const names =
-    busiest.length <= 3
-      ? LIST.format(busiest.map(({ month }) => monthName(month)))
-      : `${busiest.length} months`
-  return `My busiest months were ${names}, with ${saved} in each.`
-}
-
-/** The median month's videos. */
-function typical(months: MonthCountResponse[]): number {
-  const counts = months.map(({ videos }) => videos).sort((a, b) => a - b)
-  const middle = Math.floor(counts.length / 2)
-  const median =
-    counts.length % 2
-      ? counts[middle]
-      : Math.round((counts[middle - 1] + counts[middle]) / 2)
-  return median
+    return `I saved the most in ${monthName(busiest[0].month)}: ${saved}.`
+  if (busiest.length > 3)
+    return `I saved the most, ${saved}, in each of ${busiest.length} months.`
+  const names = LIST.format(busiest.map(({ month }) => monthName(month)))
+  return `I saved the most in ${names}: ${saved} each.`
 }
 
 const LIST = new Intl.ListFormat('en-GB')

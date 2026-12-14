@@ -1,5 +1,4 @@
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
 import { PolarAngleAxis, RadialBar, RadialBarChart } from 'recharts'
 
 import styles from './CookedRing.module.css'
@@ -15,10 +14,9 @@ interface Props {
 
 const SIZE = 180
 
-/** How many of the recipes I mean to cook I've cooked, and which count. */
+/** How many of the recipes I mean to cook I've cooked, and which count: those
+ * cooked or wanted always, never "not for me", and the rest as chosen. */
 export function CookedRing({ cooked, counted, params, onChange }: Props) {
-  // Open when the URL changed what counts, so the reason for the numbers shows.
-  const [startOpen] = useState(() => params.curious || !params.unrated)
   return (
     <div className={styles.cooked}>
       <div className={styles.chart}>
@@ -55,32 +53,30 @@ export function CookedRing({ cooked, counted, params, onChange }: Props) {
       </div>
       <p className={styles.sentence}>
         <Link to="/" search={{ cooked: true }}>
-          {count(cooked, 'recipe')}
+          I’ve cooked {cooked}
         </Link>{' '}
-        cooked, of the {counted} I mean to cook.
+        of the {count(counted, 'recipe')} I mean to cook.
+        {counted > cooked && <> {counted - cooked} to go.</>}
       </p>
-      <details className={styles.choices} open={startOpen}>
-        <summary>What counts</summary>
-        <p className={styles.hint}>
-          Recipes I’ve cooked or want to cook, never “not for me”. Also:
-        </p>
+      <fieldset className={styles.choices}>
+        <legend>Also count</legend>
         <label>
           <input
             type="checkbox"
             checked={params.unrated}
             onChange={(event) => onChange({ unrated: event.target.checked })}
-          />{' '}
-          Recipes I haven’t rated
+          />
+          Not rated yet
         </label>
         <label>
           <input
             type="checkbox"
             checked={params.curious}
             onChange={(event) => onChange({ curious: event.target.checked })}
-          />{' '}
-          Curious recipes
+          />
+          Curious
         </label>
-      </details>
+      </fieldset>
     </div>
   )
 }

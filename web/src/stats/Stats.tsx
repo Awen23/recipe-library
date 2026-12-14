@@ -1,12 +1,13 @@
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import type { StatsResponse } from '../api/generated'
+import type { Interest, StatsResponse } from '../api/generated'
 import { Header } from '../Header'
 import { interestLabels, verdictLabels } from '../recipes/labels'
 import { INTEREST_COLORS, VERDICT_COLORS } from './colors'
 import { CookedRing } from './CookedRing'
 import { Donut, type Part } from './Donut'
+import { count } from './format'
 import { Glance } from './Glance'
 import type { StatsParams } from './params'
 import { SavingOverTime } from './SavingOverTime'
@@ -47,22 +48,26 @@ export function Stats() {
                   onChange={change}
                 />
               </Card>
-              <Card title="Interest">
-                <Donut parts={interestParts(stats.data)} noun="recipes" />
-              </Card>
-              <Card title="Verdicts">
-                <Donut parts={verdictParts(stats.data)} noun="cooked" />
-              </Card>
-              <Card title="Top channels" tall>
-                <TopChannels channels={stats.data.channels} />
-              </Card>
-              <Card title="Most cooked videos">
-                <TopVideos videos={stats.data.top_videos} />
-              </Card>
               <Card title="Shorts vs long videos">
                 <ShortsVsLong kinds={stats.data.kinds} />
               </Card>
-              <Card title="Saving over time" double>
+              <Card title="Verdicts">
+                <p className={styles.takeaway}>{verdictTakeaway(stats.data)}</p>
+                <Donut parts={verdictParts(stats.data)} noun="cooked" />
+              </Card>
+              <Card title="Interest">
+                <p className={styles.takeaway}>
+                  {interestTakeaway(stats.data)}
+                </p>
+                <Donut parts={interestParts(stats.data)} noun="recipes" />
+              </Card>
+              <Card title="Videos I cook from most">
+                <TopVideos videos={stats.data.top_videos} />
+              </Card>
+              <Card title="Top channels">
+                <TopChannels channels={stats.data.channels} />
+              </Card>
+              <Card title="Saving over time" full>
                 <SavingOverTime months={stats.data.saved_by_month} />
               </Card>
             </div>
@@ -75,24 +80,33 @@ export function Stats() {
 
 function Card({
   title,
-  double = false,
-  tall = false,
+  full = false,
   children,
 }: {
   title: string
-  double?: boolean // two columns of three, else the whole row
-  tall?: boolean // two rows when there are three columns
+  full?: boolean // the whole row
   children: ReactNode
 }) {
-  const className = [styles.card, double && styles.double, tall && styles.tall]
-    .filter(Boolean)
-    .join(' ')
   return (
-    <section className={className}>
+    <section className={full ? `${styles.card} ${styles.full}` : styles.card}>
       <h2 className={styles.title}>{title}</h2>
       {children}
     </section>
   )
+}
+
+function interestTakeaway(stats: StatsResponse): string {
+  const marked = (interest: Interest) =>
+    stats.interests.find((level) => level.interest === interest)?.count ?? 0
+  return `I’ve marked ${count(marked('want_to_cook'), 'recipe')} as want to cook, and ${marked('curious')} as curious.`
+}
+
+function verdictTakeaway(stats: StatsResponse): string {
+  if (stats.cooked === 0)
+    return 'Once I’ve cooked a recipe, how it went shows here.'
+  const notAgain =
+    stats.verdicts.find((level) => level.verdict === 'not_again')?.count ?? 0
+  return `I’d make ${stats.cooked - notAgain} of the ${count(stats.cooked, 'recipe')} I’ve cooked again.`
 }
 
 function interestParts(stats: StatsResponse): Part[] {
@@ -115,7 +129,7 @@ function interestParts(stats: StatsResponse): Part[] {
     // The rest were given a verdict without an interest first.
     {
       key: 'cooked',
-      label: 'Cooked, no interest set',
+      label: 'Cooked before rating',
       count: stats.recipes - rated - stats.unrated,
       color: 'var(--chart-cooked-only)',
     },

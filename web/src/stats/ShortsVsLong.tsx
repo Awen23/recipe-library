@@ -15,7 +15,6 @@ export function ShortsVsLong({ kinds }: { kinds: KindStatsResponse[] }) {
     <>
       {line && <p className={styles.takeaway}>{line}</p>}
       <BarList
-        track
         color="var(--chart-cooked)"
         items={kinds.map(({ kind, counted, cooked }) => ({
           key: kind,
@@ -36,7 +35,9 @@ export function ShortsVsLong({ kinds }: { kinds: KindStatsResponse[] }) {
               : `${cooked} of the ${counted} I mean to cook`,
         }))}
       />
-      <p className={styles.note}>A Short is 3 minutes or less.</p>
+      <p className={styles.note}>
+        Counted as in “Cooked so far”. A Short is 3 minutes or less.
+      </p>
     </>
   )
 }

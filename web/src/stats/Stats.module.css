@@ -1,11 +1,12 @@
-/* The charts' colours, for each mode. Verdicts run from the brand's purple
-   (cook often) through grey to red (not again). */
+/* The charts' colours, for each mode. Interest keeps the library's green for
+   "want to cook" and greys for what's set aside; verdicts run from the brand's
+   purple (cook often) through grey to red (not again). */
 .page {
   --chart-want: #1e7a46;
   --chart-curious: #f2a600;
-  --chart-not-for-me: #8a6fb8;
+  --chart-not-for-me: #9e96ab;
   --chart-unrated: #d6cfe2;
-  --chart-cooked-only: #6cc08b;
+  --chart-cooked-only: #7a5cc4;
   --chart-regularly: #5b3fc4;
   --chart-once: #a593ef;
   --chart-special: #b9b1c6;
@@ -25,9 +26,9 @@
   .page {
     --chart-want: #3fae6a;
     --chart-curious: #c98a10;
-    --chart-not-for-me: #a48ad6;
-    --chart-unrated: #4c4160;
-    --chart-cooked-only: #24734a;
+    --chart-not-for-me: #8a8299;
+    --chart-unrated: #5d5272;
+    --chart-cooked-only: #9887ef;
     --chart-regularly: #9887ef;
     --chart-once: #6a4ce2;
     --chart-special: #6e6384;
@@ -60,43 +61,39 @@
   gap: 1rem;
 }
 
+/* A container, so a card's contents can fit its width rather than the page's. */
 .card {
+  container-type: inline-size;
   min-width: 0;
-  padding: 1rem 1.25rem 1.25rem;
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   background: var(--surface);
 }
 
-.double {
+.full {
   grid-column: 1 / -1;
-}
-
-/* Three columns fit: 3 × 24rem cards, two 1rem gaps, and the page's padding.
-   A double card then takes two, and a tall card two rows beside the cards
-   that follow it. */
-@media (width >= 76rem) {
-  .double {
-    grid-column: span 2;
-  }
-
-  .tall {
-    grid-row: span 2;
-  }
 }
 
 .controls {
   margin-bottom: 1rem;
 }
 
+/* A small label, so the card's answer, below it, reads first. */
 .title {
-  margin: 0 0 0.75rem;
-  font-size: 1.1rem;
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 /* A card's one-line answer, before its chart. */
 .takeaway {
   margin: 0 0 1rem;
+  font-size: 1.05rem;
+  text-wrap: balance;
 }
 
 .note {

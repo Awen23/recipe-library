@@ -13,6 +13,7 @@
 }
 
 .thumbnail {
+  display: block;
   flex: none;
   width: 6.5rem;
   aspect-ratio: 16 / 9;
@@ -30,10 +31,16 @@
 .title {
   display: -webkit-box;
   overflow: hidden;
+  color: var(--text);
   font-weight: 600;
+  text-decoration: none;
   line-height: 1.3;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+.title:hover {
+  text-decoration: underline;
 }
 
 .meta {
@@ -48,7 +55,34 @@
   gap: 0.5rem;
   color: var(--muted);
   font-size: 0.85rem;
+  list-style: none;
   cursor: pointer;
+}
+
+.recipes summary::-webkit-details-marker {
+  display: none;
+}
+
+/* What opening it does, with a chevron that turns when it's open. */
+.more {
+  color: var(--accent);
+}
+
+.more::after {
+  display: inline-block;
+  margin-left: 0.25rem;
+  content: '▸';
+  transition: transform 0.15s;
+}
+
+.recipes[open] .more::after {
+  transform: rotate(90deg);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .more::after {
+    transition: none;
+  }
 }
 
 .dots {

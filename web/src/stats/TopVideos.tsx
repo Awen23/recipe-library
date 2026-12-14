@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 
 import type { CookedVideoResponse } from '../api/generated'
+import { ExternalLink } from '../recipes/ExternalLink'
 import { verdictLabels } from '../recipes/labels'
+import { watchUrl } from '../recipes/youtube'
 import { VERDICT_COLORS } from './colors'
 import styles from './TopVideos.module.css'
 
@@ -21,18 +23,32 @@ export function TopVideos({ videos }: { videos: CookedVideoResponse[] }) {
 
 function Video({ video }: { video: CookedVideoResponse }) {
   const cooked = video.recipes.filter((recipe) => recipe.verdict).length
+  const watch = watchUrl(video.id, null)
   return (
     <li className={styles.video}>
-      <img
-        className={styles.thumbnail}
-        src={video.thumbnail_url}
-        alt=""
-        loading="lazy"
-      />
+      {/* A second way to the video, so it's left out of tabbing. */}
+      <a
+        href={watch}
+        target="_blank"
+        rel="noreferrer"
+        tabIndex={-1}
+        aria-hidden
+      >
+        <img
+          className={styles.thumbnail}
+          src={video.thumbnail_url}
+          alt=""
+          loading="lazy"
+        />
+      </a>
       <div className={styles.body}>
-        <span className={styles.title} title={video.title}>
+        <ExternalLink
+          className={styles.title}
+          href={watch}
+          hiddenText="on YouTube"
+        >
           {video.title}
-        </span>
+        </ExternalLink>
         <span className={styles.meta}>{video.channel}</span>
         <details className={styles.recipes}>
           <summary>
@@ -52,6 +68,7 @@ function Video({ video }: { video: CookedVideoResponse }) {
               ))}
             </span>
             {cooked} of {video.recipes.length} cooked
+            <span className={styles.more}>See recipes</span>
           </summary>
           <ul>
             {video.recipes.map((recipe) => (

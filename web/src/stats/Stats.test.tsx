@@ -39,10 +39,9 @@ test('the headline numbers come first', async () => {
   const glance = (await screen.findByText('videos saved')).closest('dl')!
   expect(within(glance).getByText('5')).toBeInTheDocument()
   expect(within(glance).getByText('14')).toBeInTheDocument()
-  expect(within(glance).getByRole('link', { name: '2' })).toHaveAttribute(
-    'href',
-    '/?cooked=true',
-  )
+  expect(
+    within(glance).getByRole('link', { name: '2 cooked' }),
+  ).toHaveAttribute('href', '/?cooked=true')
 })
 
 test('each part of a donut opens those recipes in the library', async () => {
@@ -57,9 +56,9 @@ test('each part of a donut opens those recipes in the library', async () => {
   ).toHaveAttribute('href', '/?rated=false')
 
   // Cooked without an interest: the library has no list of just those.
-  expect(interest.getByText('Cooked, no interest set')).toBeInTheDocument()
+  expect(interest.getByText('Cooked before rating')).toBeInTheDocument()
   expect(
-    interest.queryByRole('link', { name: /Cooked, no interest set/ }),
+    interest.queryByRole('link', { name: /Cooked before rating/ }),
   ).not.toBeInTheDocument()
 
   const verdicts = await section('Verdicts')
@@ -73,7 +72,7 @@ test('the cooked share counts the recipes I mean to cook', async () => {
 
   const cooked = await section('Cooked so far')
   expect(cooked.getByText('17%')).toBeInTheDocument() // 2 of 12
-  expect(cooked.getByRole('link', { name: '2 recipes' })).toHaveAttribute(
+  expect(cooked.getByRole('link', { name: 'I’ve cooked 2' })).toHaveAttribute(
     'href',
     '/?cooked=true',
   )
@@ -81,7 +80,8 @@ test('the cooked share counts the recipes I mean to cook', async () => {
     cooked.getByText(
       (_, element) =>
         element?.tagName === 'P' &&
-        element.textContent === '2 recipes cooked, of the 12 I mean to cook.',
+        element.textContent ===
+          'I’ve cooked 2 of the 12 recipes I mean to cook. 10 to go.',
     ),
   ).toBeInTheDocument()
 })
@@ -91,9 +91,9 @@ test('which recipes count is kept in the URL and sent to the API', async () => {
   const { router } = renderApp('/stats')
   const cooked = await section('Cooked so far')
 
-  await userEvent.click(cooked.getByLabelText('Curious recipes'))
+  await userEvent.click(cooked.getByLabelText('Curious'))
   expect(router.state.location.searchStr).toBe('?curious=true')
-  await userEvent.click(cooked.getByLabelText('Recipes I haven’t rated'))
+  await userEvent.click(cooked.getByLabelText('Not rated yet'))
   expect(router.state.location.searchStr).toBe('?curious=true&unrated=false')
 
   await screen.findByText('17%')
@@ -105,8 +105,8 @@ test('the choices come back from the URL', async () => {
   renderApp('/stats?curious=true')
 
   const cooked = await section('Cooked so far')
-  expect(cooked.getByLabelText('Curious recipes')).toBeChecked()
-  expect(cooked.getByLabelText('Recipes I haven’t rated')).toBeChecked()
+  expect(cooked.getByLabelText('Curious')).toBeChecked()
+  expect(cooked.getByLabelText('Not rated yet')).toBeChecked()
 })
 
 test('an API that can’t be reached is said so', async () => {
@@ -144,7 +144,7 @@ test('top channels rank by videos saved, or by recipes cooked', async () => {
   expect(channels.getByText('I’ve saved from 3 channels.')).toBeInTheDocument()
 
   // Only channels I've cooked from.
-  await userEvent.click(channels.getByLabelText('Recipes cooked'))
+  await userEvent.click(channels.getByLabelText('Most cooked'))
   expect(channelNames(channels)).toEqual(['Mina Rome', 'Edgy Veg'])
   expect(channels.getAllByRole('listitem')[1]).toHaveTextContent(
     '1 recipe cooked',
@@ -171,7 +171,7 @@ test('only the top 10 channels show, ties in the API’s order', async () => {
   ])
   expect(
     channels.getByText(
-      'The top 10 of 12 channels made 87% of the videos I’ve saved.',
+      'The top 10 of 12 channels account for 87% of the videos I’ve saved.',
     ),
   ).toBeInTheDocument()
 })
@@ -216,9 +216,7 @@ test('saving over time picks out the busiest month', async () => {
   const saving = await section('Saving over time')
 
   expect(
-    saving.getByText(
-      'My busiest month was February 2026, with 9 videos saved. A typical month has 4 videos.',
-    ),
+    saving.getByText('I saved the most in February 2026: 9 videos.'),
   ).toBeInTheDocument()
   expect(
     saving.getByRole('row', { name: 'January 2026 1' }),
@@ -238,7 +236,7 @@ test('months that tie for the busiest are all named', async () => {
 
   expect(
     saving.getByText(
-      'My busiest months were December 2025 and February 2026, with 4 videos saved in each. A typical month has 4 videos.',
+      'I saved the most in December 2025 and February 2026: 4 videos each.',
     ),
   ).toBeInTheDocument()
 })
@@ -267,7 +265,7 @@ test('a library with nothing saved or cooked says so', async () => {
   expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
   expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
   expect(
-    (await section('Most cooked videos')).getByText(
+    (await section('Videos I cook from most')).getByText(
       'Once I’ve cooked a recipe, its video shows here.',
     ),
   ).toBeInTheDocument()
@@ -275,13 +273,48 @@ test('a library with nothing saved or cooked says so', async () => {
 
 test('the most cooked videos list their recipes and verdicts', async () => {
   renderApp('/stats')
-  const videos = await section('Most cooked videos')
+  const videos = await section('Videos I cook from most')
 
-  await userEvent.click(videos.getByText('1 of 6 cooked'))
+  await userEvent.click(videos.getByText(/1 of 6 cooked/))
   const enchiladas = videos.getByRole('link', { name: 'Tofu enchiladas' })
   expect(enchiladas).toHaveAttribute('href', '/recipes/7')
   expect(enchiladas.closest('li')).toHaveTextContent('Again, with changes')
   expect(
     videos.getByRole('link', { name: 'Tofu burger patties' }).closest('li'),
   ).toHaveTextContent('Not cooked yet')
+})
+
+test('untried channels are the ones I save from but haven’t cooked from', async () => {
+  answerWith({
+    channels: [
+      { channel: 'Amanda Ducks', videos: 3, cooked: 0 },
+      { channel: 'Edgy Veg', videos: 5, cooked: 1 },
+      { channel: 'So Vegan', videos: 4, cooked: 0 },
+    ],
+  })
+  renderApp('/stats')
+  const channels = await section('Top channels')
+
+  await userEvent.click(channels.getByLabelText('Untried'))
+  expect(channelNames(channels)).toEqual(['So Vegan', 'Amanda Ducks'])
+  expect(
+    channels.getByText(
+      'I’ve never cooked from 2 of the 3 channels I’ve saved from, most of all So Vegan, with 4 videos.',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('the donuts open with what they add up to', async () => {
+  renderApp('/stats')
+
+  expect(
+    (await section('Verdicts')).getByText(
+      'I’d make 2 of the 2 recipes I’ve cooked again.',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    (await section('Interest')).getByText(
+      'I’ve marked 1 recipe as want to cook, and 1 as curious.',
+    ),
+  ).toBeInTheDocument()
 })

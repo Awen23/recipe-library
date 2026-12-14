@@ -8,28 +8,73 @@
 
 /* The value comes first on screen; the label names it, after. */
 .tile {
-  flex: 1 1 7.5rem;
+  position: relative;
   display: flex;
+  flex: 1 1 7.5rem;
   flex-direction: column-reverse;
-  padding: 0.8rem 1rem;
+  justify-content: flex-end; /* reversed, so this is the top */
+  padding: 1rem 1.25rem;
   border: 1px solid var(--border);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   background: var(--surface);
 }
 
 .value {
   margin: 0;
-  font-size: 2.25rem;
+  font-size: 2rem;
   font-weight: 700;
   line-height: 1.1;
+  font-variant-numeric: tabular-nums;
 }
 
+/* A linked tile is a link all over, like the library's cards. */
 .value a {
-  text-decoration-thickness: 2px;
-  text-underline-offset: 0.2em;
+  color: inherit;
+  text-decoration: none;
+}
+
+.value a::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: '';
+}
+
+.tile:has(a:hover) {
+  border-color: var(--accent);
+}
+
+.tile:has(a:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.value a:focus-visible {
+  outline: none;
 }
 
 .label {
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.85rem;
+}
+
+.arrow {
+  color: var(--accent);
+}
+
+/* On a phone, three to a row, so the first chart shows sooner. */
+@media (width < 36rem) {
+  .glance {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+  }
+
+  .tile {
+    padding: 0.75rem;
+  }
+
+  .value {
+    font-size: 1.6rem;
+  }
 }

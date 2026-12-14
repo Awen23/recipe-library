@@ -16,13 +16,21 @@ export function Glance({ stats }: Props) {
       <Tile label="videos saved">{stats.videos}</Tile>
       <Tile label="recipes">{stats.recipes}</Tile>
       <Tile label="hours of video">{hours}</Tile>
-      <Tile label="cooked">
-        <Link to="/" search={{ cooked: true }}>
+      <Tile label="cooked" linked>
+        <Link
+          to="/"
+          search={{ cooked: true }}
+          aria-label={`${stats.cooked} cooked`}
+        >
           {stats.cooked}
         </Link>
       </Tile>
-      <Tile label="starred">
-        <Link to="/" search={{ starred: true }}>
+      <Tile label="starred" linked>
+        <Link
+          to="/"
+          search={{ starred: true }}
+          aria-label={`${stats.starred} starred`}
+        >
           {stats.starred}
         </Link>
       </Tile>
@@ -30,10 +38,26 @@ export function Glance({ stats }: Props) {
   )
 }
 
-function Tile({ label, children }: { label: string; children: ReactNode }) {
+function Tile({
+  label,
+  linked = false,
+  children,
+}: {
+  label: string
+  linked?: boolean
+  children: ReactNode
+}) {
   return (
     <div className={styles.tile}>
-      <dt className={styles.label}>{label}</dt>
+      <dt className={styles.label}>
+        {label}
+        {linked && (
+          <span className={styles.arrow} aria-hidden>
+            {' '}
+            →
+          </span>
+        )}
+      </dt>
       <dd className={styles.value}>{children}</dd>
     </div>
   )

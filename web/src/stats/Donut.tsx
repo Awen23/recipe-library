@@ -21,7 +21,7 @@ interface Props {
   noun: string
 }
 
-const SIZE = 200
+const SIZE = 168
 
 /** A whole split into parts, each a slice. The legend says the same in words,
  * and its links open each part in the library. */
@@ -63,7 +63,8 @@ export function Donut({ parts, noun }: Props) {
             </Pie>
             <Tooltip
               {...tooltipStyle}
-              formatter={(value) => [`${value} ${noun}`]}
+              separator=": "
+              formatter={(value, name) => [`${value} ${noun}`, name]}
             />
           </PieChart>
         </div>

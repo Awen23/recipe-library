@@ -27,7 +27,7 @@
 }
 
 .number {
-  font-size: 2.25rem;
+  font-size: 1.75rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -39,7 +39,7 @@
 
 .legend {
   display: grid;
-  flex: 1 1 12rem;
+  flex: 1 1 14rem;
   gap: 0.15rem;
   margin: 0;
   padding: 0;
@@ -61,6 +61,14 @@
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
+.link:hover .label {
+  text-decoration: underline;
+}
+
+.label {
+  white-space: nowrap;
+}
+
 .swatch {
   width: 0.9rem;
   height: 0.9rem;
@@ -77,6 +85,18 @@
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   text-align: right;
+}
+
+/* In a narrow card the legend goes under the donut, so its labels fit. */
+@container (width < 30rem) {
+  .donut {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .chart {
+    align-self: center;
+  }
 }
 
 /* Forced colours drop the fills, so the legend's links carry the parts. */

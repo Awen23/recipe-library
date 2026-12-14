@@ -57,8 +57,16 @@ body {
 /* Layouts change for phones below 36rem, in each module (media queries can't
    use custom properties). */
 
+/* A light underline, a little below the text, that firms up on hover. */
 a {
   color: var(--accent);
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.2em;
+}
+
+a:hover {
+  text-decoration-color: currentColor;
 }
 
 [role='alert'] {
