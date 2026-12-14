@@ -267,6 +267,16 @@ test('a library with nothing saved or cooked says so', async () => {
   const kinds = await section('Shorts vs long videos')
   expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
   expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
+  expect(
+    (await section('Waiting longest')).getByText(
+      'Nothing marked “want to cook” is waiting to be cooked.',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    (await section('Videos I’ve cooked from')).getByText(
+      'Once I’ve cooked a recipe, its video shows here.',
+    ),
+  ).toBeInTheDocument()
 })
 
 test('the recipes waiting longest link to each recipe', async () => {
@@ -310,9 +320,13 @@ test('the most cooked videos come first, and the rest on asking', async () => {
   const list = () => videos.getAllByRole('list')[0]
 
   expect(
-    videos.getByText('I’ve cooked from 13 videos, and every recipe in each.'),
+    videos.getByText(
+      'I’ve cooked from 13 videos, and every recipe in 13 videos with more than one.',
+    ),
   ).toBeInTheDocument()
   expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(12)
   await userEvent.click(videos.getByRole('button', { name: 'Show all 13' }))
   expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(13)
+  await userEvent.click(videos.getByRole('button', { name: 'Show fewer' }))
+  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(12)
 })

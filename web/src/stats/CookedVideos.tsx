@@ -28,8 +28,7 @@ export function CookedVideos({ videos }: { videos: CookedVideoResponse[] }) {
         <button
           type="button"
           className={styles.more}
-          aria-expanded={all}
-          onClick={() => setAll(!all)}
+          onClick={() => setAll((shown) => !shown)}
         >
           {all ? 'Show fewer' : `Show all ${videos.length}`}
         </button>
@@ -59,6 +58,7 @@ function Video({ video }: { video: CookedVideoResponse }) {
             <span
               key={recipe.id}
               className={styles.dot}
+              data-cooked={recipe.verdict !== null}
               style={
                 recipe.verdict
                   ? { background: VERDICT_COLORS[recipe.verdict] }
@@ -91,12 +91,14 @@ function Video({ video }: { video: CookedVideoResponse }) {
   )
 }
 
+/** How many videos I've cooked from, and how many of those with several
+ * recipes I've cooked all of. */
 function takeaway(videos: CookedVideoResponse[]): string {
-  const done = videos.filter((video) =>
-    video.recipes.every((recipe) => recipe.verdict),
+  const done = videos.filter(
+    ({ recipes }) =>
+      recipes.length > 1 && recipes.every((recipe) => recipe.verdict),
   ).length
   const from = `I’ve cooked from ${count(videos.length, 'video')}`
   if (done === 0) return `${from}.`
-  if (done === videos.length) return `${from}, and every recipe in each.`
-  return `${from}, and every recipe in ${done} of them.`
+  return `${from}, and every recipe in ${count(done, 'video')} with more than one.`
 }

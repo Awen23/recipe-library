@@ -87,7 +87,7 @@ function Card({
   title: string
   lead?: boolean // two columns of three, else the whole row
   wide?: boolean // the whole row
-  tall?: boolean // two rows, so shorter cards stack beside it
+  tall?: boolean // two rows when there are three columns
   children: ReactNode
 }) {
   const className = [

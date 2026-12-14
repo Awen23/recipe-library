@@ -58,11 +58,11 @@
   width: 0.7rem;
   height: 0.7rem;
   box-sizing: border-box;
-  border: 2px solid var(--border);
+  border: 2px solid var(--muted);
   border-radius: 50%;
 }
 
-.dot[style] {
+.dot[data-cooked='true'] {
   border: none;
 }
 
@@ -96,7 +96,7 @@
 }
 
 @media (forced-colors: active) {
-  .dot[style] {
+  .dot[data-cooked='true'] {
     background: CanvasText !important;
   }
 }

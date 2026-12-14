@@ -9,18 +9,26 @@ import styles from './Waiting.module.css'
 export function Waiting({ recipes }: { recipes: WaitingRecipeResponse[] }) {
   const [now] = useState(Date.now) // read once, so a render can't change it
   if (recipes.length === 0)
-    return <p>Nothing I want to cook is waiting: I’ve cooked it all.</p>
+    return <p>Nothing marked “want to cook” is waiting to be cooked.</p>
 
   return (
     <ol className={styles.list}>
       {recipes.map((recipe) => (
         <li key={recipe.id} className={styles.recipe}>
-          <img
-            className={styles.thumbnail}
-            src={recipe.thumbnail_url}
-            alt=""
-            loading="lazy"
-          />
+          {/* A second way to the recipe, so it's left out of tabbing. */}
+          <Link
+            to="/recipes/$id"
+            params={{ id: recipe.id }}
+            tabIndex={-1}
+            aria-hidden
+          >
+            <img
+              className={styles.thumbnail}
+              src={recipe.thumbnail_url}
+              alt=""
+              loading="lazy"
+            />
+          </Link>
           <div className={styles.body}>
             <Link
               to="/recipes/$id"
@@ -32,14 +40,15 @@ export function Waiting({ recipes }: { recipes: WaitingRecipeResponse[] }) {
             <span className={styles.meta} title={recipe.video_title}>
               {recipe.video_title}
             </span>
-            {recipe.added_at && (
-              <span className={styles.meta}>
-                Saved {savedAgo(recipe.added_at, now)}
-              </span>
-            )}
+            <SavedAgo addedAt={recipe.added_at} now={now} />
           </div>
         </li>
       ))}
     </ol>
   )
+}
+
+function SavedAgo({ addedAt, now }: { addedAt: string | null; now: number }) {
+  const ago = addedAt && savedAgo(addedAt, now)
+  return ago ? <span className={styles.meta}>Saved {ago}</span> : null
 }
