@@ -1,10 +1,12 @@
 import { getRouteApi } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
-import type { Interest, StatsResponse, Verdict } from '../api/generated'
+import type { StatsResponse } from '../api/generated'
 import { Header } from '../Header'
 import { interestLabels, verdictLabels } from '../recipes/labels'
+import { INTEREST_COLORS, VERDICT_COLORS } from './colors'
 import { CookedRing } from './CookedRing'
+import { CookedVideos } from './CookedVideos'
 import { Donut, type Part } from './Donut'
 import { Glance } from './Glance'
 import type { StatsParams } from './params'
@@ -13,6 +15,7 @@ import { ShortsVsLong } from './ShortsVsLong'
 import styles from './Stats.module.css'
 import { TopChannels } from './TopChannels'
 import { useStats } from './useStats'
+import { Waiting } from './Waiting'
 
 const route = getRouteApi('/stats')
 
@@ -37,13 +40,16 @@ export function Stats() {
           <div className={styles.content} aria-busy={stats.isPlaceholderData}>
             <Glance stats={stats.data} />
             <div className={styles.cards}>
-              <Card title="Cooked so far" wide>
+              <Card title="Cooked so far" lead>
                 <CookedRing
                   cooked={stats.data.cooked}
                   counted={stats.data.counted}
                   params={params}
                   onChange={change}
                 />
+              </Card>
+              <Card title="Waiting longest">
+                <Waiting recipes={stats.data.waiting} />
               </Card>
               <Card title="Interest">
                 <Donut parts={interestParts(stats.data)} noun="recipes" />
@@ -60,6 +66,9 @@ export function Stats() {
               <Card title="Saving over time">
                 <SavingOverTime months={stats.data.saved_by_month} />
               </Card>
+              <Card title="Videos I’ve cooked from" wide>
+                <CookedVideos videos={stats.data.cooked_videos} />
+              </Card>
             </div>
           </div>
         )}
@@ -70,16 +79,23 @@ export function Stats() {
 
 function Card({
   title,
+  lead = false,
   wide = false,
   tall = false,
   children,
 }: {
   title: string
+  lead?: boolean // two columns of three, else the whole row
   wide?: boolean // the whole row
   tall?: boolean // two rows, so shorter cards stack beside it
   children: ReactNode
 }) {
-  const className = [styles.card, wide && styles.wide, tall && styles.tall]
+  const className = [
+    styles.card,
+    lead && styles.lead,
+    wide && styles.wide,
+    tall && styles.tall,
+  ]
     .filter(Boolean)
     .join(' ')
   return (
@@ -88,12 +104,6 @@ function Card({
       {children}
     </section>
   )
-}
-
-const INTEREST_COLORS: Record<Interest, string> = {
-  want_to_cook: 'var(--chart-want)',
-  curious: 'var(--chart-curious)',
-  not_for_me: 'var(--chart-not-for-me)',
 }
 
 function interestParts(stats: StatsResponse): Part[] {
@@ -121,14 +131,6 @@ function interestParts(stats: StatsResponse): Part[] {
       color: 'var(--chart-cooked-only)',
     },
   ]
-}
-
-const VERDICT_COLORS: Record<Verdict, string> = {
-  regularly: 'var(--chart-regularly)',
-  once_in_a_while: 'var(--chart-once)',
-  special_occasion: 'var(--chart-special)',
-  with_changes: 'var(--chart-with-changes)',
-  not_again: 'var(--chart-not-again)',
 }
 
 function verdictParts(stats: StatsResponse): Part[] {

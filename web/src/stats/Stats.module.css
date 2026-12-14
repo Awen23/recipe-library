@@ -76,6 +76,17 @@
   grid-row: span 2;
 }
 
+/* Wide enough for three columns of cards (and the page's padding). */
+.lead {
+  grid-column: 1 / -1;
+}
+
+@media (width >= 76rem) {
+  .lead {
+    grid-column: span 2;
+  }
+}
+
 .controls {
   margin-bottom: 1rem;
 }

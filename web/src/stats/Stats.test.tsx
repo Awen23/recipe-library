@@ -196,3 +196,51 @@ test('saving over time picks out the busiest month', async () => {
     saving.getByRole('row', { name: 'January 2026 1' }),
   ).toBeInTheDocument()
 })
+
+test('the recipes waiting longest link to each recipe', async () => {
+  renderApp('/stats')
+  const waiting = await section('Waiting longest')
+
+  expect(
+    waiting.getByRole('link', { name: 'Overnight focaccia' }),
+  ).toHaveAttribute('href', '/recipes/9')
+  expect(waiting.getByText(/^Saved /)).toBeInTheDocument()
+})
+
+test('each video I’ve cooked from lists its recipes and verdicts', async () => {
+  renderApp('/stats')
+  const videos = await section('Videos I’ve cooked from')
+
+  expect(videos.getByText('I’ve cooked from 2 videos.')).toBeInTheDocument()
+  await userEvent.click(videos.getByText('1 of 6 cooked'))
+  const enchiladas = videos.getByRole('link', { name: 'Tofu enchiladas' })
+  expect(enchiladas).toHaveAttribute('href', '/recipes/7')
+  expect(enchiladas.closest('li')).toHaveTextContent('Again, with changes')
+  expect(
+    videos.getByRole('link', { name: 'Tofu burger patties' }).closest('li'),
+  ).toHaveTextContent('Not cooked yet')
+})
+
+test('the most cooked videos come first, and the rest on asking', async () => {
+  const [video] = stats.cooked_videos
+  answerWith({
+    cooked_videos: Array.from({ length: 13 }, (_, index) => ({
+      ...video,
+      id: `video${index}`,
+      recipes: video.recipes.map((recipe) => ({
+        ...recipe,
+        verdict: 'regularly' as const,
+      })),
+    })),
+  })
+  renderApp('/stats')
+  const videos = await section('Videos I’ve cooked from')
+  const list = () => videos.getAllByRole('list')[0]
+
+  expect(
+    videos.getByText('I’ve cooked from 13 videos, and every recipe in each.'),
+  ).toBeInTheDocument()
+  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(12)
+  await userEvent.click(videos.getByRole('button', { name: 'Show all 13' }))
+  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(13)
+})

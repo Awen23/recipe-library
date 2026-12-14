@@ -11,3 +11,14 @@ export function percent(part: number, whole: number): string {
 export function count(n: number, noun: string, nouns = `${noun}s`): string {
   return `${n} ${n === 1 ? noun : nouns}`
 }
+
+const AGO = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
+const DAY = 24 * 60 * 60 * 1000
+
+/** How long ago `addedAt`, a UTC time, was: "yesterday" or "20 months ago". */
+export function savedAgo(addedAt: string, now: number): string {
+  const days = Math.floor((now - Date.parse(`${addedAt}Z`)) / DAY)
+  if (days < 30) return AGO.format(-days, 'day')
+  if (days < 730) return AGO.format(-Math.floor(days / 30.44), 'month')
+  return AGO.format(-Math.floor(days / 365.25), 'year')
+}
