@@ -28,9 +28,14 @@ from recipes.storage.tables import (
     videos,
 )
 
-_HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
+# Rules the library's lists and the stats page count by, so they agree.
+LIVE = videos.c.removed_at.is_(None)  # still in the playlist
+# Not `!=`, which is never true for NULL: unrated recipes would go too.
+SHOWN = recipe_ratings.c.interest.is_distinct_from("not_for_me")
+COOKED = recipe_ratings.c.verdict.is_not(None)
 # False for recipes with no ratings row.
-_STARRED = func.coalesce(recipe_ratings.c.starred, false())
+STARRED = func.coalesce(recipe_ratings.c.starred, false())
+_HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
 
 
 def find_recipes(
@@ -54,27 +59,25 @@ def find_recipes(
     `interest` names them. Every word of `search` must be in the name or a line.
     `cooked` means having a verdict, and `rated` having an interest or a verdict.
     """
-    conditions: list[ColumnElement[bool]] = [videos.c.removed_at.is_(None)]
+    conditions: list[ColumnElement[bool]] = [LIVE]
     # Each word may be anywhere: "leek pasta" finds pasta with a leek line.
     conditions.extend(_mentions(word) for word in (search or "").split())
     if interest:
         conditions.append(recipe_ratings.c.interest.in_(interest))
     elif not include_not_for_me:
-        # Not `!=`, which is never true for NULL: unrated recipes would go too.
-        conditions.append(recipe_ratings.c.interest.is_distinct_from("not_for_me"))
+        conditions.append(SHOWN)
     if verdict:
         conditions.append(recipe_ratings.c.verdict.in_(verdict))
     if cooked is not None:
-        has_verdict = recipe_ratings.c.verdict.is_not(None)
-        conditions.append(has_verdict if cooked else not_(has_verdict))
+        conditions.append(COOKED if cooked else not_(COOKED))
     if rated is not None:
         has_rating = or_(
             recipe_ratings.c.interest.is_not(None),
-            recipe_ratings.c.verdict.is_not(None),
+            COOKED,
         )
         conditions.append(has_rating if rated else not_(has_rating))
     if starred is not None:
-        conditions.append(_STARRED if starred else not_(_STARRED))
+        conditions.append(STARRED if starred else not_(STARRED))
     if has_ingredients is not None:
         conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
 
@@ -130,7 +133,7 @@ def _summaries() -> Select[Any]:
         recipes_in_video.label("recipes_in_video"),
         recipe_ratings.c.interest,
         recipe_ratings.c.verdict,
-        _STARRED.label("starred"),
+        STARRED.label("starred"),
         recipe_ratings.c.notes,
         _HAS_LINES.label("has_ingredients"),
     )

@@ -218,6 +218,57 @@
         }
       }
     },
+    "/api/stats": {
+      "get": {
+        "summary": "Get Stats",
+        "description": "Counts over the library, for the stats page.",
+        "operationId": "get_stats",
+        "parameters": [
+          {
+            "name": "include_curious",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Curious"
+            }
+          },
+          {
+            "name": "include_unrated",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Unrated"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatsResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/recipes/{recipe_id}/interest": {
       "put": {
         "summary": "Set Interest",
@@ -472,6 +523,23 @@
           "interest"
         ],
         "title": "InterestBody"
+      },
+      "InterestCountResponse": {
+        "properties": {
+          "interest": {
+            "$ref": "#/components/schemas/Interest"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "interest",
+          "count"
+        ],
+        "title": "InterestCountResponse"
       },
       "LineResponse": {
         "properties": {
@@ -856,6 +924,66 @@
         ],
         "title": "StarredBody"
       },
+      "StatsResponse": {
+        "properties": {
+          "videos": {
+            "type": "integer",
+            "title": "Videos"
+          },
+          "recipes": {
+            "type": "integer",
+            "title": "Recipes"
+          },
+          "video_seconds": {
+            "type": "integer",
+            "title": "Video Seconds"
+          },
+          "starred": {
+            "type": "integer",
+            "title": "Starred"
+          },
+          "cooked": {
+            "type": "integer",
+            "title": "Cooked"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          },
+          "interests": {
+            "items": {
+              "$ref": "#/components/schemas/InterestCountResponse"
+            },
+            "type": "array",
+            "title": "Interests"
+          },
+          "unrated": {
+            "type": "integer",
+            "title": "Unrated"
+          },
+          "verdicts": {
+            "items": {
+              "$ref": "#/components/schemas/VerdictCountResponse"
+            },
+            "type": "array",
+            "title": "Verdicts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "videos",
+          "recipes",
+          "video_seconds",
+          "starred",
+          "cooked",
+          "counted",
+          "interests",
+          "unrated",
+          "verdicts"
+        ],
+        "title": "StatsResponse",
+        "description": "Counts over the library. \"Not for me\" recipes count only under their\ninterest, so each count matches the library's list for it."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -924,6 +1052,23 @@
           "verdict"
         ],
         "title": "VerdictBody"
+      },
+      "VerdictCountResponse": {
+        "properties": {
+          "verdict": {
+            "$ref": "#/components/schemas/Verdict"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "count"
+        ],
+        "title": "VerdictCountResponse"
       }
     }
   }

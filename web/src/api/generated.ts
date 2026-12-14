@@ -32,6 +32,11 @@ export interface InterestBody {
   interest: Interest | null;
 }
 
+export interface InterestCountResponse {
+  interest: Interest;
+  count: number;
+}
+
 export interface LineResponse {
   text: string;
   note: boolean;
@@ -121,6 +126,27 @@ export interface StarredBody {
   starred: boolean;
 }
 
+export interface VerdictCountResponse {
+  verdict: Verdict;
+  count: number;
+}
+
+/**
+ * Counts over the library. "Not for me" recipes count only under their
+ * interest, so each count matches the library's list for it.
+ */
+export interface StatsResponse {
+  videos: number;
+  recipes: number;
+  video_seconds: number;
+  starred: number;
+  cooked: number;
+  counted: number;
+  interests: InterestCountResponse[];
+  unrated: number;
+  verdicts: VerdictCountResponse[];
+}
+
 export interface VerdictBody {
   verdict: Verdict | null;
 }
@@ -136,6 +162,11 @@ export type ListRecipesParams = {
   include_not_for_me?: boolean;
   sort?: Sort;
   descending?: boolean;
+};
+
+export type GetStatsParams = {
+  include_curious?: boolean;
+  include_unrated?: boolean;
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -220,6 +251,38 @@ export const getGetRecipeUrl = (recipeId: number,) => {
 export const getRecipe = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeDetailsResponse> => {
 
   return apiFetch<RecipeDetailsResponse>(getGetRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetStatsUrl = (params?: GetStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stats?${stringifiedParams}` : `/api/stats`
+}
+
+/**
+ * Counts over the library, for the stats page.
+ * @summary Get Stats
+ */
+export const getStats = async (params?: GetStatsParams, options?: Parameters<typeof apiFetch>[1]): Promise<StatsResponse> => {
+
+  return apiFetch<StatsResponse>(getGetStatsUrl(params),
   {
     ...options,
     method: 'GET'

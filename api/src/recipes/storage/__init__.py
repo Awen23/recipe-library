@@ -13,6 +13,7 @@ from recipes.storage.fetched import (
 )
 from recipes.storage.finding import find_recipes, get_recipe
 from recipes.storage.ratings import set_interest, set_notes, set_starred, set_verdict
+from recipes.storage.stats import library_stats
 from recipes.storage.tables import (
     INTERESTS,
     PYPROJECT,
@@ -42,6 +43,7 @@ __all__ = [
     "creator_comments",
     "find_recipes",
     "get_recipe",
+    "library_stats",
     "metadata",
     "needs_migrating",
     "recipe_links",

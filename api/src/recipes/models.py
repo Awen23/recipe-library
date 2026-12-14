@@ -59,6 +59,34 @@ class RecipeSummary:
 
 
 @dataclass(frozen=True)
+class InterestCount:
+    interest: Interest
+    count: int
+
+
+@dataclass(frozen=True)
+class VerdictCount:
+    verdict: Verdict
+    count: int
+
+
+@dataclass(frozen=True)
+class LibraryStats:
+    """Counts over the playlist's recipes. "Not for me" recipes count only under
+    their interest, as the library's filters leave them out everywhere else."""
+
+    videos: int
+    recipes: int
+    video_seconds: int  # how long all the videos are, together
+    starred: int
+    cooked: int  # recipes with a verdict
+    counted: int  # the recipes I mean to cook, of which `cooked` are cooked
+    interests: list[InterestCount]  # every level, in order
+    unrated: int  # with neither an interest nor a verdict
+    verdicts: list[VerdictCount]  # every level, in order
+
+
+@dataclass(frozen=True)
 class Line:
     """One line of a written recipe: an ingredient or a step, or a note the creator
     wrote among them, like "*soaked overnight". Stored as JSON, as

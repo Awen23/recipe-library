@@ -1,0 +1,45 @@
+{
+  "videos": 5,
+  "recipes": 14,
+  "video_seconds": 2767,
+  "starred": 1,
+  "cooked": 2,
+  "counted": 12,
+  "interests": [
+    {
+      "interest": "want_to_cook",
+      "count": 1
+    },
+    {
+      "interest": "curious",
+      "count": 1
+    },
+    {
+      "interest": "not_for_me",
+      "count": 1
+    }
+  ],
+  "unrated": 9,
+  "verdicts": [
+    {
+      "verdict": "regularly",
+      "count": 1
+    },
+    {
+      "verdict": "once_in_a_while",
+      "count": 0
+    },
+    {
+      "verdict": "special_occasion",
+      "count": 0
+    },
+    {
+      "verdict": "with_changes",
+      "count": 1
+    },
+    {
+      "verdict": "not_again",
+      "count": 0
+    }
+  ]
+}

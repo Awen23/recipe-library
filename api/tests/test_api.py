@@ -336,6 +336,29 @@ def test_details_of_a_recipe_that_isnt_stored_are_not_found(client: TestClient) 
 UI_TEST_DIR = Path(__file__).parents[2] / "web" / "src" / "test"
 
 
+def test_stats_count_the_library(client: TestClient, split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/recipes/{oats}/verdict", json={"verdict": "regularly"})
+    bars = recipe_id(split, "Raspberry oat bars")
+    client.put(f"/api/recipes/{bars}/interest", json={"interest": "curious"})
+
+    stats = client.get("/api/stats").json()
+    with_curious = client.get("/api/stats", params={"include_curious": True}).json()
+
+    assert stats["cooked"] == 1
+    assert stats["recipes"] == 14
+    assert stats["counted"] == 13  # all but the curious bars
+    assert with_curious["counted"] == 14
+    assert {"interest": "curious", "count": 1} in stats["interests"]
+    assert stats["verdicts"][0] == {"verdict": "regularly", "count": 1}
+
+
+def test_a_stats_choice_that_isnt_known_is_refused(client: TestClient) -> None:
+    response = client.get("/api/stats", params={"include_starred": True})
+
+    assert response.status_code == 422
+
+
 def test_the_uis_list_is_what_the_api_sends(filled: Engine) -> None:
     with TestClient(app) as client:
         _check_ui_test_data("recipes.json", client.get("/api/recipes").json())
@@ -346,6 +369,22 @@ def test_the_uis_details_are_what_the_api_sends(filled: Engine) -> None:
         listed = client.get("/api/recipes").json()
         sent = [client.get(f"/api/recipes/{r['id']}").json() for r in listed]
     _check_ui_test_data("recipe-details.json", sent)
+
+
+def test_the_uis_stats_are_what_the_api_sends(filled: Engine) -> None:
+    """With a few recipes rated, so no count is all zeros."""
+    with TestClient(app) as client:
+        for name, kind, value in [
+            ("Overnight oats", "verdict", "regularly"),
+            ("Overnight oats", "starred", True),
+            ("Tofu enchiladas", "verdict", "with_changes"),
+            ("Raspberry oat bars", "interest", "curious"),
+            ("Overnight focaccia", "interest", "want_to_cook"),
+            ("Spicy seitan sausage", "interest", "not_for_me"),
+        ]:
+            id_ = recipe_id(filled, name)
+            client.put(f"/api/recipes/{id_}/{kind}", json={kind: value})
+        _check_ui_test_data("stats.json", client.get("/api/stats").json())
 
 
 def _check_ui_test_data(name: str, sent: object) -> None:

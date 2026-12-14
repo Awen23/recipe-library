@@ -208,6 +208,47 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
         )
 
 
+class StatsFilters(BaseModel):
+    """`GET /stats`'s query string: which recipes count as ones I mean to cook,
+    besides those I've cooked or want to cook."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    include_curious: bool = False
+    include_unrated: bool = True
+
+
+class FromAttributes(BaseModel):
+    """A response read from a dataclass of `models`, its fields named alike."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class InterestCountResponse(FromAttributes):
+    interest: Interest
+    count: int
+
+
+class VerdictCountResponse(FromAttributes):
+    verdict: Verdict
+    count: int
+
+
+class StatsResponse(FromAttributes):
+    """Counts over the library. "Not for me" recipes count only under their
+    interest, so each count matches the library's list for it."""
+
+    videos: int
+    recipes: int
+    video_seconds: int  # how long all the videos are, together
+    starred: int
+    cooked: int  # recipes with a verdict
+    counted: int  # the recipes I mean to cook, of which `cooked` are cooked
+    interests: list[InterestCountResponse]  # every level, in order
+    unrated: int  # with neither an interest nor a verdict
+    verdicts: list[VerdictCountResponse]  # every level, in order, cooked only
+
+
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"description": "No recipe has this ID."}
 }
@@ -239,6 +280,19 @@ def list_recipes(
 def get_recipe(recipe_id: int, engine: DatabaseEngine) -> RecipeDetailsResponse:
     """A recipe with its ingredients and method, and where they came from."""
     return RecipeDetailsResponse.from_details(storage.get_recipe(engine, recipe_id))
+
+
+@api.get("/stats")
+def get_stats(
+    filters: Annotated[StatsFilters, Query()], engine: DatabaseEngine
+) -> StatsResponse:
+    """Counts over the library, for the stats page."""
+    stats = storage.library_stats(
+        engine,
+        include_curious=filters.include_curious,
+        include_unrated=filters.include_unrated,
+    )
+    return StatsResponse.model_validate(stats)
 
 
 @api.put("/recipes/{recipe_id}/interest", responses=NOT_FOUND)
