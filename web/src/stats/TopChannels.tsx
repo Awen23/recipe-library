@@ -107,22 +107,21 @@ function takeaway(
   switch (view) {
     case 'cooked':
       return ranked.length === 0
-        ? `I haven’t cooked from any of the ${saved} I’ve saved from yet.`
-        : `I’ve cooked from ${ranked.length} of the ${saved} I’ve saved from.`
+        ? `Nothing cooked yet from any of ${saved}.`
+        : `Recipes cooked from ${ranked.length} of ${saved}.`
     case 'untried': {
-      if (ranked.length === 0)
-        return 'I’ve cooked from every channel I’ve saved from.'
+      if (ranked.length === 0) return 'Every channel has had a recipe cooked.'
       if (ranked.length === channels.length)
-        return `I haven’t cooked from any of the ${saved} I’ve saved from yet.`
-      return `I’ve never cooked from ${ranked.length} of the ${saved} I’ve saved from.`
+        return `Nothing cooked yet from any of ${saved}.`
+      return `Nothing cooked yet from ${ranked.length} of ${saved}.`
     }
     case 'saved': {
-      if (ranked.length <= TOP) return `I’ve saved from ${saved}.`
+      if (ranked.length <= TOP) return `Videos saved from ${saved}.`
       const total = channels.reduce((sum, channel) => sum + channel.videos, 0)
       const fromTop = ranked
         .slice(0, TOP)
         .reduce((sum, channel) => sum + channel.videos, 0)
-      return `The top ${TOP} of ${saved} account for ${percent(fromTop, total)} of the videos I’ve saved.`
+      return `The top ${TOP} of ${saved} account for ${percent(fromTop, total)} of saved videos.`
     }
   }
 }

@@ -30,9 +30,7 @@ export function ShortsVsLong({ kinds }: { kinds: KindStatsResponse[] }) {
             ),
           share: counted === 0 ? 0 : cooked / counted,
           detail:
-            counted === 0
-              ? 'None I mean to cook'
-              : `${cooked} of the ${counted} I mean to cook`,
+            counted === 0 ? 'None to cook' : `${cooked} of ${counted} cooked`,
         }))}
       />
       <p className={styles.note}>
@@ -54,7 +52,7 @@ function takeaway(kinds: KindStatsResponse[]): string | null {
   const name = (kind: VideoKind) =>
     kind === 'short' ? 'Shorts' : 'long videos'
   if (less.share === 0)
-    return `So far I’ve only cooked from ${name(more.kind)}.`
+    return `So far, only recipes from ${name(more.kind)} have been cooked.`
   const times = Number((more.share / less.share).toFixed(1))
   if (times < 1.1)
     return 'Recipes from Shorts and long videos are about as likely to get cooked.'

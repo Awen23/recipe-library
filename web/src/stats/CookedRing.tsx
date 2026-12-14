@@ -57,10 +57,9 @@ export function CookedRing({ cooked, counted, params, onChange }: Props) {
         ) : (
           <>
             <Link to="/" search={{ cooked: true }}>
-              I’ve cooked {cooked}
-            </Link>{' '}
-            of the {count(counted, 'recipe')} I mean to cook.
-            {counted > cooked && <> {counted - cooked} to go.</>}
+              {cooked} of {count(counted, 'recipe')} cooked
+            </Link>
+            {counted > cooked ? <>, {counted - cooked} to go.</> : '.'}
           </>
         )}
       </p>

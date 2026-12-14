@@ -72,16 +72,14 @@ test('the cooked share counts the recipes I mean to cook', async () => {
 
   const cooked = await section('Cooked so far')
   expect(cooked.getByText('17%')).toBeInTheDocument() // 2 of 12
-  expect(cooked.getByRole('link', { name: 'I’ve cooked 2' })).toHaveAttribute(
-    'href',
-    '/?cooked=true',
-  )
+  expect(
+    cooked.getByRole('link', { name: '2 of 12 recipes cooked' }),
+  ).toHaveAttribute('href', '/?cooked=true')
   expect(
     cooked.getByText(
       (_, element) =>
         element?.tagName === 'P' &&
-        element.textContent ===
-          'I’ve cooked 2 of the 12 recipes I mean to cook. 10 to go.',
+        element.textContent === '2 of 12 recipes cooked, 10 to go.',
     ),
   ).toBeInTheDocument()
 })
@@ -141,7 +139,9 @@ test('top channels rank by videos saved, or by recipes cooked', async () => {
     'Mina Rome',
   ])
   expect(channels.getAllByRole('listitem')[0]).toHaveTextContent('5 videos')
-  expect(channels.getByText('I’ve saved from 3 channels.')).toBeInTheDocument()
+  expect(
+    channels.getByText('Videos saved from 3 channels.'),
+  ).toBeInTheDocument()
 
   // Only channels I've cooked from.
   await userEvent.click(channels.getByLabelText('Most cooked'))
@@ -150,7 +150,7 @@ test('top channels rank by videos saved, or by recipes cooked', async () => {
     '1 recipe cooked',
   )
   expect(
-    channels.getByText('I’ve cooked from 2 of the 3 channels I’ve saved from.'),
+    channels.getByText('Recipes cooked from 2 of 3 channels.'),
   ).toBeInTheDocument()
 })
 
@@ -171,7 +171,7 @@ test('only the top 10 channels show, ties in the API’s order', async () => {
   ])
   expect(
     channels.getByText(
-      'The top 10 of 12 channels account for 87% of the videos I’ve saved.',
+      'The top 10 of 12 channels account for 87% of saved videos.',
     ),
   ).toBeInTheDocument()
 })
@@ -182,9 +182,9 @@ test('Shorts and long videos compare how much of each I’ve cooked', async () =
 
   // The test data: none of 2 from Shorts, 2 of 10 from long videos.
   expect(
-    kinds.getByText('So far I’ve only cooked from long videos.'),
+    kinds.getByText('So far, only recipes from long videos have been cooked.'),
   ).toBeInTheDocument()
-  expect(kinds.getByText('2 of the 10 I mean to cook')).toBeInTheDocument()
+  expect(kinds.getByText('2 of 10 cooked')).toBeInTheDocument()
 })
 
 test('the more cooked kind of video is said by how much', async () => {
@@ -216,7 +216,9 @@ test('saving over time picks out the busiest month', async () => {
   const saving = await section('Saving over time')
 
   expect(
-    saving.getByText('I saved the most in February 2026: 9 videos.'),
+    saving.getByText(
+      'The busiest month was February 2026, with 9 videos saved.',
+    ),
   ).toBeInTheDocument()
   expect(
     saving.getByRole('row', { name: 'January 2026 1' }),
@@ -236,7 +238,7 @@ test('months that tie for the busiest are all named', async () => {
 
   expect(
     saving.getByText(
-      'I saved the most in December 2025 and February 2026: 4 videos each.',
+      'The busiest months were December 2025 and February 2026, with 4 videos saved in each.',
     ),
   ).toBeInTheDocument()
 })
@@ -267,7 +269,7 @@ test('a library with nothing saved or cooked says so', async () => {
   ).toBeInTheDocument()
   expect(
     (await section('Verdicts')).getByText(
-      'Once I’ve cooked a recipe, how it went shows here.',
+      'Once a recipe is cooked, how it went shows here.',
     ),
   ).toBeInTheDocument()
 
@@ -280,7 +282,7 @@ test('a library with nothing saved or cooked says so', async () => {
     ),
   ).toBeInTheDocument()
   const kinds = await section('Shorts vs long videos')
-  expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
+  expect(kinds.getByText('None to cook')).toBeInTheDocument()
   expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
   expect(
     (await section('Videos with the most to cook')).getByText(
@@ -323,9 +325,7 @@ test('untried channels are the ones I save from but haven’t cooked from', asyn
   await userEvent.click(channels.getByLabelText('Untried'))
   expect(channelNames(channels)).toEqual(['So Vegan', 'Amanda Ducks'])
   expect(
-    channels.getByText(
-      'I’ve never cooked from 2 of the 3 channels I’ve saved from.',
-    ),
+    channels.getByText('Nothing cooked yet from 2 of 3 channels.'),
   ).toBeInTheDocument()
 })
 
@@ -334,12 +334,12 @@ test('the donuts open with what they add up to', async () => {
 
   expect(
     (await section('Verdicts')).getByText(
-      'I’d make 2 of the 2 recipes I’ve cooked again.',
+      '2 of 2 cooked recipes are worth making again.',
     ),
   ).toBeInTheDocument()
   expect(
     (await section('Interest')).getByText(
-      'I’ve marked 1 recipe as want to cook, and 1 as curious.',
+      '1 recipe marked want to cook, and 1 curious.',
     ),
   ).toBeInTheDocument()
 })
@@ -352,8 +352,7 @@ test('every recipe I mean to cook, cooked, leaves none to go', async () => {
     (await section('Cooked so far')).getByText(
       (_, element) =>
         element?.tagName === 'P' &&
-        element.textContent ===
-          'I’ve cooked 12 of the 12 recipes I mean to cook.',
+        element.textContent === '12 of 12 recipes cooked.',
     ),
   ).toBeInTheDocument()
 })
@@ -370,8 +369,6 @@ test('with no channel cooked from, every one is untried', async () => {
 
   await userEvent.click(channels.getByLabelText('Untried'))
   expect(
-    channels.getByText(
-      'I haven’t cooked from any of the 2 channels I’ve saved from yet.',
-    ),
+    channels.getByText('Nothing cooked yet from any of 2 channels.'),
   ).toBeInTheDocument()
 })

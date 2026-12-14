@@ -103,11 +103,11 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
 function busiestSentence(busiest: MonthCountResponse[]): string {
   const saved = count(busiest[0].videos, 'video')
   if (busiest.length === 1)
-    return `I saved the most in ${monthName(busiest[0].month)}: ${saved}.`
+    return `The busiest month was ${monthName(busiest[0].month)}, with ${saved} saved.`
   if (busiest.length > 3)
-    return `I saved the most, ${saved}, in each of ${busiest.length} months.`
+    return `${busiest.length} months tie as the busiest, with ${saved} saved in each.`
   const names = LIST.format(busiest.map(({ month }) => monthName(month)))
-  return `I saved the most in ${names}: ${saved} each.`
+  return `The busiest months were ${names}, with ${saved} saved in each.`
 }
 
 const LIST = new Intl.ListFormat('en-GB')

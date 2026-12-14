@@ -101,15 +101,15 @@ function interestTakeaway(stats: StatsResponse): string {
   const want = marked('want_to_cook')
   const curious = marked('curious')
   if (want + curious === 0) return 'No recipe is marked to cook yet.'
-  return `I’ve marked ${count(want, 'recipe')} as want to cook, and ${curious} as curious.`
+  return `${count(want, 'recipe')} marked want to cook, and ${curious} curious.`
 }
 
 function verdictTakeaway(stats: StatsResponse): string {
   if (stats.cooked === 0)
-    return 'Once I’ve cooked a recipe, how it went shows here.'
+    return 'Once a recipe is cooked, how it went shows here.'
   const notAgain =
     stats.verdicts.find((level) => level.verdict === 'not_again')?.count ?? 0
-  return `I’d make ${stats.cooked - notAgain} of the ${count(stats.cooked, 'recipe')} I’ve cooked again.`
+  return `${stats.cooked - notAgain} of ${count(stats.cooked, 'cooked recipe')} are worth making again.`
 }
 
 function interestParts(stats: StatsResponse): Part[] {
