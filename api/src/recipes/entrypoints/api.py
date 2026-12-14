@@ -252,14 +252,6 @@ class KindStatsResponse(ReadFromModel):
     cooked: int
 
 
-class WaitingRecipeResponse(ReadFromModel):
-    id: int
-    name: str
-    video_title: str
-    thumbnail_url: str
-    added_at: datetime | None  # when its video was added to the playlist, UTC
-
-
 class CountedRecipeResponse(ReadFromModel):
     id: int
     name: str
@@ -290,8 +282,7 @@ class StatsResponse(ReadFromModel):
     channels: list[ChannelStatsResponse]  # every channel in the playlist, by name
     saved_by_month: list[MonthCountResponse]  # oldest first, empty months included
     kinds: list[KindStatsResponse]  # Shorts, then long videos
-    waiting: list[WaitingRecipeResponse]  # want to cook, saved longest ago first
-    cooked_videos: list[CookedVideoResponse]  # most cooked first
+    top_videos: list[CookedVideoResponse]  # the ones I've cooked most from, most first
 
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {

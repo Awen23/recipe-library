@@ -2,8 +2,10 @@
 
 from datetime import datetime
 
+import pytest
 from sqlalchemy import Engine, select, update
 
+import recipes.storage.stats as stats
 from recipes.models import InterestCount, KindStats, MonthCount, VerdictCount
 from recipes.storage import (
     find_recipes,
@@ -121,8 +123,7 @@ def test_videos_that_left_the_playlist_are_left_out(filled: Engine) -> None:
     assert sum(channel.videos for channel in after.channels) == after.videos
     assert sum(month.videos for month in after.saved_by_month) == after.videos
     assert sum(kind.cooked for kind in after.kinds) == 1
-    assert video_id not in [video.id for video in after.cooked_videos]
-    assert "Overnight oats" not in [recipe.name for recipe in after.waiting]
+    assert video_id not in [video.id for video in after.top_videos]
 
 
 def test_channels_count_their_videos_and_what_i_cooked(filled: Engine) -> None:
@@ -185,25 +186,10 @@ def test_shorts_and_long_videos_are_counted_apart(filled: Engine) -> None:
     assert curious.kinds == [KindStats("short", 2, 1), KindStats("long", 2, 1)]
 
 
-def test_recipes_i_want_to_cook_wait_oldest_first(filled: Engine) -> None:
-    rate_some(filled)  # the oats are wanted, but cooked
-    set_interest(filled, recipe_id(filled, "Spicy seitan sausage"), "want_to_cook")
-
-    waiting = library_stats(filled).waiting
-
-    # Enchiladas' video was added to the playlist first.
-    assert [recipe.name for recipe in waiting] == [
-        "Tofu enchiladas",
-        "Spicy seitan sausage",
-    ]
-    assert waiting[0].video_title
-    assert waiting[0].added_at is not None
-
-
-def test_cooked_videos_list_the_recipes_i_mean_to_cook(filled: Engine) -> None:
+def test_top_videos_list_the_recipes_i_mean_to_cook(filled: Engine) -> None:
     rate_some(filled)
 
-    found = library_stats(filled).cooked_videos
+    found = library_stats(filled).top_videos
 
     assert [video.id for video in found] == ["gOxwhuntyMY", "whr7iOKRXTA"]
     oatmeal, oats = found
@@ -220,23 +206,10 @@ def test_cooked_videos_list_the_recipes_i_mean_to_cook(filled: Engine) -> None:
     ]
 
 
-def test_only_the_five_recipes_waiting_longest_are_listed(filled: Engine) -> None:
-    for name in [
-        "Spicy seitan sausage",
-        "Overnight oats",
-        "Hearty vegan lasagne",  # after the oats in their video
-        "Peanut sweet potato stew",
-        "Overnight focaccia",
-        "Blueberry baked oatmeal",
-    ]:
-        set_interest(filled, recipe_id(filled, name), "want_to_cook")
-    # Not known when it was added, so it waits last.
-    set_added(filled, {"nHr9LqK3PKc": None})
+def test_only_the_top_videos_are_listed(
+    filled: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    rate_some(filled)
+    monkeypatch.setattr(stats, "TOP_VIDEOS", 1)
 
-    assert [recipe.name for recipe in library_stats(filled).waiting] == [
-        "Blueberry baked oatmeal",
-        "Overnight oats",
-        "Hearty vegan lasagne",
-        "Spicy seitan sausage",
-        "Peanut sweet potato stew",
-    ]
+    assert [video.id for video in library_stats(filled).top_videos] == ["gOxwhuntyMY"]

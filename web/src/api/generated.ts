@@ -170,14 +170,6 @@ export interface VerdictCountResponse {
   count: number;
 }
 
-export interface WaitingRecipeResponse {
-  id: number;
-  name: string;
-  video_title: string;
-  thumbnail_url: string;
-  added_at: string | null;
-}
-
 /**
  * Counts over the library. Apart from `recipes`, "not for me" recipes count only
  * under their interest, so each count matches the library's list for it.
@@ -195,8 +187,7 @@ export interface StatsResponse {
   channels: ChannelStatsResponse[];
   saved_by_month: MonthCountResponse[];
   kinds: KindStatsResponse[];
-  waiting: WaitingRecipeResponse[];
-  cooked_videos: CookedVideoResponse[];
+  top_videos: CookedVideoResponse[];
 }
 
 export interface VerdictBody {

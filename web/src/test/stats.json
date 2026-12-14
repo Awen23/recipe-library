@@ -119,16 +119,7 @@
       "cooked": 2
     }
   ],
-  "waiting": [
-    {
-      "id": 9,
-      "name": "Overnight focaccia",
-      "video_title": "6 Meal Prep Ideas for Busy Weeks. (budget friendly, easy & vegan)",
-      "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
-      "added_at": "2025-04-26T10:19:30"
-    }
-  ],
-  "cooked_videos": [
+  "top_videos": [
     {
       "id": "whr7iOKRXTA",
       "title": "Plant-based meal prep for the week (SUPER tasty vegan recipes) 🥯",

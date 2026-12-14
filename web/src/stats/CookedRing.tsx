@@ -1,8 +1,9 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { PolarAngleAxis, RadialBar, RadialBarChart } from 'recharts'
 
 import styles from './CookedRing.module.css'
-import { percent } from './format'
+import { count, percent } from './format'
 import type { StatsParams } from './params'
 
 interface Props {
@@ -12,14 +13,16 @@ interface Props {
   onChange: (changes: Partial<StatsParams>) => void
 }
 
-const SIZE = 200
+const SIZE = 180
 
 /** How many of the recipes I mean to cook I've cooked, and which count. */
 export function CookedRing({ cooked, counted, params, onChange }: Props) {
+  // Open when the URL changed what counts, so the reason for the numbers shows.
+  const [startOpen] = useState(() => params.curious || !params.unrated)
   return (
     <div className={styles.cooked}>
       <div className={styles.chart}>
-        {/* The sentence beside it says the same in words, with a link. */}
+        {/* The sentence below says the same in words, with a link. */}
         <div aria-hidden>
           <RadialBarChart
             width={SIZE}
@@ -50,36 +53,34 @@ export function CookedRing({ cooked, counted, params, onChange }: Props) {
           <span className={styles.noun}>cooked</span>
         </p>
       </div>
-      <div className={styles.side}>
-        <p className={styles.sentence}>
-          <Link to="/" search={{ cooked: true }}>
-            {cooked} {cooked === 1 ? 'recipe' : 'recipes'}
-          </Link>{' '}
-          cooked, of the {counted} I mean to cook.
+      <p className={styles.sentence}>
+        <Link to="/" search={{ cooked: true }}>
+          {count(cooked, 'recipe')}
+        </Link>{' '}
+        cooked, of the {counted} I mean to cook.
+      </p>
+      <details className={styles.choices} open={startOpen}>
+        <summary>What counts</summary>
+        <p className={styles.hint}>
+          Recipes I’ve cooked or want to cook, never “not for me”. Also:
         </p>
-        <fieldset className={styles.choices}>
-          <legend>Recipes I mean to cook</legend>
-          <p className={styles.hint}>
-            Always the ones cooked or that I want to cook; never “not for me”.
-          </p>
-          <label>
-            <input
-              type="checkbox"
-              checked={params.unrated}
-              onChange={(event) => onChange({ unrated: event.target.checked })}
-            />{' '}
-            Count unrated recipes
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              checked={params.curious}
-              onChange={(event) => onChange({ curious: event.target.checked })}
-            />{' '}
-            Count curious recipes
-          </label>
-        </fieldset>
-      </div>
+        <label>
+          <input
+            type="checkbox"
+            checked={params.unrated}
+            onChange={(event) => onChange({ unrated: event.target.checked })}
+          />{' '}
+          Recipes I haven’t rated
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={params.curious}
+            onChange={(event) => onChange({ curious: event.target.checked })}
+          />{' '}
+          Curious recipes
+        </label>
+      </details>
     </div>
   )
 }

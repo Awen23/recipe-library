@@ -1117,19 +1117,12 @@
             "type": "array",
             "title": "Kinds"
           },
-          "waiting": {
-            "items": {
-              "$ref": "#/components/schemas/WaitingRecipeResponse"
-            },
-            "type": "array",
-            "title": "Waiting"
-          },
-          "cooked_videos": {
+          "top_videos": {
             "items": {
               "$ref": "#/components/schemas/CookedVideoResponse"
             },
             "type": "array",
-            "title": "Cooked Videos"
+            "title": "Top Videos"
           }
         },
         "type": "object",
@@ -1146,8 +1139,7 @@
           "channels",
           "saved_by_month",
           "kinds",
-          "waiting",
-          "cooked_videos"
+          "top_videos"
         ],
         "title": "StatsResponse",
         "description": "Counts over the library. Apart from `recipes`, \"not for me\" recipes count only\nunder their interest, so each count matches the library's list for it."
@@ -1244,47 +1236,6 @@
           "short",
           "long"
         ]
-      },
-      "WaitingRecipeResponse": {
-        "properties": {
-          "id": {
-            "type": "integer",
-            "title": "Id"
-          },
-          "name": {
-            "type": "string",
-            "title": "Name"
-          },
-          "video_title": {
-            "type": "string",
-            "title": "Video Title"
-          },
-          "thumbnail_url": {
-            "type": "string",
-            "title": "Thumbnail Url"
-          },
-          "added_at": {
-            "anyOf": [
-              {
-                "type": "string",
-                "format": "date-time"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Added At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "name",
-          "video_title",
-          "thumbnail_url",
-          "added_at"
-        ],
-        "title": "WaitingRecipeResponse"
       }
     }
   }

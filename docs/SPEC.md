@@ -273,13 +273,12 @@ A UI I can use every day to find something to cook: search and filter the librar
 ### Goal
 A page that tells me something about my playlist from what I've added to it, and makes me curious to cook more. It shows:
 - **At a glance:** videos saved, recipes, hours of video, cooked, and starred.
-- **Cooked so far:** how many of the recipes I mean to cook I've cooked. A recipe with a verdict or "want to cook" always counts, unrated ones count by default, and curious ones don't (curious is often not why I saved a video). Both can be switched, and the choice is kept in the URL. "Not for me" never counts, and hides cooked recipes too, as the library's filters do.
+- **Cooked so far:** how many of the recipes I mean to cook I've cooked. A recipe with a verdict or "want to cook" always counts, unrated ones count by default, and curious ones don't (curious is often not why I saved a video). Both can be switched under "What counts", and the choice is kept in the URL. "Not for me" never counts, and hides cooked recipes too, as the library's filters do.
 - **Interest and verdicts:** a donut of each, the verdicts over cooked recipes only. Each slice links to the library filtered to it, so its count matches the list it opens. The interest donut covers every recipe, so it also has a slice, without a link, for recipes cooked with no interest set. Verdicts run from purple ("regularly") through grey ("special occasion") to orange and red ("not again").
 - **Top channels:** by videos saved or recipes cooked. Ranking by hit rate (the share of cooked recipes I'd make again) was dropped: on the real library almost every channel's is 100%.
 - **Saving over time:** videos added to the playlist per month.
 - **Shorts vs long videos:** how many recipes each has, and the share I've cooked. A Short is 3 minutes or less, as in Phase 1.
-- **Waiting longest:** the "want to cook" recipes I saved longest ago and haven't cooked.
-- **Videos I've cooked from:** how many of each one's recipes I've cooked, and which.
+- **Most cooked videos:** the 5 videos I've cooked most from, with how many of each one's recipes I've cooked, and which. Listing every video I've cooked from was too long, and "waiting longest" was dropped: it barely changes, and the library sorted by oldest shows the same.
 
 ### How it's counted
 - **One route, `GET /api/stats`,** counted in the database, so the rules sit beside the library's own. Phase 7's counts over time will need the server anyway. The UI counting what `GET /recipes` sends was rejected: it would fetch every recipe to count them.

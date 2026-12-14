@@ -16,7 +16,6 @@ from recipes.models import (
     LibraryStats,
     MonthCount,
     VerdictCount,
-    WaitingRecipe,
 )
 from recipes.storage.finding import COOKED, LIVE, SHOWN, STARRED
 from recipes.storage.tables import (
@@ -30,7 +29,7 @@ from recipes.storage.tables import (
 
 # The API doesn't mark Shorts, so 3 minutes or less counts as one.
 SHORT_SECONDS = 180
-WAITING = 5  # how many recipes waiting longest to list
+TOP_VIDEOS = 5  # how many of the videos I've cooked most from to list
 
 _EVERY_RECIPE = recipes.join(videos).outerjoin(recipe_ratings)
 
@@ -63,8 +62,7 @@ def library_stats(
             channels=_channels(connection),
             saved_by_month=_saved_by_month(connection),
             kinds=_kinds(connection, to_cook),
-            waiting=_waiting(connection),
-            cooked_videos=_cooked_videos(connection, to_cook),
+            top_videos=_top_videos(connection, to_cook),
         )
 
 
@@ -196,33 +194,11 @@ def _kinds(connection: Connection, to_cook: ColumnElement[bool]) -> list[KindSta
     ]
 
 
-def _waiting(connection: Connection) -> list[WaitingRecipe]:
-    """The recipes I want to cook and haven't, saved longest ago first."""
-    rows = connection.execute(
-        select(
-            recipes.c.id,
-            recipes.c.name,
-            videos.c.title,
-            videos.c.thumbnail_url,
-            videos.c.added_at,
-        )
-        .select_from(_EVERY_RECIPE)
-        .where(
-            LIVE,
-            recipe_ratings.c.interest == "want_to_cook",
-            recipe_ratings.c.verdict.is_(None),
-        )
-        .order_by(videos.c.added_at.nulls_last(), videos.c.id, recipes.c.position)
-        .limit(WAITING)
-    )
-    return [WaitingRecipe(*row) for row in rows]
-
-
-def _cooked_videos(
+def _top_videos(
     connection: Connection, to_cook: ColumnElement[bool]
 ) -> list[CookedVideo]:
-    """The videos I've cooked from, each with the recipes in it I mean to cook, in
-    order. Most cooked first, then the largest share cooked."""
+    """The videos I've cooked most from, each with the recipes in it I mean to
+    cook, in order. Most cooked first, then the largest share cooked."""
     cooked_from = (
         select(recipes.c.video_id)
         .select_from(recipes.join(recipe_ratings))
@@ -260,4 +236,4 @@ def _cooked_videos(
         cooked = sum(recipe.verdict is not None for recipe in video.recipes)
         return -cooked, -cooked / len(video.recipes), video.title.lower()
 
-    return sorted(found, key=most_cooked)
+    return sorted(found, key=most_cooked)[:TOP_VIDEOS]

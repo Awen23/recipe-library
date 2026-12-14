@@ -7,4 +7,5 @@ export const tooltipStyle = {
     color: 'var(--text)',
   },
   itemStyle: { color: 'var(--text)' },
+  wrapperStyle: { zIndex: 1 }, // over the number in a donut's middle
 }

@@ -36,7 +36,7 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
         {busiestSentence(busiest)} A typical month has{' '}
         {count(typical(months), 'video')}.
       </p>
-      {/* The table below says the same in words. */}
+      {/* The table below says the same for screen readers. */}
       <div aria-hidden>
         <BarChart
           responsive
@@ -81,25 +81,23 @@ export function SavingOverTime({ months }: { months: MonthCountResponse[] }) {
           </Bar>
         </BarChart>
       </div>
-      <details className={styles.table}>
-        <summary>As a table</summary>
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Month</th>
-              <th scope="col">Videos saved</th>
+      <table className="visually-hidden">
+        <caption>Videos saved each month</caption>
+        <thead>
+          <tr>
+            <th scope="col">Month</th>
+            <th scope="col">Videos saved</th>
+          </tr>
+        </thead>
+        <tbody>
+          {months.map(({ month, videos }) => (
+            <tr key={month}>
+              <th scope="row">{monthName(month)}</th>
+              <td>{videos}</td>
             </tr>
-          </thead>
-          <tbody>
-            {months.map(({ month, videos }) => (
-              <tr key={month}>
-                <th scope="row">{monthName(month)}</th>
-                <td>{videos}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
+          ))}
+        </tbody>
+      </table>
     </>
   )
 }

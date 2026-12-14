@@ -95,17 +95,6 @@ class KindStats:
 
 
 @dataclass(frozen=True)
-class WaitingRecipe:
-    """A recipe I want to cook and haven't."""
-
-    id: int
-    name: str
-    video_title: str
-    thumbnail_url: str
-    added_at: datetime | None  # when its video was added to the playlist, UTC
-
-
-@dataclass(frozen=True)
 class CountedRecipe:
     id: int
     name: str
@@ -140,8 +129,7 @@ class LibraryStats:
     channels: list[ChannelStats]  # by name
     saved_by_month: list[MonthCount]  # oldest first, months with none included
     kinds: list[KindStats]  # Shorts, then long videos
-    waiting: list[WaitingRecipe]  # saved longest ago first
-    cooked_videos: list[CookedVideo]  # most cooked first
+    top_videos: list[CookedVideo]  # the ones I've cooked most from, most first
 
 
 @dataclass(frozen=True)

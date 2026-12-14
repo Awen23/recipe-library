@@ -68,19 +68,15 @@
   background: var(--surface);
 }
 
-.wide {
-  grid-column: 1 / -1;
-}
-
-.lead {
+.double {
   grid-column: 1 / -1;
 }
 
 /* Three columns fit: 3 × 24rem cards, two 1rem gaps, and the page's padding.
-   The lead card then takes two, and a tall card two rows, which fills the
-   rows beside it. */
+   A double card then takes two, and a tall card two rows beside the cards
+   that follow it. */
 @media (width >= 76rem) {
-  .lead {
+  .double {
     grid-column: span 2;
   }
 
@@ -107,31 +103,4 @@
   margin: 1rem 0 0;
   color: var(--muted);
   font-size: 0.85rem;
-}
-
-.table {
-  margin-top: 0.75rem;
-  font-size: 0.9rem;
-}
-
-.table summary {
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.table table {
-  margin-top: 0.5rem;
-  border-collapse: collapse;
-}
-
-.table th,
-.table td {
-  padding: 0.2rem 1.5rem 0.2rem 0;
-  font-weight: normal;
-  text-align: left;
-}
-
-.table td {
-  font-variant-numeric: tabular-nums;
-  text-align: right;
 }

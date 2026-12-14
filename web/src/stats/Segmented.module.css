@@ -1,0 +1,35 @@
+.segmented {
+  display: inline-flex;
+  margin: 0;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-pill);
+  background: var(--bg);
+}
+
+.option {
+  padding: 0.25rem 0.8rem;
+  border-radius: var(--radius-pill);
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.option:has(input:checked) {
+  background: var(--surface);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 15%);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+@media (forced-colors: active) {
+  .option:has(input:checked) {
+    outline: 2px solid CanvasText;
+  }
+}

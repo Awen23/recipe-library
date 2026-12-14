@@ -6,7 +6,6 @@ import { Header } from '../Header'
 import { interestLabels, verdictLabels } from '../recipes/labels'
 import { INTEREST_COLORS, VERDICT_COLORS } from './colors'
 import { CookedRing } from './CookedRing'
-import { CookedVideos } from './CookedVideos'
 import { Donut, type Part } from './Donut'
 import { Glance } from './Glance'
 import type { StatsParams } from './params'
@@ -14,8 +13,8 @@ import { SavingOverTime } from './SavingOverTime'
 import { ShortsVsLong } from './ShortsVsLong'
 import styles from './Stats.module.css'
 import { TopChannels } from './TopChannels'
+import { TopVideos } from './TopVideos'
 import { useStats } from './useStats'
-import { Waiting } from './Waiting'
 
 const route = getRouteApi('/stats')
 
@@ -40,16 +39,13 @@ export function Stats() {
           <div className={styles.content} aria-busy={stats.isPlaceholderData}>
             <Glance stats={stats.data} />
             <div className={styles.cards}>
-              <Card title="Cooked so far" lead>
+              <Card title="Cooked so far">
                 <CookedRing
                   cooked={stats.data.cooked}
                   counted={stats.data.counted}
                   params={params}
                   onChange={change}
                 />
-              </Card>
-              <Card title="Waiting longest">
-                <Waiting recipes={stats.data.waiting} />
               </Card>
               <Card title="Interest">
                 <Donut parts={interestParts(stats.data)} noun="recipes" />
@@ -60,14 +56,14 @@ export function Stats() {
               <Card title="Top channels" tall>
                 <TopChannels channels={stats.data.channels} />
               </Card>
+              <Card title="Most cooked videos">
+                <TopVideos videos={stats.data.top_videos} />
+              </Card>
               <Card title="Shorts vs long videos">
                 <ShortsVsLong kinds={stats.data.kinds} />
               </Card>
-              <Card title="Saving over time">
+              <Card title="Saving over time" double>
                 <SavingOverTime months={stats.data.saved_by_month} />
-              </Card>
-              <Card title="Videos I’ve cooked from" wide>
-                <CookedVideos videos={stats.data.cooked_videos} />
               </Card>
             </div>
           </div>
@@ -79,23 +75,16 @@ export function Stats() {
 
 function Card({
   title,
-  lead = false,
-  wide = false,
+  double = false,
   tall = false,
   children,
 }: {
   title: string
-  lead?: boolean // two columns of three, else the whole row
-  wide?: boolean // the whole row
+  double?: boolean // two columns of three, else the whole row
   tall?: boolean // two rows when there are three columns
   children: ReactNode
 }) {
-  const className = [
-    styles.card,
-    lead && styles.lead,
-    wide && styles.wide,
-    tall && styles.tall,
-  ]
+  const className = [styles.card, double && styles.double, tall && styles.tall]
     .filter(Boolean)
     .join(' ')
   return (

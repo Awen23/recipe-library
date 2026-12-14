@@ -91,9 +91,9 @@ test('which recipes count is kept in the URL and sent to the API', async () => {
   const { router } = renderApp('/stats')
   const cooked = await section('Cooked so far')
 
-  await userEvent.click(cooked.getByLabelText('Count curious recipes'))
+  await userEvent.click(cooked.getByLabelText('Curious recipes'))
   expect(router.state.location.searchStr).toBe('?curious=true')
-  await userEvent.click(cooked.getByLabelText('Count unrated recipes'))
+  await userEvent.click(cooked.getByLabelText('Recipes I haven’t rated'))
   expect(router.state.location.searchStr).toBe('?curious=true&unrated=false')
 
   await screen.findByText('17%')
@@ -105,8 +105,8 @@ test('the choices come back from the URL', async () => {
   renderApp('/stats?curious=true')
 
   const cooked = await section('Cooked so far')
-  expect(cooked.getByLabelText('Count curious recipes')).toBeChecked()
-  expect(cooked.getByLabelText('Count unrated recipes')).toBeChecked()
+  expect(cooked.getByLabelText('Curious recipes')).toBeChecked()
+  expect(cooked.getByLabelText('Recipes I haven’t rated')).toBeChecked()
 })
 
 test('an API that can’t be reached is said so', async () => {
@@ -251,8 +251,7 @@ test('a library with nothing saved or cooked says so', async () => {
       { kind: 'short', counted: 0, cooked: 0 },
       { kind: 'long', counted: 3, cooked: 0 },
     ],
-    waiting: [],
-    cooked_videos: [],
+    top_videos: [],
   })
   renderApp('/stats')
 
@@ -268,32 +267,16 @@ test('a library with nothing saved or cooked says so', async () => {
   expect(kinds.getByText('None I mean to cook')).toBeInTheDocument()
   expect(kinds.queryByText(/likely|only cooked/)).not.toBeInTheDocument()
   expect(
-    (await section('Waiting longest')).getByText(
-      'Nothing marked “want to cook” is waiting to be cooked.',
-    ),
-  ).toBeInTheDocument()
-  expect(
-    (await section('Videos I’ve cooked from')).getByText(
+    (await section('Most cooked videos')).getByText(
       'Once I’ve cooked a recipe, its video shows here.',
     ),
   ).toBeInTheDocument()
 })
 
-test('the recipes waiting longest link to each recipe', async () => {
+test('the most cooked videos list their recipes and verdicts', async () => {
   renderApp('/stats')
-  const waiting = await section('Waiting longest')
+  const videos = await section('Most cooked videos')
 
-  expect(
-    waiting.getByRole('link', { name: 'Overnight focaccia' }),
-  ).toHaveAttribute('href', '/recipes/9')
-  expect(waiting.getByText(/^Saved /)).toBeInTheDocument()
-})
-
-test('each video I’ve cooked from lists its recipes and verdicts', async () => {
-  renderApp('/stats')
-  const videos = await section('Videos I’ve cooked from')
-
-  expect(videos.getByText('I’ve cooked from 2 videos.')).toBeInTheDocument()
   await userEvent.click(videos.getByText('1 of 6 cooked'))
   const enchiladas = videos.getByRole('link', { name: 'Tofu enchiladas' })
   expect(enchiladas).toHaveAttribute('href', '/recipes/7')
@@ -301,32 +284,4 @@ test('each video I’ve cooked from lists its recipes and verdicts', async () =>
   expect(
     videos.getByRole('link', { name: 'Tofu burger patties' }).closest('li'),
   ).toHaveTextContent('Not cooked yet')
-})
-
-test('the most cooked videos come first, and the rest on asking', async () => {
-  const [video] = stats.cooked_videos
-  answerWith({
-    cooked_videos: Array.from({ length: 13 }, (_, index) => ({
-      ...video,
-      id: `video${index}`,
-      recipes: video.recipes.map((recipe) => ({
-        ...recipe,
-        verdict: 'regularly' as const,
-      })),
-    })),
-  })
-  renderApp('/stats')
-  const videos = await section('Videos I’ve cooked from')
-  const list = () => videos.getAllByRole('list')[0]
-
-  expect(
-    videos.getByText(
-      'I’ve cooked from 13 videos, and every recipe in 13 videos with more than one.',
-    ),
-  ).toBeInTheDocument()
-  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(12)
-  await userEvent.click(videos.getByRole('button', { name: 'Show all 13' }))
-  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(13)
-  await userEvent.click(videos.getByRole('button', { name: 'Show fewer' }))
-  expect(within(list()).getAllByText('4 of 4 cooked')).toHaveLength(12)
 })

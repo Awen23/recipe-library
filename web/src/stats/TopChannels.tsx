@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
 import type { ChannelStatsResponse } from '../api/generated'
-import { ChooseOne } from '../library/Choices'
 import type { Option } from '../library/options'
 import { BarList } from './BarList'
 import { count, percent, plural } from './format'
+import { Segmented } from './Segmented'
 import styles from './Stats.module.css'
 
 type Measure = 'videos' | 'cooked'
@@ -45,7 +45,7 @@ export function TopChannels({
     <>
       <p className={styles.takeaway}>{takeaway(channels, top, measure)}</p>
       <div className={styles.controls}>
-        <ChooseOne
+        <Segmented
           legend="Rank by"
           options={MEASURES}
           chosen={measure}

@@ -16,20 +16,3 @@ export function plural(n: number, noun: string, nouns = `${noun}s`): string {
 export function count(n: number, noun: string, nouns?: string): string {
   return `${n} ${plural(n, noun, nouns)}`
 }
-
-// Words for recent days ("yesterday"), numbers after: "last month" would name
-// a calendar month, not a month ago.
-const DAYS_AGO = new Intl.RelativeTimeFormat('en-GB', { numeric: 'auto' })
-const AGO = new Intl.RelativeTimeFormat('en-GB', { numeric: 'always' })
-const DAY = 24 * 60 * 60 * 1000
-
-/** How long ago `addedAt`, a UTC time, was: "yesterday" or "20 months ago".
- * Null if it isn't a time. */
-export function savedAgo(addedAt: string, now: number): string | null {
-  const days = Math.floor((now - Date.parse(`${addedAt}Z`)) / DAY)
-  if (Number.isNaN(days)) return null
-  if (days < 30) return DAYS_AGO.format(-days, 'day')
-  if (days < 730)
-    return AGO.format(-Math.max(1, Math.floor(days / 30.44)), 'month')
-  return AGO.format(-Math.max(2, Math.floor(days / 365.25)), 'year')
-}

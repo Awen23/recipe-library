@@ -1,8 +1,7 @@
 .cooked {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 1rem 1.5rem;
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
 }
 
 .chart {
@@ -32,33 +31,29 @@
   font-size: 0.85rem;
 }
 
-.side {
-  display: grid;
-  flex: 1 1 14rem;
-  gap: 0.75rem;
-}
-
 .sentence {
   margin: 0;
-  font-size: 1.1rem;
+  text-align: center;
 }
 
 .choices {
-  display: grid;
-  gap: 0.3rem;
-  margin: 0;
-  padding: 0.6rem 0.8rem 0.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  justify-self: stretch;
+  color: var(--muted);
+  font-size: 0.9rem;
 }
 
-.choices legend {
-  padding: 0 0.3rem;
-  font-weight: 600;
+.choices summary {
+  cursor: pointer;
+}
+
+.choices label {
+  display: block;
+  margin-top: 0.2rem;
+  color: var(--text);
 }
 
 .hint {
-  margin: 0 0 0.2rem;
+  margin: 0.4rem 0 0.2rem;
   color: var(--muted);
   font-size: 0.85rem;
 }
