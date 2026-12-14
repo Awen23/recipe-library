@@ -239,7 +239,6 @@ class ChannelStatsResponse(ReadFromModel):
     channel: str
     videos: int  # in the playlist
     cooked: int  # recipes cooked
-    again: int  # recipes cooked that I'd make again
 
 
 class MonthCountResponse(ReadFromModel):

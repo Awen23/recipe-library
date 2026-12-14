@@ -46,32 +46,27 @@
     {
       "channel": "A Japanese Vegan's Kitchen CH",
       "videos": 1,
-      "cooked": 0,
-      "again": 0
+      "cooked": 0
     },
     {
       "channel": "Amanda Ducks",
       "videos": 1,
-      "cooked": 1,
-      "again": 1
+      "cooked": 1
     },
     {
       "channel": "Capri Lilly",
       "videos": 1,
-      "cooked": 0,
-      "again": 0
+      "cooked": 0
     },
     {
       "channel": "Edgy Veg",
       "videos": 1,
-      "cooked": 0,
-      "again": 0
+      "cooked": 0
     },
     {
       "channel": "Mina Rome",
       "videos": 1,
-      "cooked": 1,
-      "again": 1
+      "cooked": 1
     }
   ],
   "saved_by_month": [

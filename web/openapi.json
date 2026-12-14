@@ -497,18 +497,13 @@
           "cooked": {
             "type": "integer",
             "title": "Cooked"
-          },
-          "again": {
-            "type": "integer",
-            "title": "Again"
           }
         },
         "type": "object",
         "required": [
           "channel",
           "videos",
-          "cooked",
-          "again"
+          "cooked"
         ],
         "title": "ChannelStatsResponse"
       },

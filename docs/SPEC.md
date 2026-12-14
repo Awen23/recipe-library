@@ -49,7 +49,7 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Addresses behind hostnames:** links to this computer or to private IP addresses are refused, but a hostname that resolves to one isn't checked yet. Add it before the app is hosted.
 - **A verdict after "want to cook":** cooking doesn't clear the interest, so a recipe judged "not again" still shows under "want to cook". The verdict could win in filters, or set the interest.
 - **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
-- **A video filter in the library,** so a video on the stats page could link to its recipes there.
+- **A video, channel and Shorts filter in the library,** so the stats page's videos, channels and kinds could link to their recipes there.
 - **Ingredient stats** ("your library loves garlic"), once Phase 7 reads the names out of ingredient lines.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
@@ -275,7 +275,7 @@ A page that tells me something about my playlist from what I've added to it, and
 - **At a glance:** videos saved, recipes, hours of video, cooked, and starred.
 - **Cooked so far:** how many of the recipes I mean to cook I've cooked. A recipe with a verdict or "want to cook" always counts, unrated ones count by default, and curious ones don't (curious is often not why I saved a video). Both can be switched, and the choice is kept in the URL. "Not for me" never counts, and hides cooked recipes too, as the library's filters do.
 - **Interest and verdicts:** a donut of each, the verdicts over cooked recipes only. Each slice links to the library filtered to it, so its count matches the list it opens. The interest donut covers every recipe, so it also has a slice, without a link, for recipes cooked with no interest set. Verdicts run from purple ("regularly") through grey ("special occasion") to orange and red ("not again").
-- **Top channels:** by videos saved, recipes cooked, or hit rate (the share of cooked recipes I'd make again, for channels with at least 2 cooked).
+- **Top channels:** by videos saved or recipes cooked. Ranking by hit rate (the share of cooked recipes I'd make again) was dropped: on the real library almost every channel's is 100%.
 - **Saving over time:** videos added to the playlist per month.
 - **Shorts vs long videos:** how many recipes each has, and the share I've cooked. A Short is 3 minutes or less, as in Phase 1.
 - **Waiting longest:** the "want to cook" recipes I saved longest ago and haven't cooked.

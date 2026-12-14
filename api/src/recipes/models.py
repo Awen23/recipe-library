@@ -79,7 +79,6 @@ class ChannelStats:
     channel: str
     videos: int  # in the playlist
     cooked: int  # recipes cooked
-    again: int  # recipes cooked that I'd make again
 
 
 @dataclass(frozen=True)

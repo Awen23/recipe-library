@@ -125,19 +125,17 @@ def test_videos_that_left_the_playlist_are_left_out(filled: Engine) -> None:
     assert "Overnight oats" not in [recipe.name for recipe in after.waiting]
 
 
-def test_channels_count_their_videos_and_what_i_cooked_again(filled: Engine) -> None:
+def test_channels_count_their_videos_and_what_i_cooked(filled: Engine) -> None:
     rate_some(filled)
-    set_verdict(filled, recipe_id(filled, "Mexican inspired salad"), "not_again")
-    # Liked, then hidden: it's left out of what I'd cook again too.
+    # Cooked, then hidden: it's left out, as in the library.
     lasagne = recipe_id(filled, "Hearty vegan lasagne")
     set_verdict(filled, lasagne, "regularly")
     set_interest(filled, lasagne, "not_for_me")
     stats = library_stats(filled)
 
     assert sum(channel.videos for channel in stats.channels) == stats.videos
-    assert sum(channel.cooked for channel in stats.channels) == stats.cooked == 3
-    # The oats and oatmeal, not the salad (or the stew, which is not for me).
-    assert sum(channel.again for channel in stats.channels) == 2
+    # The oats and oatmeal, not the stew or lasagne, which are not for me.
+    assert sum(channel.cooked for channel in stats.channels) == stats.cooked == 2
     names = [channel.channel.lower() for channel in stats.channels]
     assert names == sorted(names)
 

@@ -9,7 +9,6 @@ export interface ChannelStatsResponse {
   channel: string;
   videos: number;
   cooked: number;
-  again: number;
 }
 
 export type Verdict = typeof Verdict[keyof typeof Verdict];

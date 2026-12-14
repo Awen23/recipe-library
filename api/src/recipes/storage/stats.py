@@ -32,8 +32,6 @@ from recipes.storage.tables import (
 SHORT_SECONDS = 180
 WAITING = 5  # how many recipes waiting longest to list
 
-# Cooked, and I'd make it again.
-_AGAIN = recipe_ratings.c.verdict.in_([v for v in VERDICTS if v != "not_again"])
 _EVERY_RECIPE = recipes.join(videos).outerjoin(recipe_ratings)
 
 
@@ -144,7 +142,6 @@ def _channels(connection: Connection) -> list[ChannelStats]:
             channels.c.title,
             func.count(videos.c.id.distinct()),
             func.count().filter(SHOWN, COOKED),
-            func.count().filter(SHOWN, _AGAIN),
         )
         .select_from(channels.join(videos).outerjoin(recipes).outerjoin(recipe_ratings))
         .where(LIVE)
