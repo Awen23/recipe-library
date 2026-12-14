@@ -1,0 +1,83 @@
+/* A full-width band, with its content lined up with the page's. */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  border-bottom: 4px solid var(--brand-green);
+  background: var(--brand);
+  color: var(--on-brand);
+}
+
+.content {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+}
+
+/* The accent outline would vanish on the band. */
+.header :focus-visible {
+  outline-color: var(--on-brand);
+}
+
+.logo {
+  width: 2.75rem;
+  height: 2.75rem;
+}
+
+.title {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+
+.tagline {
+  margin: 0;
+  color: var(--on-brand-muted);
+  font-size: 0.85rem;
+}
+
+.nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: var(--radius-pill);
+  color: var(--on-brand);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.link:hover {
+  background: color-mix(in srgb, var(--on-brand) 12%, transparent);
+}
+
+.link[aria-current='page'] {
+  background: var(--on-brand);
+  color: var(--brand);
+}
+
+@media (width < 36rem) {
+  .logo {
+    width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  .title {
+    font-size: 1.3rem;
+  }
+
+  .tagline {
+    display: none;
+  }
+}

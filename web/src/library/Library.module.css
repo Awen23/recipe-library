@@ -4,66 +4,8 @@
   padding: 1rem 1rem 3rem;
 }
 
-/* A full-width band, with its content lined up with the page's. */
-.header {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  border-bottom: 4px solid var(--brand-green);
-  background: var(--brand);
-  color: var(--on-brand);
-}
-
-.headerContent {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem 1rem;
-  max-width: 80rem;
-  margin: 0 auto;
-  padding: 0.75rem 1rem;
-}
-
-/* The accent outline would vanish on the band. */
-.header :focus-visible {
-  outline-color: var(--on-brand);
-}
-
-.logo {
-  width: 2.75rem;
-  height: 2.75rem;
-}
-
-.title {
-  margin: 0;
-  font-size: 1.6rem;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-
-.tagline {
-  margin: 0;
-  color: var(--on-brand-muted);
-  font-size: 0.85rem;
-}
-
-@media (width < 36rem) {
-  .logo {
-    width: 2.25rem;
-    height: 2.25rem;
-  }
-
-  .title {
-    font-size: 1.3rem;
-  }
-
-  .tagline {
-    display: none;
-  }
-}
-
-/* Two classes, to outweigh the global input style. */
-.header .search {
+/* An attribute too, to outweigh the global input style. */
+.search[type='search'] {
   flex: 1 1 18rem;
   margin-left: 0.5rem;
   border-color: var(--on-brand-muted);

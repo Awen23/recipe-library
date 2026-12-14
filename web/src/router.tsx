@@ -15,6 +15,7 @@ import {
 } from './library/params'
 import { parseQuery, stringifyQuery } from './urlQuery'
 import { RecipeDetails } from './recipes/RecipeDetails'
+import { Stats } from './stats/Stats'
 
 const rootRoute = createRootRoute()
 
@@ -46,8 +47,16 @@ const recipeRoute = createRoute({
   component: RecipeDetails,
 })
 
+/** What the library adds up to. */
+const statsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'stats',
+  component: Stats,
+})
+
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
+  statsRoute,
 ])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */
