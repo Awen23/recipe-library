@@ -52,11 +52,17 @@ export function CookedRing({ cooked, counted, params, onChange }: Props) {
         </p>
       </div>
       <p className={styles.sentence}>
-        <Link to="/" search={{ cooked: true }}>
-          I’ve cooked {cooked}
-        </Link>{' '}
-        of the {count(counted, 'recipe')} I mean to cook.
-        {counted > cooked && <> {counted - cooked} to go.</>}
+        {counted === 0 ? (
+          'No recipe is marked to cook yet.'
+        ) : (
+          <>
+            <Link to="/" search={{ cooked: true }}>
+              I’ve cooked {cooked}
+            </Link>{' '}
+            of the {count(counted, 'recipe')} I mean to cook.
+            {counted > cooked && <> {counted - cooked} to go.</>}
+          </>
+        )}
       </p>
       <fieldset className={styles.choices}>
         <legend>Also count</legend>
@@ -76,6 +82,9 @@ export function CookedRing({ cooked, counted, params, onChange }: Props) {
           />
           Curious
         </label>
+        <p className={styles.always}>
+          Cooked and “want to cook” always count; “not for me” never does.
+        </p>
       </fieldset>
     </div>
   )

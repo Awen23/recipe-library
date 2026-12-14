@@ -63,3 +63,9 @@
   color: var(--text);
   cursor: pointer;
 }
+
+.always {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}

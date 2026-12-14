@@ -1,4 +1,5 @@
-/* Tiles wrap and grow, so one left on a row fills it rather than sitting alone. */
+/* Tiles wrap and grow, so one left on a row fills it rather than sitting
+   alone. A phone has its own grid, below. */
 .glance {
   display: flex;
   flex-wrap: wrap;

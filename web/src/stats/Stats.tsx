@@ -98,7 +98,10 @@ function Card({
 function interestTakeaway(stats: StatsResponse): string {
   const marked = (interest: Interest) =>
     stats.interests.find((level) => level.interest === interest)?.count ?? 0
-  return `I’ve marked ${count(marked('want_to_cook'), 'recipe')} as want to cook, and ${marked('curious')} as curious.`
+  const want = marked('want_to_cook')
+  const curious = marked('curious')
+  if (want + curious === 0) return 'No recipe is marked to cook yet.'
+  return `I’ve marked ${count(want, 'recipe')} as want to cook, and ${curious} as curious.`
 }
 
 function verdictTakeaway(stats: StatsResponse): string {
@@ -129,7 +132,7 @@ function interestParts(stats: StatsResponse): Part[] {
     // The rest were given a verdict without an interest first.
     {
       key: 'cooked',
-      label: 'Cooked before rating',
+      label: 'Cooked, never marked',
       count: stats.recipes - rated - stats.unrated,
       color: 'var(--chart-cooked-only)',
     },

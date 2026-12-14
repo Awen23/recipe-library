@@ -41,7 +41,7 @@ function Video({ video }: { video: CookedVideoResponse }) {
           loading="lazy"
         />
       </a>
-      <div className={styles.body}>
+      <div className={styles.body} title={video.title}>
         <ExternalLink
           className={styles.title}
           href={watch}
@@ -67,7 +67,7 @@ function Video({ video }: { video: CookedVideoResponse }) {
                 />
               ))}
             </span>
-            {cooked} of {video.recipes.length} cooked
+            {cooked} of {video.recipes.length} cooked{' '}
             <span className={styles.more}>See recipes</span>
           </summary>
           <ul>

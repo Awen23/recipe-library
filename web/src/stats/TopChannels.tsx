@@ -110,6 +110,8 @@ function takeaway(
     case 'untried': {
       if (ranked.length === 0)
         return 'I’ve cooked from every channel I’ve saved from.'
+      if (ranked.length === channels.length)
+        return `I haven’t cooked from any of the ${saved} I’ve saved from yet.`
       const [first] = ranked
       return `I’ve never cooked from ${ranked.length} of the ${saved} I’ve saved from, most of all ${first.channel}, with ${count(first.videos, 'video')}.`
     }

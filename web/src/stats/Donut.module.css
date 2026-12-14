@@ -65,10 +65,6 @@
   text-decoration: underline;
 }
 
-.label {
-  white-space: nowrap;
-}
-
 .swatch {
   width: 0.9rem;
   height: 0.9rem;
@@ -96,6 +92,10 @@
 
   .chart {
     align-self: center;
+  }
+
+  .legend {
+    flex: none; /* in a column, its basis would be a height */
   }
 }
 

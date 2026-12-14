@@ -56,9 +56,9 @@ test('each part of a donut opens those recipes in the library', async () => {
   ).toHaveAttribute('href', '/?rated=false')
 
   // Cooked without an interest: the library has no list of just those.
-  expect(interest.getByText('Cooked before rating')).toBeInTheDocument()
+  expect(interest.getByText('Cooked, never marked')).toBeInTheDocument()
   expect(
-    interest.queryByRole('link', { name: /Cooked before rating/ }),
+    interest.queryByRole('link', { name: /Cooked, never marked/ }),
   ).not.toBeInTheDocument()
 
   const verdicts = await section('Verdicts')
@@ -250,8 +250,26 @@ test('a library with nothing saved or cooked says so', async () => {
       { kind: 'long', counted: 3, cooked: 0 },
     ],
     top_videos: [],
+    cooked: 0,
+    counted: 0,
+    interests: stats.interests.map((level) => ({ ...level, count: 0 })),
+    verdicts: stats.verdicts.map((level) => ({ ...level, count: 0 })),
   })
   renderApp('/stats')
+
+  expect(
+    (await section('Cooked so far')).getByText(
+      'No recipe is marked to cook yet.',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    (await section('Interest')).getByText('No recipe is marked to cook yet.'),
+  ).toBeInTheDocument()
+  expect(
+    (await section('Verdicts')).getByText(
+      'Once I’ve cooked a recipe, how it went shows here.',
+    ),
+  ).toBeInTheDocument()
 
   expect(
     (await section('Top channels')).getByText('No channels yet.'),
@@ -275,7 +293,14 @@ test('the most cooked videos list their recipes and verdicts', async () => {
   renderApp('/stats')
   const videos = await section('Videos I cook from most')
 
-  await userEvent.click(videos.getByText(/1 of 6 cooked/))
+  const summary = videos.getByText(/1 of 6 cooked/)
+  expect(summary).toHaveTextContent('1 of 6 cooked See recipes')
+  await userEvent.click(summary)
+  expect(
+    videos.getAllByRole('link', {
+      name: /on YouTube \(opens in a new tab\)$/,
+    })[0],
+  ).toHaveAttribute('href', expect.stringMatching(/^https:\/\/youtu\.be\//))
   const enchiladas = videos.getByRole('link', { name: 'Tofu enchiladas' })
   expect(enchiladas).toHaveAttribute('href', '/recipes/7')
   expect(enchiladas.closest('li')).toHaveTextContent('Again, with changes')
@@ -315,6 +340,38 @@ test('the donuts open with what they add up to', async () => {
   expect(
     (await section('Interest')).getByText(
       'I’ve marked 1 recipe as want to cook, and 1 as curious.',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('every recipe I mean to cook, cooked, leaves none to go', async () => {
+  answerWith({ cooked: 12, counted: 12 })
+  renderApp('/stats')
+
+  expect(
+    (await section('Cooked so far')).getByText(
+      (_, element) =>
+        element?.tagName === 'P' &&
+        element.textContent ===
+          'I’ve cooked 12 of the 12 recipes I mean to cook.',
+    ),
+  ).toBeInTheDocument()
+})
+
+test('with no channel cooked from, every one is untried', async () => {
+  answerWith({
+    channels: [
+      { channel: 'Amanda Ducks', videos: 3, cooked: 0 },
+      { channel: 'So Vegan', videos: 4, cooked: 0 },
+    ],
+  })
+  renderApp('/stats')
+  const channels = await section('Top channels')
+
+  await userEvent.click(channels.getByLabelText('Untried'))
+  expect(
+    channels.getByText(
+      'I haven’t cooked from any of the 2 channels I’ve saved from yet.',
     ),
   ).toBeInTheDocument()
 })
