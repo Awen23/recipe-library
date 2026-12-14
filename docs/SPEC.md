@@ -22,7 +22,16 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 7. **A week plan, made by hand.** Add recipes to a week, put them on days, and mark them cooked, which asks for a verdict. The week's ingredients are listed by recipe, to tick off while shopping. The stats page then shows what I've cooked over time, from the plan.
 8. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database. It comes before the AI features, so they only run behind a login, and so the plan works from my phone.
 9. **Chapters from a screenshot.** For a video that should be split but has no chapters in its description, upload a screenshot of YouTube's automatic chapters, and Claude reads the times and titles. After I check them, the video is split again, keeping the IDs and ratings of recipes that match. First, re-check whether an API returns automatic chapters, which would make the screenshot unnecessary.
-10. **AI suggestions for the week.** Describe what I want to cook, and Claude fills the week from the library, preferring recipes I've rated well. It also writes one shopping list with the ingredients merged.
+10. **Tags.** Facts about each recipe to filter and sort by, estimated by Claude from its ingredients and method while building, and changeable by hand:
+    - **Time:** minutes in all, and hands-on. Shown as "Under 30 min", and so on.
+    - **Effort:** easy, medium or involved, from the number of steps, the techniques, and the pans and machines used.
+    - **Protein:** grams per serving, with "High protein" above a threshold.
+    - **Fruit and veg:** portions per serving, counted as 80 g each like the UK's 5 A Day.
+    - **Servings,** which the per-serving numbers need.
+    - Maybe also meal type, equipment (oven, blender, air fryer), one pot, and freezes well.
+
+    A time the creator wrote ("ready in 20 minutes") wins over an estimate. A recipe without ingredients gets no tags. Each tag says who set it (`_by` is `ai` or `hand`, as for recipes), so building again never overwrites one I changed. Cards show the tags, filters narrow by them, and a recipe's details let me change them. Estimates are rough, so they're shown as such. When planning, research whether protein and portions should come from a food database (such as the UK's CoFID) with Claude only matching ingredients to it, rather than from Claude's own estimate. Also decide whether time and protein are columns, or rows in a tags table.
+11. **AI suggestions for the week.** Describe what I want to cook, and Claude fills the week from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners"). It also writes one shopping list with the ingredients merged.
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
@@ -42,7 +51,7 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
-Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters.
+Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters such as gluten-free (nutrition tags are Phase 10).
 
 ## 4. Phase 1: understand the playlist
 
