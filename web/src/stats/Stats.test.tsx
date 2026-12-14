@@ -289,7 +289,7 @@ test('a library with nothing saved or cooked says so', async () => {
   ).toBeInTheDocument()
 })
 
-test('the most cooked videos list their recipes and verdicts', async () => {
+test('the videos with the most to cook list their recipes and verdicts', async () => {
   renderApp('/stats')
   const videos = await section('Videos with the most to cook')
 

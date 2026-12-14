@@ -207,6 +207,8 @@ def test_top_videos_list_their_recipes_in_video_order(filled: Engine) -> None:
     oats = next(video for video in found if video.id == "whr7iOKRXTA")
 
     assert [len(video.recipes) for video in found] == [5, 4, 1, 1, 1]
+    # Five unrated, none cooked, come before the oats' four.
+    assert [video.id for video in found[:2]] == ["nHr9LqK3PKc", "whr7iOKRXTA"]
     # Without the curious bars.
     assert [r.name for r in oats.recipes] == [
         "Overnight oats",
@@ -222,4 +224,4 @@ def test_only_the_top_videos_are_listed(
     rate_some(filled)
     monkeypatch.setattr(stats, "TOP_VIDEOS", 1)
 
-    assert len(library_stats(filled).top_videos) == 1
+    assert [video.id for video in library_stats(filled).top_videos] == ["nHr9LqK3PKc"]

@@ -103,6 +103,12 @@
   min-height: 2lh;
 }
 
+/* An empty card's one line sits right under its title. */
+.title + .note,
+.title + p:not([class]) {
+  margin-top: 0;
+}
+
 .note {
   margin: 1rem 0 0;
   color: var(--muted);
