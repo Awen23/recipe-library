@@ -1,7 +1,9 @@
 import { Link, linkOptions } from '@tanstack/react-router'
+import { useState } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { RatingControls } from '../recipes/RatingControls'
+import { NotesBox } from '../recipes/RecipeNotes'
 import { VideoPlayer } from '../recipes/VideoPlayer'
 import { WatchLink } from '../recipes/WatchLink'
 import { thumbnailSrcSet } from '../recipes/youtube'
@@ -14,6 +16,8 @@ interface Props {
 }
 
 export function RecipeCard({ recipe }: Props) {
+  // Notes come up once I say I've cooked it, and stay while the card is shown.
+  const [cooked, setCooked] = useState(false)
   // Opened over the list, keeping its search and the place scrolled to.
   const details = linkOptions({
     to: '/recipes/$id',
@@ -61,7 +65,8 @@ export function RecipeCard({ recipe }: Props) {
           <p className={styles.meta}>No ingredient list found</p>
         )}
         <WatchLink className={styles.watch} recipe={recipe} />
-        <RatingControls recipe={recipe} />
+        <RatingControls recipe={recipe} onCooked={() => setCooked(true)} />
+        {cooked && <NotesBox recipe={recipe} />}
       </div>
     </article>
   )

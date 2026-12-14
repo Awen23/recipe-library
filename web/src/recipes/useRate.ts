@@ -6,14 +6,17 @@ import {
   type RecipeDetailsResponse,
   type RecipeSummaryResponse,
   setInterest,
+  setStarred,
   setVerdict,
   type Verdict,
 } from '../api/generated'
 import { recipeKeys } from './recipeKeys'
 
-/** One rating to set, or to clear with null. */
+/** One rating to set, or to clear with null, or a star to put on or take off. */
 export type RatingChange =
-  { interest: Interest | null } | { verdict: Verdict | null }
+  | { interest: Interest | null }
+  | { verdict: Verdict | null }
+  | { starred: boolean }
 
 /** Rate recipe `id`. It shows at once; lists keep the card where it is, even
  * if it no longer belongs, so nothing jumps, and are fetched again when next
@@ -43,7 +46,11 @@ export function useRate(id: number) {
     // One recipe's ratings are saved in the order they were made.
     scope: { id: `rate-${id}` },
     mutationFn: (change: RatingChange) =>
-      'interest' in change ? setInterest(id, change) : setVerdict(id, change),
+      'interest' in change
+        ? setInterest(id, change)
+        : 'verdict' in change
+          ? setVerdict(id, change)
+          : setStarred(id, change),
     onMutate: show,
     // Again, for lists that arrived while it was saving.
     onSuccess: (_saved, change) => {
@@ -59,6 +66,7 @@ export function useRate(id: number) {
       })
       show({ interest: saved.interest })
       show({ verdict: saved.verdict })
+      show({ starred: saved.starred })
     },
     onSettled: () =>
       queryClient.invalidateQueries({

@@ -5,10 +5,17 @@ from datetime import datetime
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import insert, inspect
+from sqlalchemy import insert, inspect, text
 from sqlalchemy.exc import IntegrityError
 
-from recipes.storage import channels, chapters, create_engine, recipes, videos
+from recipes.storage import (
+    channels,
+    chapters,
+    create_engine,
+    recipe_ratings,
+    recipes,
+    videos,
+)
 
 TABLES = {
     "channels",
@@ -82,6 +89,58 @@ def test_details_say_who_set_them(alembic_config: Config) -> None:
                     **recipe, name_by="code", start_by="code", details_by="guess"
                 )
             )
+
+
+def test_a_verdict_can_be_again_with_changes(alembic_config: Config) -> None:
+    """Not from the data: checks the verdicts the database allows, since
+    `alembic check` doesn't compare checks."""
+    command.upgrade(alembic_config, "head")
+    _store_a_rated_recipe(verdict="with_changes")
+
+    with create_engine().begin() as connection, pytest.raises(IntegrityError):
+        connection.execute(recipe_ratings.update().values(verdict="with_some_changes"))
+
+
+def test_going_back_before_with_changes_keeps_the_verdict_nearest(
+    alembic_config: Config,
+) -> None:
+    """Not from the data: one rated recipe, migrated down past "with_changes"."""
+    command.upgrade(alembic_config, "3565c0d9566b")
+    _store_a_rated_recipe(verdict="with_changes")
+
+    command.downgrade(alembic_config, "7dcc2a6ce465")
+
+    with create_engine().connect() as connection:
+        verdict = connection.scalar(text("SELECT verdict FROM recipe_ratings"))
+    assert verdict == "special_occasion"
+
+
+def test_recipes_rated_before_stars_start_unstarred(alembic_config: Config) -> None:
+    """Not from the data: one rated recipe, migrated up past stars."""
+    command.upgrade(alembic_config, "c419bf50f6f1")
+    _store_a_rated_recipe(verdict="regularly")
+
+    command.upgrade(alembic_config, "head")
+
+    with create_engine().connect() as connection:
+        starred = connection.scalar(text("SELECT starred FROM recipe_ratings"))
+    assert starred == 0  # false, as SQLite stores it
+
+
+def _store_a_rated_recipe(verdict: str) -> None:
+    """Not from the data: one recipe, its video and channel, and its verdict."""
+    with create_engine().begin() as connection:
+        connection.execute(insert(channels).values(id="UC1", title="A channel"))
+        connection.execute(insert(videos).values(**VIDEO, channel_id="UC1"))
+        recipe = {"video_id": VIDEO["id"], "position": 0, "name": "Mayak tofu"}
+        connection.execute(
+            insert(recipes).values(**recipe, id=1, name_by="code", start_by="code")
+        )
+        connection.execute(
+            insert(recipe_ratings).values(
+                recipe_id=1, verdict=verdict, updated_at=datetime(2026, 1, 1)
+            )
+        )
 
 
 # Not from the data: the fewest fields a stored video needs.

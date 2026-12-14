@@ -86,6 +86,22 @@
             }
           },
           {
+            "name": "starred",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Starred"
+            }
+          },
+          {
             "name": "has_ingredients",
             "in": "query",
             "required": false,
@@ -307,6 +323,112 @@
           }
         }
       }
+    },
+    "/api/recipes/{recipe_id}/notes": {
+      "put": {
+        "summary": "Set Notes",
+        "description": "Set my notes on a recipe, such as what wasn't great or what to change, or\nclear them with null or blank notes.",
+        "operationId": "set_notes",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotesBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/recipes/{recipe_id}/starred": {
+      "put": {
+        "summary": "Set Starred",
+        "description": "Star a recipe to make next, or take its star off.",
+        "operationId": "set_starred",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StarredBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RatingsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -369,6 +491,27 @@
         ],
         "title": "LineResponse"
       },
+      "NotesBody": {
+        "properties": {
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "notes"
+        ],
+        "title": "NotesBody"
+      },
       "RatingsResponse": {
         "properties": {
           "interest": {
@@ -391,6 +534,21 @@
               }
             ]
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred"
+          },
           "updated_at": {
             "type": "string",
             "format": "date-time",
@@ -401,6 +559,8 @@
         "required": [
           "interest",
           "verdict",
+          "notes",
+          "starred",
           "updated_at"
         ],
         "title": "RatingsResponse"
@@ -470,6 +630,21 @@
               }
             ]
           },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "has_ingredients": {
             "type": "boolean",
             "title": "Has Ingredients"
@@ -537,6 +712,8 @@
           "recipes_in_video",
           "interest",
           "verdict",
+          "starred",
+          "notes",
           "has_ingredients",
           "ingredients",
           "method",
@@ -610,6 +787,21 @@
               }
             ]
           },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "has_ingredients": {
             "type": "boolean",
             "title": "Has Ingredients"
@@ -628,6 +820,8 @@
           "recipes_in_video",
           "interest",
           "verdict",
+          "starred",
+          "notes",
           "has_ingredients"
         ],
         "title": "RecipeSummaryResponse"
@@ -648,6 +842,19 @@
           "description",
           "comment"
         ]
+      },
+      "StarredBody": {
+        "properties": {
+          "starred": {
+            "type": "boolean",
+            "title": "Starred"
+          }
+        },
+        "type": "object",
+        "required": [
+          "starred"
+        ],
+        "title": "StarredBody"
       },
       "ValidationError": {
         "properties": {
@@ -695,6 +902,7 @@
           "regularly",
           "once_in_a_while",
           "special_occasion",
+          "with_changes",
           "not_again"
         ]
       },

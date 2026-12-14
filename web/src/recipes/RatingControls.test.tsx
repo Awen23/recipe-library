@@ -29,6 +29,25 @@ describe('rating a recipe', () => {
     )
   })
 
+  it('stars a recipe to make next, and takes the star off again', async () => {
+    const sent = fakeRatings()
+    renderApp()
+    const card = await cardOf('Hearty vegan lasagne')
+    const star = card.getByRole('button', { name: 'Star Hearty vegan lasagne' })
+
+    await userEvent.click(star)
+    await waitFor(() => expectPressed(star, true))
+    await userEvent.click(star)
+
+    await waitFor(() => expectPressed(star, false))
+    await waitFor(() =>
+      expect(sent).toEqual([
+        { id: lasagne.id, starred: true },
+        { id: lasagne.id, starred: false },
+      ]),
+    )
+  })
+
   it('clears the interest when it’s tapped again', async () => {
     const sent = fakeRatings()
     renderApp()
@@ -90,10 +109,21 @@ describe('rating a recipe', () => {
     await userEvent.click(curious)
     await waitFor(() => expectPressed(curious, true))
 
-    expect(
-      await card.findByText('That rating couldn’t be saved.'),
-    ).toBeInTheDocument()
+    expect(await card.findByText('That couldn’t be saved.')).toBeInTheDocument()
     await waitFor(() => expectPressed(curious, false))
+  })
+
+  it('takes a star off again when the API refuses it', async () => {
+    fakeRatings({ saveMs: 100, fail: true })
+    renderApp()
+    const card = await cardOf('Hearty vegan lasagne')
+    const star = card.getByRole('button', { name: 'Star Hearty vegan lasagne' })
+
+    await userEvent.click(star)
+    await waitFor(() => expectPressed(star, true))
+
+    expect(await card.findByText('That couldn’t be saved.')).toBeInTheDocument()
+    await waitFor(() => expectPressed(star, false))
   })
 
   it('counts down what’s left to rate, keeping the card in place', async () => {

@@ -37,6 +37,7 @@ from sqlalchemy import (
     bindparam,
     case,
     event,
+    false,
     func,
     insert,
     literal,
@@ -228,9 +229,10 @@ recipes = Table(
 INTERESTS = get_args(Interest.__value__)
 VERDICTS = get_args(Verdict.__value__)
 
-# My own ratings on recipes, set by hand: one row per recipe I've rated. Building
-# never reads or writes this table, so the ratings survive it. A recipe with no row
-# has no ratings, and is shown.
+# My own ratings, notes and stars on recipes, set by hand: one row per recipe I've
+# rated, written notes on or starred. Building never reads or writes this table, so
+# they survive it. A recipe with no row has no ratings, and is shown. One with only
+# notes or a star is unrated.
 recipe_ratings = Table(
     "recipe_ratings",
     metadata,
@@ -240,6 +242,10 @@ recipe_ratings = Table(
     Column("interest", String, nullable=True),
     # After cooking it: one of VERDICTS, or null if I haven't cooked it.
     Column("verdict", String, nullable=True),
+    # What wasn't great, or what to change next time: null rather than blank.
+    Column("notes", Text, nullable=True),
+    # Whether I want to make it next.
+    Column("starred", Boolean, nullable=False, server_default=false()),
     Column("updated_at", DateTime, nullable=False),
     _one_of("interest", INTERESTS),
     _one_of("verdict", VERDICTS),
@@ -576,6 +582,30 @@ def set_verdict(
     return _rate(engine, recipe_id, {"verdict": verdict}, now or _utc_now())
 
 
+def set_notes(
+    engine: Engine,
+    recipe_id: int,
+    notes: str | None,
+    *,
+    now: datetime | None = None,
+) -> Ratings:
+    """Set my notes on a recipe, or clear them with None or blank notes. Returns its
+    ratings."""
+    notes = (notes or "").strip() or None
+    return _rate(engine, recipe_id, {"notes": notes}, now or _utc_now())
+
+
+def set_starred(
+    engine: Engine,
+    recipe_id: int,
+    starred: bool,
+    *,
+    now: datetime | None = None,
+) -> Ratings:
+    """Star a recipe to make next, or take its star off. Returns its ratings."""
+    return _rate(engine, recipe_id, {"starred": starred}, now or _utc_now())
+
+
 def _rate(
     engine: Engine, recipe_id: int, changes: dict[str, Any], now: datetime
 ) -> Ratings:
@@ -589,7 +619,13 @@ def _rate(
         found = connection.scalar(select(recipes.c.id).where(recipes.c.id == recipe_id))
         if found is None:
             raise NoSuchRecipeError(recipe_id)
-        new_row = {"recipe_id": recipe_id, "interest": None, "verdict": None}
+        new_row = {
+            "recipe_id": recipe_id,
+            "interest": None,
+            "verdict": None,
+            "notes": None,
+            "starred": False,
+        }
         statement = sqlite_insert(recipe_ratings).values(
             {**new_row, **changes, "updated_at": now}
         )
@@ -600,13 +636,17 @@ def _rate(
             ).returning(
                 recipe_ratings.c.interest,
                 recipe_ratings.c.verdict,
+                recipe_ratings.c.notes,
+                recipe_ratings.c.starred,
                 recipe_ratings.c.updated_at,
             )
         ).one()
-    return Ratings(row.interest, row.verdict, row.updated_at)
+    return Ratings(row.interest, row.verdict, row.notes, row.starred, row.updated_at)
 
 
 _HAS_LINES = func.coalesce(func.json_array_length(recipes.c.ingredients), 0) > 0
+# False for recipes with no ratings row.
+_STARRED = func.coalesce(recipe_ratings.c.starred, false())
 
 
 def find_recipes(
@@ -617,6 +657,7 @@ def find_recipes(
     verdict: Sequence[Verdict] = (),
     cooked: bool | None = None,
     rated: bool | None = None,
+    starred: bool | None = None,
     has_ingredients: bool | None = None,
     include_not_for_me: bool = False,
     sort: Sort = "added",
@@ -648,6 +689,8 @@ def find_recipes(
             recipe_ratings.c.verdict.is_not(None),
         )
         conditions.append(has_rating if rated else not_(has_rating))
+    if starred is not None:
+        conditions.append(_STARRED if starred else not_(_STARRED))
     if has_ingredients is not None:
         conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
 
@@ -703,6 +746,8 @@ def _summaries() -> Select[Any]:
         recipes_in_video.label("recipes_in_video"),
         recipe_ratings.c.interest,
         recipe_ratings.c.verdict,
+        _STARRED.label("starred"),
+        recipe_ratings.c.notes,
         _HAS_LINES.label("has_ingredients"),
     )
     # Outer, to keep the recipes I haven't rated.
@@ -724,6 +769,8 @@ def _summary(row: Row[Any]) -> RecipeSummary:
         recipes_in_video=row.recipes_in_video,
         interest=row.interest,
         verdict=row.verdict,
+        starred=bool(row.starred),  # SQLite gives 1 or 0
+        notes=row.notes,
         has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
     )
 

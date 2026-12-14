@@ -14,6 +14,7 @@ export interface LibraryParams {
   cooked?: boolean
   has_ingredients?: boolean
   rated?: boolean
+  starred?: boolean
   sort: Sort
   descending: boolean
 }
@@ -32,6 +33,7 @@ export const NO_FILTERS = {
   interest: [],
   verdict: [],
   cooked: undefined,
+  starred: undefined,
   has_ingredients: undefined,
 } satisfies Partial<LibraryParams>
 
@@ -56,6 +58,7 @@ export function parseLibraryParams(
     cooked: flag(raw.cooked),
     has_ingredients: flag(raw.has_ingredients),
     rated: flag(raw.rated),
+    starred: flag(raw.starred),
     sort: oneOf(Object.values(Sort), raw.sort) ?? DEFAULTS.sort,
     descending: flag(raw.descending) ?? DEFAULTS.descending,
   }
@@ -68,6 +71,7 @@ export function isFiltered(params: LibraryParams): boolean {
     params.interest.length > 0 ||
     params.verdict.length > 0 ||
     params.cooked !== undefined ||
+    params.starred !== undefined ||
     params.has_ingredients !== undefined
   )
 }
@@ -82,6 +86,7 @@ export function toApiParams(params: LibraryParams): ListRecipesParams {
     cooked: params.cooked,
     has_ingredients: params.has_ingredients,
     rated: params.rated,
+    starred: params.starred,
     sort: params.sort,
     descending: params.descending || undefined,
   }

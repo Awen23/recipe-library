@@ -17,13 +17,26 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 2. **Useful info for every recipe.** Split each video into its recipes, each with a name, a start time where there is one, and its ingredients and method wherever they can be found. Plain code does what it can, and AI does the parts Phase 1 showed plain code can't. *(Done: Section 5.)*
 3. **Rating, sorting and search.** Everything the UI needs from the data. Rate my interest in each recipe before cooking it ("not for me" hides it, such as the recipes in a multi-recipe video I don't care about), and what I thought after cooking it, so the library can be filtered down to what I'd actually cook. Search over names and ingredients, in one function. Tidy what the library shows, such as videos that aren't recipes. *(Done: Section 6.)*
 4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Planned in Section 7.)*
-5. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database.
+5. **Verdicts with changes, notes, and stars.** A verdict for "cook again, with changes", split from "special occasion", a notes field on each recipe for what wasn't great or what to change, and stars for what to make next. *(Planned in Section 8.)*
+6. **Stats.** A page showing how much of the library I've cooked (overall and per video), and how many recipes have each interest and verdict.
+7. **A week plan, made by hand.** Add recipes to a week, put them on days, and mark them cooked, which asks for a verdict. The week's ingredients are listed by recipe, to tick off while shopping. The stats page then shows what I've cooked over time, from the plan.
+8. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database. It comes before the AI features, so they only run behind a login, and so the plan works from my phone.
+9. **Chapters from a screenshot.** For a video that should be split but has no chapters in its description, upload a screenshot of YouTube's automatic chapters, and Claude reads the times and titles. After I check them, the video is split again, keeping the IDs and ratings of recipes that match. First, re-check whether an API returns automatic chapters, which would make the screenshot unnecessary.
+10. **Tags.** Facts about each recipe to filter and sort by, estimated by Claude from its ingredients and method while building, and changeable by hand:
+    - **Time:** minutes in all, and hands-on. Shown as "Under 30 min", and so on.
+    - **Effort:** easy, medium or involved, from the number of steps, the techniques, and the pans and machines used.
+    - **Protein:** grams per serving, with "High protein" above a threshold.
+    - **Fruit and veg:** portions per serving, counted as 80 g each like the UK's 5 A Day.
+    - **Servings,** which the per-serving numbers need.
+    - Maybe also meal type, equipment (oven, blender, air fryer), one pot, and freezes well.
+
+    A time the creator wrote ("ready in 20 minutes") wins over an estimate. A recipe without ingredients gets no tags. Each tag says who set it (`_by` is `ai` or `hand`, as for recipes), so building again never overwrites one I changed. Cards show the tags, filters narrow by them, and a recipe's details let me change them. Estimates are rough, so they're shown as such. When planning, research whether protein and portions should come from a food database (such as the UK's CoFID) with Claude only matching ingredients to it, rather than from Claude's own estimate. Also decide whether time and protein are columns, or rows in a tags table.
+11. **AI suggestions for the week.** Describe what I want to cook, and Claude fills the week from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners"). It also writes one shopping list with the ingredients merged.
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
 - **Spotting videos that aren't recipes** (a talk, a haul) in code or with AI. For now I rate them "not for me" by hand, which hides them.
 - **Better names for recipes named after their video,** when the video is one dish Claude couldn't name.
-- **Sorting by when a recipe was saved** to the playlist. It needs the date each video was added (`playlistItems` `snippet.publishedAt`). The stored `published_at` is when the video was uploaded.
 - **Paging `GET /recipes`**, if the library gets too big to send in one response.
 - **Refreshing the library from the app** (e.g. a "refresh playlist" button), instead of running a fetch command.
 - **robots.txt:** check each site's before fetching its pages. Every link is one a creator chose, so for now they're fetched like a person following them would.
@@ -38,7 +51,7 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
-Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters.
+Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters such as gluten-free (nutrition tags are Phase 10).
 
 ## 4. Phase 1: understand the playlist
 
@@ -107,7 +120,7 @@ Counts are from the 434 available videos. "Shorts" means 3 minutes or less, beca
 ## 5. Phase 2: useful info for every recipe
 
 ### Goal
-Every video becomes one or more **recipes**, ready for rating (Phase 3), the API (Phase 4) and the UI (Phase 5). Each recipe has:
+Every video becomes one or more **recipes**, ready for rating and the API (Phase 3) and the UI (Phase 4). Each recipe has:
 - a name
 - its video
 - a start time, or none if the description has no timestamp for it
@@ -177,14 +190,14 @@ Everything the UI needs from the data, so Phases 4 and 5 only expose it. I can:
 
 I hide videos that aren't recipes by rating them "not for me".
 
-Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the routes the UI needs, and Phase 5 adds refreshing and access control.
+Each part comes with its API route, so it's tested the way the UI will use it. Phase 4 adds the routes the UI needs, and Phase 8 adds refreshing and access control.
 
 ### How the data is kept
 - **My ratings are kept apart from built data,** in their own table, one row per recipe. Building never reads or writes them, and a recipe without a row has no ratings and is shown.
 - **Search is one function** in `storage.py`, a case-insensitive `LIKE` for each word searched, over each recipe's name and the text of its ingredient lines as written, read from the JSON with `json_each`. At this size every search reads every recipe, which is fast enough. On Postgres, SQLAlchemy writes the same search as `ILIKE`, but the JSON functions differ.
 
 ### Tables
-- **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `not_again`, or none), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
+- **`recipe_ratings`** (PR 1): `recipe_id` (the key, and a foreign key to `recipes`), `interest` (`want_to_cook`, `curious`, `not_for_me`, or none), `verdict` (`regularly`, `once_in_a_while`, `special_occasion`, `with_changes` from Phase 5, `not_again`, or none), `notes` (from Phase 5, or none), `starred` (from Phase 5), and `updated_at`. There's no `hidden` column: "not for me" is what hides a recipe. Every rating is set by hand, so there's no `_by` column. Per-user ratings, if anyone else uses the app, would add a `user_id` to the key.
 
 ### PRs
 **1. Interest and verdicts** *(done)*
@@ -229,3 +242,25 @@ A UI I can use every day to find something to cook: search and filter the librar
    - The rating buttons line up as an even row. Other rating levels were considered, and the current ones kept.
 
 *Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.
+
+
+## 8. Phase 5: verdicts with changes, notes, and stars
+
+### Goal
+- A fifth **verdict**, *again, with changes*: I'd cook it again, but not as written. It sits beside *special occasion*, which stays for dishes I'd only make for an occasion.
+- **Notes** on a recipe, written in its details: what wasn't great, or what to change next time.
+- **Stars** on recipes I want to make next, with one tap on a card or in a recipe's details, and a filter that lists them.
+
+### How the data is kept
+- **The verdict** is a new value, `with_changes`, in the `Verdict` type and the column's check. It ranks after `special_occasion` when sorting by verdict.
+- **Notes** are a `notes` text column in `recipe_ratings`, beside the ratings, since they're my own opinion of the recipe and building never touches them. Blank notes are stored as none. A separate notes table, or many dated notes per recipe, would add a join for no use yet.
+- **Stars** are a `starred` true-or-false column in `recipe_ratings`, for the same reason. A star isn't a rating, so a recipe that's only starred is still unrated. Taking the star off when I give a verdict is left for later: I might star a recipe I've cooked, to make it again.
+
+### PRs
+**1. Verdicts with changes, notes, and stars**, in commits:
+1. **Again, with changes:** a migration that widens the verdict check, the API's type, and its label in the UI.
+2. **Notes in the API:** a migration adding `notes`, `set_notes` in storage, and `PUT /recipes/{id}/notes` (`{"notes": "..."}`, where `null` or blank clears them, up to 2,000 characters). The ratings it answers with, and a recipe's details, include its notes.
+3. **Notes in the UI:** a notes box in a recipe's details, shown once I've given it a verdict or written notes, and kept while the recipe is open. On a card in the library, it comes up when I pick a verdict there, and stays while the card is shown. The list sends each recipe's notes, so the card's box starts with them. They're saved when I leave it or close the recipe, one save at a time and in order. Notes that couldn't be saved are kept, with a message, and shown again when the recipe is reopened.
+4. **Stars:** a migration adding `starred`, `PUT /recipes/{id}/starred` (`{"starred": true}`), a `starred` filter on `GET /recipes`, and in the UI a star button beside the verdict, a "Starred" filter, and a "Starred" button beside "Not rated yet" to see them in one tap.
+
+*Done when:* I can give a recipe either verdict, write notes on it and star it, they survive building again, and the tests pass.

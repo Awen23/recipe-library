@@ -13,7 +13,7 @@ from typing import Annotated, Any, TypedDict
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import Engine
 
 from recipes import storage
@@ -95,9 +95,23 @@ class VerdictBody(BaseModel):
     verdict: Verdict | None  # null clears it
 
 
+class NotesBody(BaseModel):
+    # Counted without the spaces around them, which aren't kept. Null or blank
+    # clears them.
+    notes: (
+        Annotated[str, StringConstraints(strip_whitespace=True, max_length=2000)] | None
+    )
+
+
+class StarredBody(BaseModel):
+    starred: bool
+
+
 class RatingsResponse(BaseModel):
     interest: Interest | None
     verdict: Verdict | None
+    notes: str | None
+    starred: bool  # to make next
     updated_at: datetime  # UTC
 
     @classmethod
@@ -105,6 +119,8 @@ class RatingsResponse(BaseModel):
         return cls(
             interest=ratings.interest,
             verdict=ratings.verdict,
+            notes=ratings.notes,
+            starred=ratings.starred,
             updated_at=ratings.updated_at,
         )
 
@@ -121,6 +137,7 @@ class RecipeFilters(BaseModel):
     verdict: list[Verdict] = []
     cooked: bool | None = None
     rated: bool | None = None
+    starred: bool | None = None
     has_ingredients: bool | None = None
     include_not_for_me: bool = False
     sort: Sort = "added"
@@ -139,6 +156,8 @@ class RecipeSummaryResponse(BaseModel):
     recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
+    starred: bool  # to make next
+    notes: str | None  # my own notes on it
     has_ingredients: bool
 
     @classmethod
@@ -155,6 +174,8 @@ class RecipeSummaryResponse(BaseModel):
             recipes_in_video=recipe.recipes_in_video,
             interest=recipe.interest,
             verdict=recipe.verdict,
+            starred=recipe.starred,
+            notes=recipe.notes,
             has_ingredients=recipe.has_ingredients,
         )
 
@@ -205,6 +226,7 @@ def list_recipes(
         verdict=filters.verdict,
         cooked=filters.cooked,
         rated=filters.rated,
+        starred=filters.starred,
         has_ingredients=filters.has_ingredients,
         include_not_for_me=filters.include_not_for_me,
         sort=filters.sort,
@@ -235,6 +257,23 @@ def set_verdict(
     """Set how often I'd cook a recipe again after cooking it, or clear it with
     null."""
     return RatingsResponse.of(storage.set_verdict(engine, recipe_id, body.verdict))
+
+
+@api.put("/recipes/{recipe_id}/notes", responses=NOT_FOUND)
+def set_notes(
+    recipe_id: int, body: NotesBody, engine: DatabaseEngine
+) -> RatingsResponse:
+    """Set my notes on a recipe, such as what wasn't great or what to change, or
+    clear them with null or blank notes."""
+    return RatingsResponse.of(storage.set_notes(engine, recipe_id, body.notes))
+
+
+@api.put("/recipes/{recipe_id}/starred", responses=NOT_FOUND)
+def set_starred(
+    recipe_id: int, body: StarredBody, engine: DatabaseEngine
+) -> RatingsResponse:
+    """Star a recipe to make next, or take its star off."""
+    return RatingsResponse.of(storage.set_starred(engine, recipe_id, body.starred))
 
 
 @app.exception_handler(storage.NoSuchRecipeError)

@@ -13,6 +13,7 @@
   --green: #23744a;
   --interest-want: var(--green);
   --interest-curious: #8a5a00;
+  --star: #a86b00;
   --error: #b3261e;
   --radius-pill: 999px;
 
@@ -38,6 +39,7 @@
     --on-accent: #16121d;
     --green: #7fd1a0;
     --interest-curious: #f2c46b;
+    --star: #ffd166;
     --error: #ff8a80;
   }
 }
@@ -65,6 +67,7 @@ a {
 
 button,
 select,
+textarea,
 input[type='search'] {
   padding: 0.3rem 0.6rem;
   border: 1px solid var(--border);
@@ -84,17 +87,12 @@ button:disabled {
   cursor: default;
 }
 
-/* Chosen: a tick as well as the colour, which forced-colors mode takes away. */
+/* Chosen. Forced-colors mode takes the colour away, so it gets a border. */
 [aria-pressed='true'],
 [data-chosen='true'] {
   border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-}
-
-[aria-pressed='true']::before,
-[data-chosen='true']::before {
-  content: '✓ ';
 }
 
 @media (forced-colors: active) {

@@ -11,5 +11,6 @@ export const verdictLabels: Record<Verdict, string> = {
   regularly: 'Regularly',
   once_in_a_while: 'Once in a while',
   special_occasion: 'Special occasion',
+  with_changes: 'Again, with changes',
   not_again: 'Not again',
 }

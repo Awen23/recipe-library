@@ -53,6 +53,8 @@ def test_listing_answers_with_each_recipes_summary(
             "recipes_in_video": 1,
             "interest": None,
             "verdict": None,
+            "starred": False,
+            "notes": None,
             "has_ingredients": False,
         }
     ]
@@ -118,6 +120,29 @@ def test_the_rated_filter_reaches_find_recipes(
     assert response.status_code == 200
     assert oats not in [recipe["id"] for recipe in response.json()]
     assert len(response.json()) == 13
+
+
+def test_the_starred_filter_reaches_find_recipes(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    response = client.put(f"/api/recipes/{oats}/starred", json={"starred": True})
+    assert response.json()["starred"] is True
+
+    starred = client.get("/api/recipes", params={"starred": "true"})
+
+    assert [recipe["id"] for recipe in starred.json()] == [oats]
+    assert starred.json()[0]["starred"] is True
+
+
+def test_a_star_can_be_taken_off(client: TestClient, split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/recipes/{oats}/starred", json={"starred": True})
+
+    response = client.put(f"/api/recipes/{oats}/starred", json={"starred": False})
+
+    assert response.json()["starred"] is False
+    assert client.get(f"/api/recipes/{oats}").json()["starred"] is False
 
 
 def test_the_ingredients_filter_reaches_find_recipes(client: TestClient) -> None:
@@ -191,6 +216,55 @@ def test_a_verdict_can_be_cleared_with_null(client: TestClient, split: Engine) -
     response = client.put(f"/api/recipes/{bars}/verdict", json={"verdict": None})
 
     assert response.json()["verdict"] is None
+
+
+def test_notes_show_in_a_recipes_details(client: TestClient, split: Engine) -> None:
+    """Not from the data: made-up notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": "Too sweet"})
+
+    assert response.json()["notes"] == "Too sweet"
+    assert client.get(f"/api/recipes/{bars}").json()["notes"] == "Too sweet"
+    [listed] = client.get(
+        "/api/recipes", params={"search": "Raspberry oat bars"}
+    ).json()
+    assert listed["notes"] == "Too sweet"
+
+
+def test_notes_can_be_cleared_with_null(client: TestClient, split: Engine) -> None:
+    """Not from the data: made-up notes."""
+    bars = recipe_id(split, "Raspberry oat bars")
+    client.put(f"/api/recipes/{bars}/notes", json={"notes": "Too sweet"})
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": None})
+
+    assert response.json()["notes"] is None
+
+
+def test_notes_longer_than_2000_characters_are_refused(
+    client: TestClient, split: Engine
+) -> None:
+    """Not from the data: made-up notes, one character too long."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(f"/api/recipes/{bars}/notes", json={"notes": "a" * 2001})
+
+    assert response.status_code == 422
+    assert client.get(f"/api/recipes/{bars}").json()["notes"] is None
+
+
+def test_spaces_around_notes_dont_count_towards_their_length(
+    client: TestClient, split: Engine
+) -> None:
+    """Not from the data: made-up notes, as long as they can be, then a new line."""
+    bars = recipe_id(split, "Raspberry oat bars")
+
+    response = client.put(
+        f"/api/recipes/{bars}/notes", json={"notes": "a" * 2000 + "\n"}
+    )
+
+    assert response.json()["notes"] == "a" * 2000
 
 
 @pytest.mark.parametrize(

@@ -37,6 +37,10 @@ export interface LineResponse {
   note: boolean;
 }
 
+export interface NotesBody {
+  notes: string | null;
+}
+
 export type Verdict = typeof Verdict[keyof typeof Verdict];
 
 
@@ -44,12 +48,15 @@ export const Verdict = {
   regularly: 'regularly',
   once_in_a_while: 'once_in_a_while',
   special_occasion: 'special_occasion',
+  with_changes: 'with_changes',
   not_again: 'not_again',
 } as const;
 
 export interface RatingsResponse {
   interest: Interest | null;
   verdict: Verdict | null;
+  notes: string | null;
+  starred: boolean;
   updated_at: string;
 }
 
@@ -74,6 +81,8 @@ export interface RecipeDetailsResponse {
   recipes_in_video: number;
   interest: Interest | null;
   verdict: Verdict | null;
+  starred: boolean;
+  notes: string | null;
   has_ingredients: boolean;
   ingredients: LineResponse[] | null;
   method: LineResponse[] | null;
@@ -93,6 +102,8 @@ export interface RecipeSummaryResponse {
   recipes_in_video: number;
   interest: Interest | null;
   verdict: Verdict | null;
+  starred: boolean;
+  notes: string | null;
   has_ingredients: boolean;
 }
 
@@ -106,6 +117,10 @@ export const Sort = {
   verdict: 'verdict',
 } as const;
 
+export interface StarredBody {
+  starred: boolean;
+}
+
 export interface VerdictBody {
   verdict: Verdict | null;
 }
@@ -116,6 +131,7 @@ export type ListRecipesParams = {
   verdict?: Verdict[];
   cooked?: boolean | null;
   rated?: boolean | null;
+  starred?: boolean | null;
   has_ingredients?: boolean | null;
   include_not_for_me?: boolean;
   sort?: Sort;
@@ -259,5 +275,54 @@ export const setVerdict = async (recipeId: number,
   {
     ...options,
     ...jsonRequestOptions('PUT', verdictBody, options?.headers)
+  }
+);}
+
+
+
+export const getSetNotesUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/recipes/${recipeId}/notes`
+}
+
+/**
+ * Set my notes on a recipe, such as what wasn't great or what to change, or
+ * clear them with null or blank notes.
+ * @summary Set Notes
+ */
+export const setNotes = async (recipeId: number,
+    notesBody: NotesBody, options?: Parameters<typeof apiFetch>[1]): Promise<RatingsResponse> => {
+
+  return apiFetch<RatingsResponse>(getSetNotesUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', notesBody, options?.headers)
+  }
+);}
+
+
+
+export const getSetStarredUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/recipes/${recipeId}/starred`
+}
+
+/**
+ * Star a recipe to make next, or take its star off.
+ * @summary Set Starred
+ */
+export const setStarred = async (recipeId: number,
+    starredBody: StarredBody, options?: Parameters<typeof apiFetch>[1]): Promise<RatingsResponse> => {
+
+  return apiFetch<RatingsResponse>(getSetStarredUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', starredBody, options?.headers)
   }
 );}

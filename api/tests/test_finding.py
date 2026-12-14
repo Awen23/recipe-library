@@ -13,6 +13,7 @@ from recipes.storage import (
     get_recipe,
     recipes,
     set_interest,
+    set_starred,
     set_verdict,
     videos,
 )
@@ -196,6 +197,24 @@ def test_rated_recipes_still_hide_those_not_for_me(filled: Engine) -> None:
     assert "Overnight oats" not in names(filled, rated=False)
 
 
+def test_recipes_can_be_found_by_whether_theyre_starred(filled: Engine) -> None:
+    set_starred(filled, recipe_id(filled, "Overnight oats"), True)
+    # Starred, then the star taken off.
+    set_starred(filled, recipe_id(filled, "Tofu enchiladas"), True)
+    set_starred(filled, recipe_id(filled, "Tofu enchiladas"), False)
+
+    assert names(filled, starred=True) == ["Overnight oats"]
+    not_starred = names(filled, starred=False)
+    assert len(not_starred) == 13
+    assert "Tofu enchiladas" in not_starred
+
+
+def test_a_starred_recipe_with_no_ratings_is_unrated(filled: Engine) -> None:
+    set_starred(filled, recipe_id(filled, "Overnight oats"), True)
+
+    assert "Overnight oats" in names(filled, rated=False)
+
+
 def test_recipes_can_be_found_by_whether_they_have_ingredients(
     filled: Engine,
 ) -> None:
@@ -222,6 +241,7 @@ def test_a_summary_has_what_a_list_shows(filled: Engine) -> None:
 
     assert summary.id == oats
     assert (summary.interest, summary.verdict) == ("curious", None)
+    assert summary.starred is False
     assert summary.has_ingredients is True
     assert summary.start_seconds is not None  # it starts at its chapter
     assert summary.recipes_in_video == 5  # with four others, all in chapters
@@ -339,6 +359,7 @@ def test_sorting_by_interest_backwards_keeps_unrated_last(filled: Engine) -> Non
 
 def test_recipes_can_be_sorted_by_verdict(filled: Engine) -> None:
     set_verdict(filled, recipe_id(filled, "Tofu enchiladas"), "not_again")
+    set_verdict(filled, recipe_id(filled, "Peanut sweet potato stew"), "with_changes")
     set_verdict(filled, recipe_id(filled, "Hearty vegan lasagne"), "special_occasion")
     set_verdict(filled, recipe_id(filled, "Raspberry oat bars"), "once_in_a_while")
     set_verdict(filled, recipe_id(filled, "Overnight oats"), "regularly")
@@ -348,14 +369,15 @@ def test_recipes_can_be_sorted_by_verdict(filled: Engine) -> None:
         "Overnight oats",
         "Raspberry oat bars",
         "Hearty vegan lasagne",
+        "Peanut sweet potato stew",
         "Tofu enchiladas",
     ]
 
     for descending, first in [(False, by_level), (True, by_level[::-1])]:
         found = names(filled, sort="verdict", descending=descending)
-        assert found[:4] == first
-        assert "Tofu burger patties" in found[4:]
-        assert found[4:] == sorted(found[4:], key=str.lower)
+        assert found[:5] == first
+        assert "Tofu burger patties" in found[5:]
+        assert found[5:] == sorted(found[5:], key=str.lower)
 
 
 def test_a_recipes_details_have_its_written_recipe(filled: Engine) -> None:

@@ -11,6 +11,8 @@
     "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": false,
     "ingredients": null,
     "method": null,
@@ -29,6 +31,8 @@
     "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -97,6 +101,8 @@
     "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -144,6 +150,8 @@
     "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -243,6 +251,8 @@
     "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -302,6 +312,8 @@
     "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -421,6 +433,8 @@
     "recipes_in_video": 5,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -488,6 +502,8 @@
     "recipes_in_video": 1,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -564,6 +580,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -700,6 +718,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -759,6 +779,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -838,6 +860,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -937,6 +961,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -988,6 +1014,8 @@
     "recipes_in_video": 6,
     "interest": null,
     "verdict": null,
+    "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {

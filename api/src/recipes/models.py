@@ -14,8 +14,11 @@ from recipes.recipe_data import PageRecipe
 # the library.
 type Interest = Literal["want_to_cook", "curious", "not_for_me"]
 
-# What I thought after cooking a recipe: how often I'd make it again.
-type Verdict = Literal["regularly", "once_in_a_while", "special_occasion", "not_again"]
+# What I thought after cooking a recipe: how often I'd make it again, best first.
+# "with_changes" means again, but not as written.
+type Verdict = Literal[
+    "regularly", "once_in_a_while", "special_occasion", "with_changes", "not_again"
+]
 
 # Where a recipe's ingredients and method were found.
 type Source = Literal["link", "description", "comment"]
@@ -30,6 +33,8 @@ class Ratings:
 
     interest: Interest | None
     verdict: Verdict | None
+    notes: str | None  # what wasn't great, or what to change
+    starred: bool  # to make next
     updated_at: datetime
 
 
@@ -48,6 +53,8 @@ class RecipeSummary:
     recipes_in_video: int  # this one included
     interest: Interest | None
     verdict: Verdict | None
+    starred: bool  # to make next
+    notes: str | None  # my own notes on it
     has_ingredients: bool
 
 

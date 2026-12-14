@@ -19,6 +19,11 @@ const COOKED = [
   { label: 'Cooked', value: true },
   { label: 'Not yet', value: false },
 ]
+const STARRED = [
+  { label: 'Any', value: undefined },
+  { label: 'Starred', value: true },
+  { label: 'Not starred', value: false },
+]
 const INGREDIENTS = [
   { label: 'Any', value: undefined },
   { label: 'Listed', value: true },
@@ -80,6 +85,12 @@ export function Filters({ params, onChange }: Props) {
           </>
         )}
         <ChooseOne
+          legend="Starred to make next"
+          options={STARRED}
+          chosen={params.starred}
+          onChange={(starred) => onChange({ starred })}
+        />
+        <ChooseOne
           legend="Ingredients"
           options={INGREDIENTS}
           chosen={params.has_ingredients}
@@ -116,6 +127,9 @@ function describe(params: LibraryParams): string[] {
       ? []
       : [params.cooked ? 'Cooked' : 'Not yet cooked']),
     ...params.verdict.map((verdict) => verdictLabels[verdict]),
+    ...(params.starred === undefined
+      ? []
+      : [params.starred ? 'Starred' : 'Not starred']),
     ...(params.has_ingredients === undefined
       ? []
       : [

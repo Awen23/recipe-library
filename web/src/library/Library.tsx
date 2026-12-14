@@ -19,6 +19,7 @@ export function Library() {
   const navigate = route.useNavigate()
   const recipes = useRecipes(params)
   const unrated = params.rated === false
+  const starred = params.starred === true
 
   // Each filter or sort change can be undone with the back button; the search
   // replaces itself as it's typed.
@@ -57,14 +58,22 @@ export function Library() {
           <p className={styles.status} aria-live="polite">
             {statusText(recipes, params)}
           </p>
-          <button
-            type="button"
-            className={styles.unrated}
-            aria-pressed={unrated}
-            onClick={() => change(unrated ? { rated: undefined } : UNRATED)}
-          >
-            Not rated yet
-          </button>
+          <div className={styles.quick}>
+            <button
+              type="button"
+              aria-pressed={unrated}
+              onClick={() => change(unrated ? { rated: undefined } : UNRATED)}
+            >
+              Not rated yet
+            </button>
+            <button
+              type="button"
+              aria-pressed={starred}
+              onClick={() => change({ starred: starred ? undefined : true })}
+            >
+              <span aria-hidden>★ </span>Starred
+            </button>
+          </div>
           <SortControl
             sort={params.sort}
             descending={params.descending}

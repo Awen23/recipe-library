@@ -4,6 +4,7 @@ import { useEffect, useId, useRef } from 'react'
 import { ApiError } from '../api/fetch'
 import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
 import { RatingControls } from './RatingControls'
+import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
 import { useRecipe } from './useRecipe'
 import { ExternalLink } from './ExternalLink'
@@ -102,7 +103,10 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
         {recipe.channel} · {recipe.video_title}
       </p>
       <WatchLink className={styles.watch} recipe={recipe} />
-      <RatingControls className={styles.rating} recipe={recipe} />
+      <div className={styles.rating}>
+        <RatingControls recipe={recipe} />
+        <RecipeNotes key={recipe.id} recipe={recipe} />
+      </div>
       {recipe.ingredients ? (
         <>
           <h3>Ingredients</h3>
