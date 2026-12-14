@@ -4,6 +4,7 @@ import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import type { LibraryParams } from '../library/params'
 import styles from './Donut.module.css'
 import { percent } from './format'
+import { tooltipStyle } from './tooltip'
 
 /** One slice: its share of the whole, and the library's list of those recipes. */
 export interface Part {
@@ -61,14 +62,8 @@ export function Donut({ parts, noun }: Props) {
               ))}
             </Pie>
             <Tooltip
+              {...tooltipStyle}
               formatter={(value) => [`${value} ${noun}`]}
-              contentStyle={{
-                background: 'var(--surface)',
-                border: '1px solid var(--border)',
-                borderRadius: '0.5rem',
-                color: 'var(--text)',
-              }}
-              itemStyle={{ color: 'var(--text)' }}
             />
           </PieChart>
         </div>

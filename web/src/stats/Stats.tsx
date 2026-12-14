@@ -8,7 +8,10 @@ import { CookedRing } from './CookedRing'
 import { Donut, type Part } from './Donut'
 import { Glance } from './Glance'
 import type { StatsParams } from './params'
+import { SavingOverTime } from './SavingOverTime'
+import { ShortsVsLong } from './ShortsVsLong'
 import styles from './Stats.module.css'
+import { TopChannels } from './TopChannels'
 import { useStats } from './useStats'
 
 const route = getRouteApi('/stats')
@@ -48,6 +51,15 @@ export function Stats() {
               <Card title="Verdicts">
                 <Donut parts={verdictParts(stats.data)} noun="cooked" />
               </Card>
+              <Card title="Top channels" tall>
+                <TopChannels channels={stats.data.channels} />
+              </Card>
+              <Card title="Shorts vs long videos">
+                <ShortsVsLong kinds={stats.data.kinds} />
+              </Card>
+              <Card title="Saving over time">
+                <SavingOverTime months={stats.data.saved_by_month} />
+              </Card>
             </div>
           </div>
         )}
@@ -59,14 +71,19 @@ export function Stats() {
 function Card({
   title,
   wide = false,
+  tall = false,
   children,
 }: {
   title: string
-  wide?: boolean
+  wide?: boolean // the whole row
+  tall?: boolean // two rows, so shorter cards stack beside it
   children: ReactNode
 }) {
+  const className = [styles.card, wide && styles.wide, tall && styles.tall]
+    .filter(Boolean)
+    .join(' ')
   return (
-    <section className={wide ? `${styles.card} ${styles.wide}` : styles.card}>
+    <section className={className}>
       <h2 className={styles.title}>{title}</h2>
       {children}
     </section>

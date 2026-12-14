@@ -13,6 +13,8 @@
   --chart-not-again: #d64545;
   --chart-cooked: var(--brand-green);
   --chart-track: #ece6f4;
+  --chart-bar: #6b3fa0;
+  --chart-bar-quiet: #a990d6;
 
   max-width: 80rem;
   margin: 0 auto;
@@ -32,6 +34,8 @@
     --chart-with-changes: #bd951c;
     --chart-not-again: #ee5f6f;
     --chart-track: #332a40;
+    --chart-bar: #a585e4;
+    --chart-bar-quiet: #6a54ac;
   }
 }
 
@@ -68,7 +72,53 @@
   grid-column: 1 / -1;
 }
 
+.tall {
+  grid-row: span 2;
+}
+
+.controls {
+  margin-bottom: 1rem;
+}
+
 .title {
   margin: 0 0 0.75rem;
   font-size: 1.1rem;
+}
+
+/* A card's one-line answer, before its chart. */
+.takeaway {
+  margin: 0 0 1rem;
+}
+
+.note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.table {
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+}
+
+.table summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.table table {
+  margin-top: 0.5rem;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 0.2rem 1.5rem 0.2rem 0;
+  font-weight: normal;
+  text-align: left;
+}
+
+.table td {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }

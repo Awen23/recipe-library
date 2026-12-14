@@ -6,3 +6,8 @@ export function percent(part: number, whole: number): string {
   if (part > 0 && part < whole) return `${Math.min(Math.max(rounded, 1), 99)}%`
   return `${rounded}%`
 }
+
+/** `n` and its noun, such as "1 video" or "12 videos". */
+export function count(n: number, noun: string, nouns = `${noun}s`): string {
+  return `${n} ${n === 1 ? noun : nouns}`
+}

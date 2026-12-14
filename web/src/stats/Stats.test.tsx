@@ -3,6 +3,8 @@ import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeAll, expect, test } from 'vitest'
 
+import type { StatsResponse } from '../api/generated'
+
 import { renderApp } from '../test/render'
 import { server, stats } from '../test/server'
 
@@ -18,6 +20,12 @@ function recordStatsQueries(): string[] {
     }),
   )
   return queries
+}
+
+function answerWith(changes: Partial<StatsResponse>) {
+  server.use(
+    http.get('/api/stats', () => HttpResponse.json({ ...stats, ...changes })),
+  )
 }
 
 async function section(name: string) {
@@ -108,4 +116,83 @@ test('an API that can’t be reached is said so', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'The stats couldn’t be loaded',
   )
+})
+
+test('top channels rank by videos saved, or by recipes cooked', async () => {
+  answerWith({
+    channels: [
+      { channel: 'Amanda Ducks', videos: 3, cooked: 0 },
+      { channel: 'Edgy Veg ', videos: 5, cooked: 1 },
+      { channel: 'Mina Rome', videos: 1, cooked: 2 },
+    ],
+  })
+  renderApp('/stats')
+  const channels = await section('Top channels')
+  const names = () =>
+    channels
+      .getAllByRole('listitem')
+      .map((item) => item.firstChild?.textContent)
+
+  expect(names()).toEqual(['Edgy Veg', 'Amanda Ducks', 'Mina Rome'])
+  expect(channels.getAllByRole('listitem')[0]).toHaveTextContent('5 videos')
+  expect(
+    channels.getByText(/made 100% of the videos I’ve saved/),
+  ).toBeInTheDocument()
+
+  // Only channels I've cooked from.
+  await userEvent.click(channels.getByLabelText('Recipes cooked'))
+  expect(names()).toEqual(['Mina Rome', 'Edgy Veg'])
+  expect(channels.getAllByRole('listitem')[1]).toHaveTextContent(
+    '1 recipe cooked',
+  )
+  expect(
+    channels.getByText('I’ve cooked from 2 of the 3 channels I’ve saved from.'),
+  ).toBeInTheDocument()
+})
+
+test('Shorts and long videos compare how much of each I’ve cooked', async () => {
+  renderApp('/stats')
+  const kinds = await section('Shorts vs long videos')
+
+  // The test data: none of 2 from Shorts, 2 of 10 from long videos.
+  expect(
+    kinds.getByText('So far I’ve only cooked from long videos.'),
+  ).toBeInTheDocument()
+  expect(kinds.getByText('2 of the 10 I mean to cook')).toBeInTheDocument()
+})
+
+test('the more cooked kind of video is said by how much', async () => {
+  answerWith({
+    kinds: [
+      { kind: 'short', counted: 10, cooked: 6 },
+      { kind: 'long', counted: 20, cooked: 4 },
+    ],
+  })
+  renderApp('/stats')
+  const kinds = await section('Shorts vs long videos')
+
+  expect(
+    kinds.getByText('I cook from Shorts 3.0× as often as from long videos.'),
+  ).toBeInTheDocument()
+})
+
+test('saving over time picks out the busiest month', async () => {
+  answerWith({
+    saved_by_month: [
+      { month: '2025-12', videos: 4 },
+      { month: '2026-01', videos: 1 },
+      { month: '2026-02', videos: 9 },
+    ],
+  })
+  renderApp('/stats')
+  const saving = await section('Saving over time')
+
+  expect(
+    saving.getByText(
+      'My busiest month was February 2026, with 9 videos saved. A typical month has 4 videos.',
+    ),
+  ).toBeInTheDocument()
+  expect(
+    saving.getByRole('row', { name: 'January 2026 1' }),
+  ).toBeInTheDocument()
 })
