@@ -1,5 +1,5 @@
 import { getRouteApi } from '@tanstack/react-router'
-import { type ReactNode, useCallback } from 'react'
+import type { ReactNode } from 'react'
 
 import type { Interest, StatsResponse, Verdict } from '../api/generated'
 import { Header } from '../Header'
@@ -18,11 +18,8 @@ export function Stats() {
   const params = route.useSearch()
   const navigate = route.useNavigate()
   const stats = useStats(params)
-  const change = useCallback(
-    (changes: Partial<StatsParams>) =>
-      navigate({ search: (previous) => ({ ...previous, ...changes }) }),
-    [navigate],
-  )
+  const change = (changes: Partial<StatsParams>) =>
+    navigate({ search: (previous) => ({ ...previous, ...changes }) })
 
   return (
     <>

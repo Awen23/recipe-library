@@ -4,7 +4,6 @@ import { Cell, Pie, PieChart, Tooltip } from 'recharts'
 import type { LibraryParams } from '../library/params'
 import styles from './Donut.module.css'
 import { percent } from './format'
-import { useReducedMotion } from './useReducedMotion'
 
 /** One slice: its share of the whole, and the library's list of those recipes. */
 export interface Part {
@@ -27,52 +26,52 @@ const SIZE = 200
  * and its links open each part in the library. */
 export function Donut({ parts, noun }: Props) {
   const navigate = useNavigate()
-  const reducedMotion = useReducedMotion()
   const total = parts.reduce((sum, part) => sum + part.count, 0)
   const shown = parts.filter((part) => part.count > 0)
 
   return (
     <div className={styles.donut}>
-      {/* The legend below is what screen readers and the keyboard use. */}
-      <div className={styles.chart} aria-hidden>
-        <PieChart width={SIZE} height={SIZE} accessibilityLayer={false}>
-          <Pie
-            data={shown}
-            dataKey="count"
-            nameKey="label"
-            innerRadius="62%"
-            outerRadius="100%"
-            startAngle={90}
-            endAngle={-270}
-            paddingAngle={shown.length > 1 ? 1.5 : 0}
-            cornerRadius={4}
-            stroke="var(--surface)"
-            strokeWidth={2}
-            isAnimationActive={!reducedMotion}
-            onClick={(_, index) => {
-              const { search } = shown[index]
-              if (search) void navigate({ to: '/', search })
-            }}
-          >
-            {shown.map((part) => (
-              <Cell
-                key={part.key}
-                fill={part.color}
-                className={part.search ? styles.link : undefined}
-              />
-            ))}
-          </Pie>
-          <Tooltip
-            formatter={(value) => [`${value} ${noun}`]}
-            contentStyle={{
-              background: 'var(--surface)',
-              border: '1px solid var(--border)',
-              borderRadius: '0.5rem',
-              color: 'var(--text)',
-            }}
-            itemStyle={{ color: 'var(--text)' }}
-          />
-        </PieChart>
+      <div className={styles.chart}>
+        {/* The legend below is what screen readers and the keyboard use. */}
+        <div aria-hidden>
+          <PieChart width={SIZE} height={SIZE} accessibilityLayer={false}>
+            <Pie
+              data={shown}
+              dataKey="count"
+              nameKey="label"
+              innerRadius="62%"
+              outerRadius="100%"
+              startAngle={90}
+              endAngle={-270}
+              paddingAngle={shown.length > 1 ? 1.5 : 0}
+              cornerRadius={4}
+              stroke="var(--surface)"
+              strokeWidth={2}
+              onClick={(_, index) => {
+                const { search } = shown[index]
+                if (search) void navigate({ to: '/', search })
+              }}
+            >
+              {shown.map((part) => (
+                <Cell
+                  key={part.key}
+                  fill={part.color}
+                  className={part.search ? styles.link : undefined}
+                />
+              ))}
+            </Pie>
+            <Tooltip
+              formatter={(value) => [`${value} ${noun}`]}
+              contentStyle={{
+                background: 'var(--surface)',
+                border: '1px solid var(--border)',
+                borderRadius: '0.5rem',
+                color: 'var(--text)',
+              }}
+              itemStyle={{ color: 'var(--text)' }}
+            />
+          </PieChart>
+        </div>
         <p className={styles.total}>
           <span className={styles.number}>{total}</span>
           <span className={styles.noun}>{noun}</span>

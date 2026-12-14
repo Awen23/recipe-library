@@ -65,6 +65,10 @@ test('the cooked share counts the recipes I mean to cook', async () => {
 
   const cooked = await section('Cooked so far')
   expect(cooked.getByText('17%')).toBeInTheDocument() // 2 of 12
+  expect(cooked.getByRole('link', { name: '2 recipes' })).toHaveAttribute(
+    'href',
+    '/?cooked=true',
+  )
   expect(
     cooked.getByText(
       (_, element) =>

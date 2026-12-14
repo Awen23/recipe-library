@@ -1,6 +1,5 @@
-/* The charts' colours, each checked for colour-blind readers against the card
-   in its mode. Verdicts run from the brand's purple (cook often) through grey
-   to red (not again). */
+/* The charts' colours, for each mode. Verdicts run from the brand's purple
+   (cook often) through grey to red (not again). */
 .page {
   --chart-want: #1e7a46;
   --chart-curious: #f2a600;
@@ -14,7 +13,6 @@
   --chart-not-again: #d64545;
   --chart-cooked: var(--brand-green);
   --chart-track: #ece6f4;
-  --chart-bar: #6b3fa0;
 
   max-width: 80rem;
   margin: 0 auto;
@@ -34,7 +32,6 @@
     --chart-with-changes: #bd951c;
     --chart-not-again: #ee5f6f;
     --chart-track: #332a40;
-    --chart-bar: #b394e6;
   }
 }
 
