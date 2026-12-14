@@ -3,7 +3,7 @@
 from collections import Counter
 from datetime import date
 from itertools import groupby
-from typing import Any
+from typing import NamedTuple
 
 from sqlalchemy import ColumnElement, Connection, Engine, func, or_, select
 
@@ -28,7 +28,8 @@ from recipes.storage.tables import (
     videos,
 )
 
-SHORT_SECONDS = 180  # a Short is 3 minutes or less
+# The API doesn't mark Shorts, so 3 minutes or less counts as one.
+SHORT_SECONDS = 180
 WAITING = 5  # how many recipes waiting longest to list
 
 # Cooked, and I'd make it again.
@@ -50,8 +51,15 @@ def library_stats(
     to_cook = SHOWN & or_(*meant)
 
     with engine.connect() as connection:
+        totals = _totals(connection, to_cook)
         return LibraryStats(
-            **_totals(connection, to_cook),
+            videos=totals.videos,
+            recipes=totals.recipes,
+            video_seconds=totals.video_seconds,
+            starred=totals.starred,
+            cooked=totals.cooked,
+            counted=totals.counted,
+            unrated=totals.unrated,
             interests=_by_interest(connection),
             verdicts=_by_verdict(connection),
             channels=_channels(connection),
@@ -62,7 +70,17 @@ def library_stats(
         )
 
 
-def _totals(connection: Connection, to_cook: ColumnElement[bool]) -> dict[str, Any]:
+class _Totals(NamedTuple):
+    videos: int
+    recipes: int
+    video_seconds: int
+    starred: int
+    cooked: int
+    counted: int
+    unrated: int
+
+
+def _totals(connection: Connection, to_cook: ColumnElement[bool]) -> _Totals:
     unrated = recipe_ratings.c.interest.is_(None) & recipe_ratings.c.verdict.is_(None)
     recipe_count, starred, cooked, counted, unrated_count = connection.execute(
         select(
@@ -80,15 +98,15 @@ def _totals(connection: Connection, to_cook: ColumnElement[bool]) -> dict[str, A
         .select_from(videos)
         .where(LIVE)
     ).one()
-    return {
-        "videos": video_count,
-        "recipes": recipe_count,
-        "video_seconds": seconds,
-        "starred": starred,
-        "cooked": cooked,
-        "counted": counted,
-        "unrated": unrated_count,
-    }
+    return _Totals(
+        videos=video_count,
+        recipes=recipe_count,
+        video_seconds=seconds,
+        starred=starred,
+        cooked=cooked,
+        counted=counted,
+        unrated=unrated_count,
+    )
 
 
 def _by_interest(connection: Connection) -> list[InterestCount]:
@@ -197,7 +215,7 @@ def _waiting(connection: Connection) -> list[WaitingRecipe]:
             recipe_ratings.c.interest == "want_to_cook",
             recipe_ratings.c.verdict.is_(None),
         )
-        .order_by(videos.c.added_at.nulls_last(), recipes.c.id)
+        .order_by(videos.c.added_at.nulls_last(), videos.c.id, recipes.c.position)
         .limit(WAITING)
     )
     return [WaitingRecipe(*row) for row in rows]
@@ -209,7 +227,9 @@ def _cooked_videos(
     """The videos I've cooked from, each with the recipes in it I mean to cook, in
     order. Most cooked first, then the largest share cooked."""
     cooked_from = (
-        select(recipes.c.video_id).select_from(_EVERY_RECIPE).where(SHOWN, COOKED)
+        select(recipes.c.video_id)
+        .select_from(recipes.join(recipe_ratings))
+        .where(SHOWN, COOKED)
     )
     rows = connection.execute(
         select(
@@ -239,10 +259,8 @@ def _cooked_videos(
             )
         )
 
-    def cooked(video: CookedVideo) -> int:
-        return sum(recipe.verdict is not None for recipe in video.recipes)
+    def most_cooked(video: CookedVideo) -> tuple[int, float, str]:
+        cooked = sum(recipe.verdict is not None for recipe in video.recipes)
+        return -cooked, -cooked / len(video.recipes), video.title.lower()
 
-    return sorted(
-        found,
-        key=lambda v: (-cooked(v), -cooked(v) / len(v.recipes), v.title.lower()),
-    )
+    return sorted(found, key=most_cooked)

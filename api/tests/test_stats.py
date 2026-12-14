@@ -118,11 +118,20 @@ def test_videos_that_left_the_playlist_are_left_out(filled: Engine) -> None:
     assert after.recipes < before.recipes
     assert after.video_seconds < before.video_seconds
     assert (after.cooked, after.starred) == (1, 0)  # the oatmeal
+    assert sum(channel.videos for channel in after.channels) == after.videos
+    assert sum(month.videos for month in after.saved_by_month) == after.videos
+    assert sum(kind.cooked for kind in after.kinds) == 1
+    assert video_id not in [video.id for video in after.cooked_videos]
+    assert "Overnight oats" not in [recipe.name for recipe in after.waiting]
 
 
 def test_channels_count_their_videos_and_what_i_cooked_again(filled: Engine) -> None:
     rate_some(filled)
     set_verdict(filled, recipe_id(filled, "Mexican inspired salad"), "not_again")
+    # Liked, then hidden: it's left out of what I'd cook again too.
+    lasagne = recipe_id(filled, "Hearty vegan lasagne")
+    set_verdict(filled, lasagne, "regularly")
+    set_interest(filled, lasagne, "not_for_me")
     stats = library_stats(filled)
 
     assert sum(channel.videos for channel in stats.channels) == stats.videos
@@ -174,6 +183,8 @@ def test_shorts_and_long_videos_are_counted_apart(filled: Engine) -> None:
 
     # The oats video's 5 recipes, less the curious bars; the oats are cooked.
     assert stats.kinds == [KindStats("short", 4, 1), KindStats("long", 8, 1)]
+    curious = library_stats(filled, include_curious=True, include_unrated=False)
+    assert curious.kinds == [KindStats("short", 2, 1), KindStats("long", 2, 1)]
 
 
 def test_recipes_i_want_to_cook_wait_oldest_first(filled: Engine) -> None:
@@ -208,4 +219,26 @@ def test_cooked_videos_list_the_recipes_i_mean_to_cook(filled: Engine) -> None:
         "Mexican inspired salad",
         "Sticky lemon & garlic tofu",
         "Hearty vegan lasagne",
+    ]
+
+
+def test_only_the_five_recipes_waiting_longest_are_listed(filled: Engine) -> None:
+    for name in [
+        "Spicy seitan sausage",
+        "Overnight oats",
+        "Hearty vegan lasagne",  # after the oats in their video
+        "Peanut sweet potato stew",
+        "Overnight focaccia",
+        "Blueberry baked oatmeal",
+    ]:
+        set_interest(filled, recipe_id(filled, name), "want_to_cook")
+    # Not known when it was added, so it waits last.
+    set_added(filled, {"nHr9LqK3PKc": None})
+
+    assert [recipe.name for recipe in library_stats(filled).waiting] == [
+        "Blueberry baked oatmeal",
+        "Overnight oats",
+        "Hearty vegan lasagne",
+        "Spicy seitan sausage",
+        "Peanut sweet potato stew",
     ]
