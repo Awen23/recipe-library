@@ -5,6 +5,38 @@
  * OpenAPI spec version: 0.1.0
  */
 import { apiFetch } from './fetch';
+export interface ChannelStatsResponse {
+  channel: string;
+  videos: number;
+  cooked: number;
+  again: number;
+}
+
+export type Verdict = typeof Verdict[keyof typeof Verdict];
+
+
+export const Verdict = {
+  regularly: 'regularly',
+  once_in_a_while: 'once_in_a_while',
+  special_occasion: 'special_occasion',
+  with_changes: 'with_changes',
+  not_again: 'not_again',
+} as const;
+
+export interface CountedRecipeResponse {
+  id: number;
+  name: string;
+  verdict: Verdict | null;
+}
+
+export interface CookedVideoResponse {
+  id: string;
+  title: string;
+  channel: string;
+  thumbnail_url: string;
+  recipes: CountedRecipeResponse[];
+}
+
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -37,25 +69,33 @@ export interface InterestCountResponse {
   count: number;
 }
 
+export type VideoKind = typeof VideoKind[keyof typeof VideoKind];
+
+
+export const VideoKind = {
+  short: 'short',
+  long: 'long',
+} as const;
+
+export interface KindStatsResponse {
+  kind: VideoKind;
+  counted: number;
+  cooked: number;
+}
+
 export interface LineResponse {
   text: string;
   note: boolean;
 }
 
+export interface MonthCountResponse {
+  month: string;
+  videos: number;
+}
+
 export interface NotesBody {
   notes: string | null;
 }
-
-export type Verdict = typeof Verdict[keyof typeof Verdict];
-
-
-export const Verdict = {
-  regularly: 'regularly',
-  once_in_a_while: 'once_in_a_while',
-  special_occasion: 'special_occasion',
-  with_changes: 'with_changes',
-  not_again: 'not_again',
-} as const;
 
 export interface RatingsResponse {
   interest: Interest | null;
@@ -131,9 +171,17 @@ export interface VerdictCountResponse {
   count: number;
 }
 
+export interface WaitingRecipeResponse {
+  id: number;
+  name: string;
+  video_title: string;
+  thumbnail_url: string;
+  added_at: string | null;
+}
+
 /**
- * Counts over the library. "Not for me" recipes count only under their
- * interest, so each count matches the library's list for it.
+ * Counts over the library. Apart from `recipes`, "not for me" recipes count only
+ * under their interest, so each count matches the library's list for it.
  */
 export interface StatsResponse {
   videos: number;
@@ -145,6 +193,11 @@ export interface StatsResponse {
   interests: InterestCountResponse[];
   unrated: number;
   verdicts: VerdictCountResponse[];
+  channels: ChannelStatsResponse[];
+  saved_by_month: MonthCountResponse[];
+  kinds: KindStatsResponse[];
+  waiting: WaitingRecipeResponse[];
+  cooked_videos: CookedVideoResponse[];
 }
 
 export interface VerdictBody {

@@ -484,6 +484,99 @@
   },
   "components": {
     "schemas": {
+      "ChannelStatsResponse": {
+        "properties": {
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "videos": {
+            "type": "integer",
+            "title": "Videos"
+          },
+          "cooked": {
+            "type": "integer",
+            "title": "Cooked"
+          },
+          "again": {
+            "type": "integer",
+            "title": "Again"
+          }
+        },
+        "type": "object",
+        "required": [
+          "channel",
+          "videos",
+          "cooked",
+          "again"
+        ],
+        "title": "ChannelStatsResponse"
+      },
+      "CookedVideoResponse": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/CountedRecipeResponse"
+            },
+            "type": "array",
+            "title": "Recipes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "channel",
+          "thumbnail_url",
+          "recipes"
+        ],
+        "title": "CookedVideoResponse"
+      },
+      "CountedRecipeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "verdict"
+        ],
+        "title": "CountedRecipeResponse"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -541,6 +634,28 @@
         ],
         "title": "InterestCountResponse"
       },
+      "KindStatsResponse": {
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/VideoKind"
+          },
+          "counted": {
+            "type": "integer",
+            "title": "Counted"
+          },
+          "cooked": {
+            "type": "integer",
+            "title": "Cooked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "counted",
+          "cooked"
+        ],
+        "title": "KindStatsResponse"
+      },
       "LineResponse": {
         "properties": {
           "text": {
@@ -558,6 +673,24 @@
           "note"
         ],
         "title": "LineResponse"
+      },
+      "MonthCountResponse": {
+        "properties": {
+          "month": {
+            "type": "string",
+            "title": "Month"
+          },
+          "videos": {
+            "type": "integer",
+            "title": "Videos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "month",
+          "videos"
+        ],
+        "title": "MonthCountResponse"
       },
       "NotesBody": {
         "properties": {
@@ -967,6 +1100,41 @@
             },
             "type": "array",
             "title": "Verdicts"
+          },
+          "channels": {
+            "items": {
+              "$ref": "#/components/schemas/ChannelStatsResponse"
+            },
+            "type": "array",
+            "title": "Channels"
+          },
+          "saved_by_month": {
+            "items": {
+              "$ref": "#/components/schemas/MonthCountResponse"
+            },
+            "type": "array",
+            "title": "Saved By Month"
+          },
+          "kinds": {
+            "items": {
+              "$ref": "#/components/schemas/KindStatsResponse"
+            },
+            "type": "array",
+            "title": "Kinds"
+          },
+          "waiting": {
+            "items": {
+              "$ref": "#/components/schemas/WaitingRecipeResponse"
+            },
+            "type": "array",
+            "title": "Waiting"
+          },
+          "cooked_videos": {
+            "items": {
+              "$ref": "#/components/schemas/CookedVideoResponse"
+            },
+            "type": "array",
+            "title": "Cooked Videos"
           }
         },
         "type": "object",
@@ -979,10 +1147,15 @@
           "counted",
           "interests",
           "unrated",
-          "verdicts"
+          "verdicts",
+          "channels",
+          "saved_by_month",
+          "kinds",
+          "waiting",
+          "cooked_videos"
         ],
         "title": "StatsResponse",
-        "description": "Counts over the library. \"Not for me\" recipes count only under their\ninterest, so each count matches the library's list for it."
+        "description": "Counts over the library. Apart from `recipes`, \"not for me\" recipes count only\nunder their interest, so each count matches the library's list for it."
       },
       "ValidationError": {
         "properties": {
@@ -1069,6 +1242,54 @@
           "count"
         ],
         "title": "VerdictCountResponse"
+      },
+      "VideoKind": {
+        "type": "string",
+        "enum": [
+          "short",
+          "long"
+        ]
+      },
+      "WaitingRecipeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "video_title": {
+            "type": "string",
+            "title": "Video Title"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "video_title",
+          "thumbnail_url",
+          "added_at"
+        ],
+        "title": "WaitingRecipeResponse"
       }
     }
   }

@@ -26,6 +26,7 @@ from recipes.models import (
     Sort,
     Source,
     Verdict,
+    VideoKind,
 )
 
 
@@ -218,28 +219,68 @@ class StatsFilters(BaseModel):
     include_unrated: bool = True
 
 
-class FromAttributes(BaseModel):
+class ReadFromModel(BaseModel):
     """A response read from a dataclass of `models`, its fields named alike."""
 
     model_config = ConfigDict(from_attributes=True)
 
 
-class InterestCountResponse(FromAttributes):
+class InterestCountResponse(ReadFromModel):
     interest: Interest
     count: int
 
 
-class VerdictCountResponse(FromAttributes):
+class VerdictCountResponse(ReadFromModel):
     verdict: Verdict
     count: int
 
 
-class StatsResponse(FromAttributes):
-    """Counts over the library. "Not for me" recipes count only under their
-    interest, so each count matches the library's list for it."""
+class ChannelStatsResponse(ReadFromModel):
+    channel: str
+    videos: int  # in the playlist
+    cooked: int  # recipes cooked
+    again: int  # recipes cooked that I'd make again
+
+
+class MonthCountResponse(ReadFromModel):
+    month: str  # "2026-03"
+    videos: int  # added to the playlist
+
+
+class KindStatsResponse(ReadFromModel):
+    kind: VideoKind  # a Short is 3 minutes or less
+    counted: int  # recipes I mean to cook
+    cooked: int
+
+
+class WaitingRecipeResponse(ReadFromModel):
+    id: int
+    name: str
+    video_title: str
+    thumbnail_url: str
+    added_at: datetime | None  # when its video was added to the playlist, UTC
+
+
+class CountedRecipeResponse(ReadFromModel):
+    id: int
+    name: str
+    verdict: Verdict | None
+
+
+class CookedVideoResponse(ReadFromModel):
+    id: str
+    title: str
+    channel: str
+    thumbnail_url: str
+    recipes: list[CountedRecipeResponse]  # the ones I mean to cook, in video order
+
+
+class StatsResponse(ReadFromModel):
+    """Counts over the library. Apart from `recipes`, "not for me" recipes count only
+    under their interest, so each count matches the library's list for it."""
 
     videos: int
-    recipes: int
+    recipes: int  # every one, "not for me" too
     video_seconds: int  # how long all the videos are, together
     starred: int
     cooked: int  # recipes with a verdict
@@ -247,6 +288,11 @@ class StatsResponse(FromAttributes):
     interests: list[InterestCountResponse]  # every level, in order
     unrated: int  # with neither an interest nor a verdict
     verdicts: list[VerdictCountResponse]  # every level, in order, cooked only
+    channels: list[ChannelStatsResponse]  # every channel in the playlist, by name
+    saved_by_month: list[MonthCountResponse]  # oldest first, empty months included
+    kinds: list[KindStatsResponse]  # Shorts, then long videos
+    waiting: list[WaitingRecipeResponse]  # want to cook, saved longest ago first
+    cooked_videos: list[CookedVideoResponse]  # most cooked first
 
 
 NOT_FOUND: dict[int | str, dict[str, Any]] = {

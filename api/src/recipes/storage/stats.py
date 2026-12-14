@@ -1,16 +1,39 @@
 """Counts over the library, for the stats page."""
 
-from sqlalchemy import ColumnElement, Engine, func, or_, select
+from collections import Counter
+from datetime import date
+from itertools import groupby
+from typing import Any
 
-from recipes.models import InterestCount, LibraryStats, VerdictCount
+from sqlalchemy import ColumnElement, Connection, Engine, func, or_, select
+
+from recipes.models import (
+    ChannelStats,
+    CookedVideo,
+    CountedRecipe,
+    InterestCount,
+    KindStats,
+    LibraryStats,
+    MonthCount,
+    VerdictCount,
+    WaitingRecipe,
+)
 from recipes.storage.finding import COOKED, LIVE, SHOWN, STARRED
 from recipes.storage.tables import (
     INTERESTS,
     VERDICTS,
+    channels,
     recipe_ratings,
     recipes,
     videos,
 )
+
+SHORT_SECONDS = 180  # a Short is 3 minutes or less
+WAITING = 5  # how many recipes waiting longest to list
+
+# Cooked, and I'd make it again.
+_AGAIN = recipe_ratings.c.verdict.in_([v for v in VERDICTS if v != "not_again"])
+_EVERY_RECIPE = recipes.join(videos).outerjoin(recipe_ratings)
 
 
 def library_stats(
@@ -24,54 +47,202 @@ def library_stats(
         meant.append(interest == "curious")
     if include_unrated:
         meant.append(interest.is_(None))
-    unrated = interest.is_(None) & recipe_ratings.c.verdict.is_(None)
+    to_cook = SHOWN & or_(*meant)
 
-    every_recipe = recipes.join(videos).outerjoin(recipe_ratings)
     with engine.connect() as connection:
-        totals = connection.execute(
-            select(
-                func.count(),
-                func.count().filter(SHOWN, STARRED),
-                func.count().filter(SHOWN, COOKED),
-                func.count().filter(SHOWN, or_(*meant)),
-                func.count().filter(unrated),
-            )
-            .select_from(every_recipe)
-            .where(LIVE)
-        ).one()
-        by_interest: dict[str, int] = {
-            level: count
-            for level, count in connection.execute(
-                select(interest, func.count())
-                .select_from(every_recipe)
-                .where(LIVE, interest.is_not(None))
-                .group_by(interest)
-            )
-        }
-        by_verdict: dict[str, int] = {
-            level: count
-            for level, count in connection.execute(
-                select(recipe_ratings.c.verdict, func.count())
-                .select_from(every_recipe)
-                .where(LIVE, SHOWN, COOKED)
-                .group_by(recipe_ratings.c.verdict)
-            )
-        }
-        live_videos = connection.execute(
-            select(
-                func.count(), func.coalesce(func.sum(videos.c.duration_seconds), 0)
-            ).where(videos.c.removed_at.is_(None))
-        ).one()
+        return LibraryStats(
+            **_totals(connection, to_cook),
+            interests=_by_interest(connection),
+            verdicts=_by_verdict(connection),
+            channels=_channels(connection),
+            saved_by_month=_saved_by_month(connection),
+            kinds=_kinds(connection, to_cook),
+            waiting=_waiting(connection),
+            cooked_videos=_cooked_videos(connection, to_cook),
+        )
 
-    recipe_count, starred, cooked, counted, unrated_count = totals
-    return LibraryStats(
-        videos=live_videos[0],
-        recipes=recipe_count,
-        video_seconds=live_videos[1],
-        starred=starred,
-        cooked=cooked,
-        counted=counted,
-        interests=[InterestCount(i, by_interest.get(i, 0)) for i in INTERESTS],
-        unrated=unrated_count,
-        verdicts=[VerdictCount(v, by_verdict.get(v, 0)) for v in VERDICTS],
+
+def _totals(connection: Connection, to_cook: ColumnElement[bool]) -> dict[str, Any]:
+    unrated = recipe_ratings.c.interest.is_(None) & recipe_ratings.c.verdict.is_(None)
+    recipe_count, starred, cooked, counted, unrated_count = connection.execute(
+        select(
+            func.count(),
+            func.count().filter(SHOWN, STARRED),
+            func.count().filter(SHOWN, COOKED),
+            func.count().filter(to_cook),
+            func.count().filter(unrated),
+        )
+        .select_from(_EVERY_RECIPE)
+        .where(LIVE)
+    ).one()
+    video_count, seconds = connection.execute(
+        select(func.count(), func.coalesce(func.sum(videos.c.duration_seconds), 0))
+        .select_from(videos)
+        .where(LIVE)
+    ).one()
+    return {
+        "videos": video_count,
+        "recipes": recipe_count,
+        "video_seconds": seconds,
+        "starred": starred,
+        "cooked": cooked,
+        "counted": counted,
+        "unrated": unrated_count,
+    }
+
+
+def _by_interest(connection: Connection) -> list[InterestCount]:
+    interest = recipe_ratings.c.interest
+    counts: dict[str, int] = {
+        level: count
+        for level, count in connection.execute(
+            select(interest, func.count())
+            .select_from(_EVERY_RECIPE)
+            .where(LIVE, interest.is_not(None))
+            .group_by(interest)
+        )
+    }
+    return [InterestCount(level, counts.get(level, 0)) for level in INTERESTS]
+
+
+def _by_verdict(connection: Connection) -> list[VerdictCount]:
+    verdict = recipe_ratings.c.verdict
+    counts: dict[str, int] = {
+        level: count
+        for level, count in connection.execute(
+            select(verdict, func.count())
+            .select_from(_EVERY_RECIPE)
+            .where(LIVE, SHOWN, COOKED)
+            .group_by(verdict)
+        )
+    }
+    return [VerdictCount(level, counts.get(level, 0)) for level in VERDICTS]
+
+
+def _channels(connection: Connection) -> list[ChannelStats]:
+    """Every channel with a video in the playlist, by name."""
+    rows = connection.execute(
+        select(
+            channels.c.title,
+            func.count(videos.c.id.distinct()),
+            func.count().filter(SHOWN, COOKED),
+            func.count().filter(SHOWN, _AGAIN),
+        )
+        .select_from(channels.join(videos).outerjoin(recipes).outerjoin(recipe_ratings))
+        .where(LIVE)
+        .group_by(channels.c.id)
+        .order_by(func.lower(channels.c.title), channels.c.id)
+    )
+    return [ChannelStats(*row) for row in rows]
+
+
+def _saved_by_month(connection: Connection) -> list[MonthCount]:
+    """Videos added to the playlist each month, from the first to the last, months
+    with none included. Counted here, as SQLite and Postgres format dates
+    differently."""
+    added = Counter(
+        f"{when:%Y-%m}"
+        for when in connection.scalars(
+            select(videos.c.added_at).where(LIVE, videos.c.added_at.is_not(None))
+        )
+    )
+    if not added:
+        return []
+    month = date.fromisoformat(f"{min(added)}-01")
+    last = date.fromisoformat(f"{max(added)}-01")
+    months = []
+    while month <= last:
+        key = f"{month:%Y-%m}"
+        months.append(MonthCount(key, added[key]))
+        month = date(month.year + month.month // 12, month.month % 12 + 1, 1)
+    return months
+
+
+def _kinds(connection: Connection, to_cook: ColumnElement[bool]) -> list[KindStats]:
+    """Shorts, then long videos: the recipes I mean to cook in each, and how many of
+    them I've cooked."""
+    is_short = (videos.c.duration_seconds <= SHORT_SECONDS).label("is_short")
+    counts = {
+        bool(short): (counted, cooked)
+        for short, counted, cooked in connection.execute(
+            select(
+                is_short,
+                func.count().filter(to_cook),
+                func.count().filter(SHOWN, COOKED),
+            )
+            .select_from(_EVERY_RECIPE)
+            .where(LIVE)
+            .group_by(is_short)
+        )
+    }
+    return [
+        KindStats(kind, *counts.get(kind == "short", (0, 0)))
+        for kind in ("short", "long")
+    ]
+
+
+def _waiting(connection: Connection) -> list[WaitingRecipe]:
+    """The recipes I want to cook and haven't, saved longest ago first."""
+    rows = connection.execute(
+        select(
+            recipes.c.id,
+            recipes.c.name,
+            videos.c.title,
+            videos.c.thumbnail_url,
+            videos.c.added_at,
+        )
+        .select_from(_EVERY_RECIPE)
+        .where(
+            LIVE,
+            recipe_ratings.c.interest == "want_to_cook",
+            recipe_ratings.c.verdict.is_(None),
+        )
+        .order_by(videos.c.added_at.nulls_last(), recipes.c.id)
+        .limit(WAITING)
+    )
+    return [WaitingRecipe(*row) for row in rows]
+
+
+def _cooked_videos(
+    connection: Connection, to_cook: ColumnElement[bool]
+) -> list[CookedVideo]:
+    """The videos I've cooked from, each with the recipes in it I mean to cook, in
+    order. Most cooked first, then the largest share cooked."""
+    cooked_from = (
+        select(recipes.c.video_id).select_from(_EVERY_RECIPE).where(SHOWN, COOKED)
+    )
+    rows = connection.execute(
+        select(
+            videos.c.id,
+            videos.c.title,
+            channels.c.title.label("channel"),
+            videos.c.thumbnail_url,
+            recipes.c.id.label("recipe_id"),
+            recipes.c.name,
+            recipe_ratings.c.verdict,
+        )
+        .select_from(_EVERY_RECIPE.join(channels))
+        .where(LIVE, to_cook, videos.c.id.in_(cooked_from))
+        .order_by(videos.c.id, recipes.c.position)
+    ).all()
+    found = []
+    for _, grouped in groupby(rows, key=lambda row: row.id):
+        group = list(grouped)
+        video = group[0]
+        found.append(
+            CookedVideo(
+                id=video.id,
+                title=video.title,
+                channel=video.channel,
+                thumbnail_url=video.thumbnail_url,
+                recipes=[CountedRecipe(r.recipe_id, r.name, r.verdict) for r in group],
+            )
+        )
+
+    def cooked(video: CookedVideo) -> int:
+        return sum(recipe.verdict is not None for recipe in video.recipes)
+
+    return sorted(
+        found,
+        key=lambda v: (-cooked(v), -cooked(v) / len(v.recipes), v.title.lower()),
     )

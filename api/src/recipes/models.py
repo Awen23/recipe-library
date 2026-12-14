@@ -70,20 +70,79 @@ class VerdictCount:
     count: int
 
 
+# A Short (3 minutes or less), or a longer video.
+type VideoKind = Literal["short", "long"]
+
+
+@dataclass(frozen=True)
+class ChannelStats:
+    channel: str
+    videos: int  # in the playlist
+    cooked: int  # recipes cooked
+    again: int  # recipes cooked that I'd make again
+
+
+@dataclass(frozen=True)
+class MonthCount:
+    month: str  # "2026-03"
+    videos: int  # added to the playlist
+
+
+@dataclass(frozen=True)
+class KindStats:
+    kind: VideoKind
+    counted: int  # recipes I mean to cook
+    cooked: int
+
+
+@dataclass(frozen=True)
+class WaitingRecipe:
+    """A recipe I want to cook and haven't."""
+
+    id: int
+    name: str
+    video_title: str
+    thumbnail_url: str
+    added_at: datetime | None  # when its video was added to the playlist, UTC
+
+
+@dataclass(frozen=True)
+class CountedRecipe:
+    id: int
+    name: str
+    verdict: Verdict | None
+
+
+@dataclass(frozen=True)
+class CookedVideo:
+    """A video I've cooked from, with the recipes in it I mean to cook."""
+
+    id: str
+    title: str
+    channel: str
+    thumbnail_url: str
+    recipes: list[CountedRecipe]  # in video order
+
+
 @dataclass(frozen=True)
 class LibraryStats:
-    """Counts over the playlist's recipes. "Not for me" recipes count only under
-    their interest, as the library's filters leave them out everywhere else."""
+    """Counts over the playlist. Apart from `recipes`, "not for me" recipes count
+    only under their interest, as the library's filters leave them out elsewhere."""
 
     videos: int
-    recipes: int
+    recipes: int  # every one, "not for me" too
     video_seconds: int  # how long all the videos are, together
     starred: int
     cooked: int  # recipes with a verdict
     counted: int  # the recipes I mean to cook, of which `cooked` are cooked
     interests: list[InterestCount]  # every level, in order
     unrated: int  # with neither an interest nor a verdict
-    verdicts: list[VerdictCount]  # every level, in order
+    verdicts: list[VerdictCount]  # every level, in order, cooked only
+    channels: list[ChannelStats]  # by name
+    saved_by_month: list[MonthCount]  # oldest first, months with none included
+    kinds: list[KindStats]  # Shorts, then long videos
+    waiting: list[WaitingRecipe]  # saved longest ago first
+    cooked_videos: list[CookedVideo]  # most cooked first
 
 
 @dataclass(frozen=True)
