@@ -634,6 +634,17 @@
             "type": "boolean",
             "title": "Starred"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "has_ingredients": {
             "type": "boolean",
             "title": "Has Ingredients"
@@ -686,17 +697,6 @@
               }
             ],
             "title": "Source Url"
-          },
-          "notes": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Notes"
           }
         },
         "type": "object",
@@ -713,12 +713,12 @@
           "interest",
           "verdict",
           "starred",
+          "notes",
           "has_ingredients",
           "ingredients",
           "method",
           "source",
-          "source_url",
-          "notes"
+          "source_url"
         ],
         "title": "RecipeDetailsResponse"
       },
@@ -791,6 +791,17 @@
             "type": "boolean",
             "title": "Starred"
           },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
           "has_ingredients": {
             "type": "boolean",
             "title": "Has Ingredients"
@@ -810,6 +821,7 @@
           "interest",
           "verdict",
           "starred",
+          "notes",
           "has_ingredients"
         ],
         "title": "RecipeSummaryResponse"

@@ -54,6 +54,7 @@ class RecipeSummary:
     interest: Interest | None
     verdict: Verdict | None
     starred: bool  # to make next
+    notes: str | None  # my own notes on it
     has_ingredients: bool
 
 
@@ -79,7 +80,6 @@ class RecipeDetails:
     method: list[Line] | None
     source: Source | None
     source_url: str | None
-    notes: str | None  # my own notes on it
 
 
 @dataclass(frozen=True)

@@ -82,12 +82,12 @@ export interface RecipeDetailsResponse {
   interest: Interest | null;
   verdict: Verdict | null;
   starred: boolean;
+  notes: string | null;
   has_ingredients: boolean;
   ingredients: LineResponse[] | null;
   method: LineResponse[] | null;
   source: Source | null;
   source_url: string | null;
-  notes: string | null;
 }
 
 export interface RecipeSummaryResponse {
@@ -103,6 +103,7 @@ export interface RecipeSummaryResponse {
   interest: Interest | null;
   verdict: Verdict | null;
   starred: boolean;
+  notes: string | null;
   has_ingredients: boolean;
 }
 

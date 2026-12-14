@@ -710,7 +710,6 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
             recipes.c.method,
             recipes.c.source,
             recipes.c.source_url,
-            recipe_ratings.c.notes,
         )
         .where(recipes.c.id == recipe_id)
     )
@@ -724,7 +723,6 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
         method=_from_lines(row.method),
         source=row.source,
         source_url=row.source_url,
-        notes=row.notes,
     )
 
 
@@ -749,6 +747,7 @@ def _summaries() -> Select[Any]:
         recipe_ratings.c.interest,
         recipe_ratings.c.verdict,
         _STARRED.label("starred"),
+        recipe_ratings.c.notes,
         _HAS_LINES.label("has_ingredients"),
     )
     # Outer, to keep the recipes I haven't rated.
@@ -771,6 +770,7 @@ def _summary(row: Row[Any]) -> RecipeSummary:
         interest=row.interest,
         verdict=row.verdict,
         starred=bool(row.starred),  # SQLite gives 1 or 0
+        notes=row.notes,
         has_ingredients=bool(row.has_ingredients),  # SQLite gives 1 or 0
     )
 

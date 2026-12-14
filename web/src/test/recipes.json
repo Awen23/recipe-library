@@ -12,6 +12,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": false
   },
   {
@@ -27,6 +28,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -42,6 +44,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -57,6 +60,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -72,6 +76,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -87,6 +92,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -102,6 +108,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -117,6 +124,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -132,6 +140,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -147,6 +156,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -162,6 +172,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -177,6 +188,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -192,6 +204,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   },
   {
@@ -207,6 +220,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true
   }
 ]

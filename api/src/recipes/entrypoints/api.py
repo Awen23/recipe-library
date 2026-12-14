@@ -157,6 +157,7 @@ class RecipeSummaryResponse(BaseModel):
     interest: Interest | None
     verdict: Verdict | None
     starred: bool  # to make next
+    notes: str | None  # my own notes on it
     has_ingredients: bool
 
     @classmethod
@@ -174,6 +175,7 @@ class RecipeSummaryResponse(BaseModel):
             interest=recipe.interest,
             verdict=recipe.verdict,
             starred=recipe.starred,
+            notes=recipe.notes,
             has_ingredients=recipe.has_ingredients,
         )
 
@@ -194,7 +196,6 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
     method: list[LineResponse] | None
     source: Source | None
     source_url: str | None  # the page they came from, or the page to look at
-    notes: str | None  # my own notes on it
 
     @classmethod
     def from_details(cls, details: RecipeDetails) -> RecipeDetailsResponse:
@@ -204,7 +205,6 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
             method=LineResponse.all_of(details.method),
             source=details.source,
             source_url=details.source_url,
-            notes=details.notes,
         )
 
 

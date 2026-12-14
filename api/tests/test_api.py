@@ -54,6 +54,7 @@ def test_listing_answers_with_each_recipes_summary(
             "interest": None,
             "verdict": None,
             "starred": False,
+            "notes": None,
             "has_ingredients": False,
         }
     ]
@@ -225,6 +226,10 @@ def test_notes_show_in_a_recipes_details(client: TestClient, split: Engine) -> N
 
     assert response.json()["notes"] == "Too sweet"
     assert client.get(f"/api/recipes/{bars}").json()["notes"] == "Too sweet"
+    [listed] = client.get(
+        "/api/recipes", params={"search": "Raspberry oat bars"}
+    ).json()
+    assert listed["notes"] == "Too sweet"
 
 
 def test_notes_can_be_cleared_with_null(client: TestClient, split: Engine) -> None:

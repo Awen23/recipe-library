@@ -12,12 +12,12 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": false,
     "ingredients": null,
     "method": null,
     "source": null,
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 1,
@@ -32,6 +32,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -86,8 +87,7 @@
       }
     ],
     "source": "link",
-    "source_url": "https://www.theedgyveg.com/2023/04/24/3-ingredient-vegan-brownies/",
-    "notes": null
+    "source_url": "https://www.theedgyveg.com/2023/04/24/3-ingredient-vegan-brownies/"
   },
   {
     "id": 10,
@@ -102,6 +102,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -135,8 +136,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 11,
@@ -151,6 +151,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -236,8 +237,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 12,
@@ -252,6 +252,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -297,8 +298,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 13,
@@ -313,6 +313,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -418,8 +419,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 14,
@@ -434,6 +434,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -487,8 +488,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 3,
@@ -503,6 +503,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -565,8 +566,7 @@
       }
     ],
     "source": "link",
-    "source_url": "https://goodfoodbaddie.com/blueberry-baked-oatmeal/",
-    "notes": null
+    "source_url": "https://goodfoodbaddie.com/blueberry-baked-oatmeal/"
   },
   {
     "id": 4,
@@ -581,6 +581,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -703,8 +704,7 @@
       }
     ],
     "source": "link",
-    "source_url": "https://makeitdairyfree.com/one-pot-west-african-peanut-stew-vegan/",
-    "notes": null
+    "source_url": "https://makeitdairyfree.com/one-pot-west-african-peanut-stew-vegan/"
   },
   {
     "id": 5,
@@ -719,6 +719,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -764,8 +765,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 6,
@@ -780,6 +780,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -845,8 +846,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 7,
@@ -861,6 +861,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -946,8 +947,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 8,
@@ -962,6 +962,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -999,8 +1000,7 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   },
   {
     "id": 9,
@@ -1015,6 +1015,7 @@
     "interest": null,
     "verdict": null,
     "starred": false,
+    "notes": null,
     "has_ingredients": true,
     "ingredients": [
       {
@@ -1061,7 +1062,6 @@
       }
     ],
     "source": "description",
-    "source_url": null,
-    "notes": null
+    "source_url": null
   }
 ]
