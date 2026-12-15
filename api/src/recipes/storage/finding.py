@@ -81,17 +81,17 @@ def find_recipes(
     if has_ingredients is not None:
         conditions.append(_HAS_LINES if has_ingredients else not_(_HAS_LINES))
 
-    query = _summaries().where(*conditions).order_by(*_order(sort, descending))
+    query = summaries().where(*conditions).order_by(*_order(sort, descending))
     with engine.connect() as connection:
         rows = connection.execute(query).all()
-    return [_summary(row) for row in rows]
+    return [to_summary(row) for row in rows]
 
 
 def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
     """A recipe with its written recipe. Raises `NoSuchRecipeError` if there's no
     recipe with this ID."""
     query = (
-        _summaries()
+        summaries()
         .add_columns(
             recipes.c.ingredients,
             recipes.c.method,
@@ -105,7 +105,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
     if row is None:
         raise NoSuchRecipeError(recipe_id)
     return RecipeDetails(
-        summary=_summary(row),
+        summary=to_summary(row),
         ingredients=_from_lines(row.ingredients),
         method=_from_lines(row.method),
         source=row.source,
@@ -113,7 +113,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
     )
 
 
-def _summaries() -> Select[Any]:
+def summaries() -> Select[Any]:
     """The columns a `RecipeSummary` is made from, for every recipe."""
     same_video = recipes.alias("same_video")
     recipes_in_video = (
@@ -143,7 +143,7 @@ def _summaries() -> Select[Any]:
     )
 
 
-def _summary(row: Row[Any]) -> RecipeSummary:
+def to_summary(row: Row[Any]) -> RecipeSummary:
     return RecipeSummary(
         id=row.id,
         name=row.name,
