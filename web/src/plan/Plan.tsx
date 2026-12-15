@@ -1,10 +1,11 @@
-import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { getRouteApi, Link } from '@tanstack/react-router'
+import { useEffect, useState } from 'react'
 
 import { Header } from '../Header'
 import { RecipeCard } from '../library/RecipeCard'
 import library from '../library/Library.module.css'
 import { AddRecipes } from './AddRecipes'
+import type { PlanParams } from './params'
 import styles from './Plan.module.css'
 import {
   type Plan as PlanData,
@@ -12,6 +13,8 @@ import {
   usePlan,
   usePlanFailedSince,
 } from './usePlan'
+
+const route = getRouteApi('/plan')
 
 /** What I'm going to cook, and what I've cooked since it was planned. */
 export function Plan() {
@@ -22,12 +25,15 @@ export function Plan() {
   const failed = usePlanFailedSince(openedAt)
   // Each card stays in the list it was first shown in until I come back, so
   // nothing jumps (or loses focus) as it's cooked: whether it was cooked then.
+  // One taken off is forgotten, so it's placed afresh if it's put back.
   const [placed, setPlaced] = useState<ReadonlyMap<number, boolean>>(new Map())
+  const ids = new Set(plan.data?.map((r) => r.id))
   const unplaced = plan.data?.filter((r) => !placed.has(r.id)) ?? []
-  if (unplaced.length > 0) {
+  const gone = plan.data && [...placed.keys()].some((id) => !ids.has(id))
+  if (unplaced.length > 0 || gone) {
     setPlaced(
       new Map([
-        ...placed,
+        ...[...placed].filter(([id]) => ids.has(id)),
         ...unplaced.map((r) => [r.id, !!r.cooked_at] as const),
       ]),
     )
@@ -35,11 +41,27 @@ export function Plan() {
   // "Cooked again" brings up the notes box, as a verdict does.
   const [againIds, setAgainIds] = useState<ReadonlySet<number>>(new Set())
 
-  // Open while nothing's planned, until I open or close it myself.
-  const [addOpen, setAddOpen] = useState<boolean>()
+  const params = route.useSearch()
+  const navigate = route.useNavigate()
+  const changeParams = (changes: PlanParams) =>
+    navigate({
+      search: (previous) => ({ ...previous, ...changes }),
+      replace: true,
+      resetScroll: false,
+    })
 
   const data = plan.data ?? []
-  const addingOpen = addOpen ?? data.length === 0
+  // Open while nothing's planned, and kept open as the first are added.
+  const addingOpen = params.add ?? data.length === 0
+  const empty = plan.data?.length === 0
+  useEffect(() => {
+    if (empty && params.add === undefined) {
+      void navigate({
+        search: (previous) => ({ ...previous, add: true }),
+        replace: true,
+      })
+    }
+  }, [empty, params.add, navigate])
   const left = data.filter((r) => !r.cooked_at).length
   const anyCooked = data.length > left
   const firstToCook = data.filter((r) => placed.get(r.id) === false)
@@ -107,13 +129,21 @@ export function Plan() {
           <details
             className={styles.adding}
             open={addingOpen}
-            onToggle={(event) => setAddOpen(event.currentTarget.open)}
+            onToggle={(event) => {
+              const { open } = event.currentTarget
+              if (open !== addingOpen) void changeParams({ add: open })
+            }}
           >
             <summary className={styles.summary}>Add recipes</summary>
             {/* Only while open, so a closed one fetches nothing. */}
             {addingOpen && (
               <div className={styles.addBody}>
-                <AddRecipes />
+                <AddRecipes
+                  search={params.find ?? ''}
+                  onSearch={(find) =>
+                    void changeParams({ find: find || undefined })
+                  }
+                />
               </div>
             )}
           </details>

@@ -1,6 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
 
 import { listRecipes, type ListRecipesParams } from '../api/generated'
 import { SearchBox } from '../library/SearchBox'
@@ -11,10 +10,14 @@ import { PlanToggle } from './PlanToggle'
 import { plannedIds, useAddAll } from './useAddAll'
 import { usePlan } from './usePlan'
 
+interface Props {
+  search: string
+  onSearch: (search: string) => void
+}
+
 /** Find recipes to put on the plan without leaving it: my starred ones, or
  * any by searching. */
-export function AddRecipes() {
-  const [search, setSearch] = useState('')
+export function AddRecipes({ search, onSearch }: Props) {
   const query: ListRecipesParams = search ? { search } : { starred: true }
   const found = useQuery({
     queryKey: recipeKeys.list(query),
@@ -22,9 +25,12 @@ export function AddRecipes() {
     placeholderData: keepPreviousData,
   })
   const planned = usePlan(plannedIds).data
-  const { addAll, failed } = useAddAll()
+  // Its failures are said by the page, as any change to the plan's are.
+  const { addAll } = useAddAll()
   const recipes = found.data ?? []
-  const toAdd = planned ? recipes.filter((r) => !planned.has(r.id)) : []
+  const toAdd = planned
+    ? recipes.filter((r) => r.starred && !planned.has(r.id))
+    : []
 
   return (
     <div className={styles.add}>
@@ -33,20 +39,19 @@ export function AddRecipes() {
           className={styles.search}
           label="Search recipes to add"
           value={search}
-          onSearch={setSearch}
+          onSearch={onSearch}
         />
-        {!search && toAdd.length > 0 && (
+        {!search && !found.isPlaceholderData && toAdd.length > 0 && (
           <button type="button" onClick={() => addAll(toAdd)}>
             Add all {toAdd.length} starred
           </button>
         )}
       </div>
       <p className={styles.status} aria-live="polite">
-        {statusText(found.isPending, found.isError, search, recipes.length)}
+        {found.isPlaceholderData
+          ? 'Searching…'
+          : statusText(found.isPending, found.isError, search, recipes.length)}
       </p>
-      {failed && (
-        <p role="alert">Some recipes couldn’t be added to the plan.</p>
-      )}
       {recipes.length > 0 && (
         <ul className={styles.list} aria-busy={found.isPlaceholderData}>
           {recipes.map((recipe) => (
@@ -69,7 +74,7 @@ export function AddRecipes() {
                 </Link>
                 <span className={styles.channel}>{recipe.channel}</span>
               </div>
-              <PlanToggle recipe={recipe} />
+              <PlanToggle recipe={recipe} compact />
             </li>
           ))}
         </ul>

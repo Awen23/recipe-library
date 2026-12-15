@@ -23,7 +23,7 @@
 /* Scrolls on its own, so a long list doesn't push the plan down. */
 .list {
   display: grid;
-  max-height: 24rem;
+  max-height: min(24rem, 50vh);
   margin: 0;
   padding: 0;
   overflow-y: auto;
@@ -37,6 +37,7 @@
 
 .row {
   display: flex;
+  min-height: 3.5rem;
   align-items: center;
   gap: 0.75rem;
   padding: 0.4rem 0.25rem;

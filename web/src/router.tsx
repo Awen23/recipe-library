@@ -14,6 +14,7 @@ import {
   type LibraryParams,
   parseLibraryParams,
 } from './library/params'
+import { parsePlanParams, type PlanParams } from './plan/params'
 import { Plan } from './plan/Plan'
 import { parseQuery, stringifyQuery } from './urlQuery'
 import { RecipeDetails } from './recipes/RecipeDetails'
@@ -67,6 +68,7 @@ const statsRoute = createRoute({
 const planRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: 'plan',
+  validateSearch: (raw: PlanParams & SearchSchemaInput) => parsePlanParams(raw),
   component: Plan,
 })
 

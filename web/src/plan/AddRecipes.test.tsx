@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { http, HttpResponse } from 'msw'
+import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { fakePlan } from '../test/plan'
@@ -21,11 +21,11 @@ function answerStarredAndSearches() {
           recipes.filter((r) => r.name.toLowerCase().includes(search)),
         )
       }
-      const starred = [lasagne.id, oats.id]
+      const starred = recipes
+        .filter((r) => [lasagne.id, oats.id].includes(r.id))
+        .map((r) => ({ ...r, starred: true }))
       return HttpResponse.json(
-        params.get('starred') === 'true'
-          ? recipes.filter((r) => starred.includes(r.id))
-          : recipes,
+        params.get('starred') === 'true' ? starred : recipes,
       )
     }),
   )
@@ -51,6 +51,11 @@ describe('adding recipes from the plan', () => {
         [`add ${lasagne.id}`, `add ${oats.id}`].sort(),
       ),
     )
+    // Still open to add more, with nothing starred left to add.
+    expect(screen.getByText('Add recipes').closest('details')).toHaveAttribute(
+      'open',
+    )
+    expect(screen.queryByRole('button', { name: /^Add all/ })).toBeNull()
   })
 
   it('finds any recipe by searching, to add it', async () => {
@@ -71,6 +76,49 @@ describe('adding recipes from the plan', () => {
     await waitFor(() =>
       expect(sent).toEqual([`add ${recipeNamed('Overnight focaccia').id}`]),
     )
+  })
+
+  it('says it’s searching until the answer comes', async () => {
+    answerStarredAndSearches()
+    server.use(
+      http.get('/api/recipes', async ({ request }) => {
+        if (!new URL(request.url).searchParams.get('search')) return
+        await delay(300)
+        return HttpResponse.json([])
+      }),
+    )
+    fakePlan([])
+    renderApp('/plan')
+    await screen.findByRole('button', { name: 'Add all 2 starred' })
+
+    await userEvent.type(
+      screen.getByRole('searchbox', { name: 'Search recipes to add' }),
+      'zzz',
+    )
+
+    expect(await screen.findByText('Searching…')).toBeInTheDocument()
+    expect(
+      await screen.findByText('No recipes match “zzz”.'),
+    ).toBeInTheDocument()
+  })
+
+  it('puts a recipe taken off and back on where it belongs now', async () => {
+    fakePlan(plan) // the enchiladas are cooked
+    renderApp('/plan?add=true&find=enchiladas')
+    const enchiladas = 'Tofu enchiladas'
+    const toggle = async (name: RegExp) =>
+      userEvent.click(await panel().findByRole('button', { name }))
+    await screen.findByRole('searchbox', { name: 'Search recipes to add' })
+
+    await toggle(new RegExp(`^On the plan: ${enchiladas}`))
+    await toggle(new RegExp(`^Add to plan: ${enchiladas}`))
+
+    const toCook = within(
+      await screen.findByRole('region', { name: 'To cook' }),
+    )
+    expect(
+      await toCook.findByRole('heading', { name: enchiladas }),
+    ).toBeInTheDocument()
   })
 
   it('is folded away once something’s planned', async () => {
