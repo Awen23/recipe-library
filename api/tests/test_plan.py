@@ -4,7 +4,7 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, update
 
 from recipes.storage import (
     NoSuchRecipeError,
@@ -18,6 +18,7 @@ from recipes.storage import (
     set_cooked,
     set_interest,
     set_verdict,
+    videos,
 )
 
 FRIDAY = datetime(2026, 12, 11, 18, 0)
@@ -130,6 +131,16 @@ def test_a_planned_recipe_can_be_marked_cooked_and_back(split: Engine) -> None:
     assert planned(split) == [("Overnight oats", None)]
 
 
+def test_marking_a_cooked_recipe_cooked_again_keeps_when(split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    add_to_plan(split, oats, now=FRIDAY)
+    set_cooked(split, oats, True, now=SATURDAY)
+
+    set_cooked(split, oats, True, now=SUNDAY)
+
+    assert planned(split) == [("Overnight oats", SATURDAY)]
+
+
 def test_marking_a_recipe_not_on_the_plan_cooked_is_refused(split: Engine) -> None:
     with pytest.raises(NotOnPlanError):
         set_cooked(split, recipe_id(split, "Overnight oats"), True, now=FRIDAY)
@@ -169,6 +180,28 @@ def test_clearing_a_verdict_leaves_it_cooked(split: Engine) -> None:
     assert planned(split) == [("Overnight oats", SATURDAY)]
 
 
+def test_clearing_an_earlier_verdict_doesnt_mark_it_cooked(split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    set_verdict(split, oats, "regularly", now=FRIDAY)
+    add_to_plan(split, oats, now=SATURDAY)
+
+    set_verdict(split, oats, None, now=SUNDAY)
+
+    assert planned(split) == [("Overnight oats", None)]
+
+
+def test_a_verdict_leaves_earlier_plans_as_they_were(split: Engine) -> None:
+    """Planned, removed uncooked, then planned again and cooked."""
+    oats = recipe_id(split, "Overnight oats")
+    add_to_plan(split, oats, now=FRIDAY)
+    remove_from_plan(split, oats, now=FRIDAY)
+    add_to_plan(split, oats, now=SATURDAY)
+
+    set_verdict(split, oats, "regularly", now=SUNDAY)
+
+    assert [row["cooked_at"] for row in rows(split)] == [None, SUNDAY]
+
+
 def test_a_verdict_doesnt_put_a_recipe_on_the_plan(split: Engine) -> None:
     set_verdict(split, recipe_id(split, "Overnight oats"), "regularly", now=FRIDAY)
 
@@ -199,3 +232,20 @@ def test_clearing_cooked_takes_only_cooked_recipes_off(split: Engine) -> None:
         (oats, SUNDAY),
         (bars, None),
     ]
+
+
+def test_a_recipe_stays_planned_after_its_video_leaves_the_playlist(
+    split: Engine,
+) -> None:
+    """I still mean to cook it, so it isn't hidden as it is in the library."""
+    oats = recipe_id(split, "Overnight oats")
+    add_to_plan(split, oats, now=FRIDAY)
+    with split.begin() as connection:
+        video = connection.scalar(
+            select(recipes.c.video_id).where(recipes.c.id == oats)
+        )
+        connection.execute(
+            update(videos).where(videos.c.id == video).values(removed_at=SATURDAY)
+        )
+
+    assert planned(split) == [("Overnight oats", None)]

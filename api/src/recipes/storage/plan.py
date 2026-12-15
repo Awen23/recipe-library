@@ -2,7 +2,7 @@
 
 from datetime import datetime
 
-from sqlalchemy import Connection, Engine, select, update
+from sqlalchemy import Connection, Engine, func, select, update
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
 from recipes.models import PlannedRecipe
@@ -62,14 +62,15 @@ def remove_from_plan(
 def set_cooked(
     engine: Engine, recipe_id: int, cooked: bool, *, now: datetime | None = None
 ) -> None:
-    """Mark a recipe on the plan cooked, or not. Raises `NotOnPlanError` if it isn't
-    on the plan."""
+    """Mark a recipe on the plan cooked, or not. One already cooked keeps when it was.
+    Raises `NotOnPlanError` if it isn't on the plan."""
+    cooked_at = func.coalesce(plan_recipes.c.cooked_at, now or utc_now())
     with engine.begin() as connection:
         _check_stored(connection, recipe_id)
         changed = connection.execute(
             update(plan_recipes)
             .where(plan_recipes.c.recipe_id == recipe_id, ON_PLAN)
-            .values(cooked_at=(now or utc_now()) if cooked else None)
+            .values(cooked_at=cooked_at if cooked else None)
         ).rowcount
     if not changed:
         raise NotOnPlanError(recipe_id)
