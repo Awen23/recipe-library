@@ -1,10 +1,11 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { getRouteApi, Outlet } from '@tanstack/react-router'
-import { useCallback, useState } from 'react'
+import { useCallback } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { Header } from '../Header'
-import { useChangePlan, usePlan } from '../plan/usePlan'
+import { plannedIds, useAddAll } from '../plan/useAddAll'
+import { usePlan } from '../plan/usePlan'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
 import { isFiltered, type LibraryParams, NO_FILTERS, UNRATED } from './params'
@@ -23,8 +24,7 @@ export function Library() {
   const unrated = params.rated === false
   const starred = params.starred === true
   const planned = usePlan(plannedIds).data
-  const changePlan = useChangePlan()
-  const [addFailed, setAddFailed] = useState(false)
+  const { addAll, failed: addFailed } = useAddAll()
   // The starred ones shown, once the plan is known, that aren't on it yet.
   const starredToAdd =
     starred && planned
@@ -78,18 +78,7 @@ export function Library() {
               <span aria-hidden>★ </span>Starred
             </button>
             {starredToAdd.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setAddFailed(false)
-                  // Each is saved in turn; any of them may fail.
-                  void Promise.allSettled(
-                    starredToAdd.map((add) => changePlan.mutateAsync({ add })),
-                  ).then((results) =>
-                    setAddFailed(results.some((r) => r.status === 'rejected')),
-                  )
-                }}
-              >
+              <button type="button" onClick={() => addAll(starredToAdd)}>
                 Add {starredToAdd.length} to plan
               </button>
             )}
@@ -133,10 +122,6 @@ export function Library() {
       <Outlet />
     </>
   )
-}
-
-function plannedIds(plan: { id: number }[]): ReadonlySet<number> {
-  return new Set(plan.map((r) => r.id))
 }
 
 function statusText(

@@ -43,3 +43,21 @@
     min-height: 2.75rem;
   }
 }
+
+/* Like the library's filters: folded away once there's a plan. */
+.adding {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.summary {
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addBody {
+  padding: 0.25rem 0.9rem 0.9rem;
+}

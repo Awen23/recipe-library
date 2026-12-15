@@ -35,8 +35,8 @@ export function Header({ children }: Props) {
       // Said once, without the count shown on its own.
       badge: !!toCook && (
         <>
-          <span className={styles.badge} aria-hidden>
-            {toCook}
+          <span className={styles.count} aria-hidden>
+            · {toCook}
           </span>
           <span className="visually-hidden">, {toCook} to cook</span>
         </>

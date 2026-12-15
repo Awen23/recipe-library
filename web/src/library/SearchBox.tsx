@@ -8,10 +8,16 @@ interface Props {
   value: string
   onSearch: (value: string) => void
   className?: string
+  label?: string
 }
 
 /** A search field that searches once typing pauses, not on every key. */
-export function SearchBox({ value, onSearch, className }: Props) {
+export function SearchBox({
+  value,
+  onSearch,
+  className,
+  label = 'Search recipes',
+}: Props) {
   const [text, setText] = useState(value)
   const [lastValue, setLastValue] = useState(value)
 
@@ -32,7 +38,7 @@ export function SearchBox({ value, onSearch, className }: Props) {
     <input
       className={[styles.input, className].filter(Boolean).join(' ')}
       type="search"
-      aria-label="Search recipes"
+      aria-label={label}
       placeholder="Search names and ingredients"
       value={text}
       onChange={(event) => setText(event.target.value)}

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Header } from '../Header'
 import { RecipeCard } from '../library/RecipeCard'
 import library from '../library/Library.module.css'
+import { AddRecipes } from './AddRecipes'
 import styles from './Plan.module.css'
 import {
   type Plan as PlanData,
@@ -34,7 +35,11 @@ export function Plan() {
   // "Cooked again" brings up the notes box, as a verdict does.
   const [againIds, setAgainIds] = useState<ReadonlySet<number>>(new Set())
 
+  // Open while nothing's planned, until I open or close it myself.
+  const [addOpen, setAddOpen] = useState<boolean>()
+
   const data = plan.data ?? []
+  const addingOpen = addOpen ?? data.length === 0
   const left = data.filter((r) => !r.cooked_at).length
   const anyCooked = data.length > left
   const firstToCook = data.filter((r) => placed.get(r.id) === false)
@@ -94,10 +99,24 @@ export function Plan() {
         {failed && <p role="alert">A change to the plan couldn’t be saved.</p>}
         {plan.data?.length === 0 && (
           <p className={styles.status}>
-            Nothing’s planned yet. Add recipes from the{' '}
-            <Link to="/">library</Link> with “Add to plan” on their cards, or
-            every starred one from its “Starred” view.
+            Nothing’s planned yet. Add your starred recipes below, search for
+            any other, or add them from the <Link to="/">library</Link>.
           </p>
+        )}
+        {plan.data && (
+          <details
+            className={styles.adding}
+            open={addingOpen}
+            onToggle={(event) => setAddOpen(event.currentTarget.open)}
+          >
+            <summary className={styles.summary}>Add recipes</summary>
+            {/* Only while open, so a closed one fetches nothing. */}
+            {addingOpen && (
+              <div className={styles.addBody}>
+                <AddRecipes />
+              </div>
+            )}
+          </details>
         )}
         {data.length > 0 && left === 0 && (
           <p className={styles.status}>Everything planned is cooked.</p>

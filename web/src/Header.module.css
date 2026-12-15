@@ -67,21 +67,12 @@
   color: var(--brand);
 }
 
-/* How many are left to cook. */
-.badge {
-  min-width: 1.4em;
-  padding: 0 0.4em;
-  border-radius: var(--radius-pill);
-  background: var(--on-brand);
-  color: var(--brand);
-  font-size: 0.75rem;
-  line-height: 1.5;
-  text-align: center;
-}
-
-.link[aria-current='page'] .badge {
-  background: var(--brand);
-  color: var(--on-brand);
+/* How many are left to cook: quiet, so it doesn't read as a notification. */
+.count {
+  margin-left: -0.15rem;
+  font-weight: 400;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Forced colours drop the background, which marks the current page. */
