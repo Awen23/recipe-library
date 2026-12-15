@@ -2,6 +2,7 @@ import {
   createRootRoute,
   createRoute,
   createRouter,
+  lazyRouteComponent,
   type RouterHistory,
   type SearchSchemaInput,
   stripSearchParams,
@@ -15,6 +16,11 @@ import {
 } from './library/params'
 import { parseQuery, stringifyQuery } from './urlQuery'
 import { RecipeDetails } from './recipes/RecipeDetails'
+import {
+  parseStatsParams,
+  STATS_DEFAULTS,
+  type StatsParams,
+} from './stats/params'
 
 const rootRoute = createRootRoute()
 
@@ -46,8 +52,19 @@ const recipeRoute = createRoute({
   component: RecipeDetails,
 })
 
+/** What the library adds up to. Loaded when first opened, with its charts. */
+const statsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'stats',
+  validateSearch: (raw: Partial<StatsParams> & SearchSchemaInput) =>
+    parseStatsParams(raw),
+  search: { middlewares: [stripSearchParams(STATS_DEFAULTS)] },
+  component: lazyRouteComponent(() => import('./stats/Stats'), 'Stats'),
+})
+
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
+  statsRoute,
 ])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */

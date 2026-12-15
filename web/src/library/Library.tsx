@@ -3,6 +3,7 @@ import { getRouteApi, Outlet } from '@tanstack/react-router'
 import { useCallback } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
+import { Header } from '../Header'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
 import { isFiltered, type LibraryParams, NO_FILTERS, UNRATED } from './params'
@@ -38,21 +39,15 @@ export function Library() {
 
   return (
     <>
-      <header className={styles.header}>
-        <div className={styles.headerContent}>
-          <img className={styles.logo} src="/favicon.svg" alt="" />
-          <div>
-            <h1 className={styles.title}>Recipe Library</h1>
-            <p className={styles.tagline}>From my cooking playlist</p>
-          </div>
-          <SearchBox
-            className={styles.search}
-            value={params.search}
-            onSearch={setSearch}
-          />
-        </div>
-      </header>
+      <Header>
+        <SearchBox
+          className={styles.search}
+          value={params.search}
+          onSearch={setSearch}
+        />
+      </Header>
       <main className={styles.page}>
+        <h1 className="visually-hidden">Library</h1>
         <Filters params={params} onChange={change} />
         <div className={styles.toolbar}>
           <p className={styles.status} aria-live="polite">

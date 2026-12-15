@@ -26,6 +26,7 @@ from recipes.models import (
     Sort,
     Source,
     Verdict,
+    VideoKind,
 )
 
 
@@ -208,6 +209,82 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
         )
 
 
+class StatsFilters(BaseModel):
+    """`GET /stats`'s query string: which recipes count as ones I mean to cook,
+    besides those I've cooked or want to cook."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    include_curious: bool = False
+    include_unrated: bool = True
+
+
+class ReadFromModel(BaseModel):
+    """A response read from a dataclass of `models`, its fields named alike."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class InterestCountResponse(ReadFromModel):
+    interest: Interest
+    count: int
+
+
+class VerdictCountResponse(ReadFromModel):
+    verdict: Verdict
+    count: int
+
+
+class ChannelStatsResponse(ReadFromModel):
+    channel: str
+    videos: int  # in the playlist
+    cooked: int  # recipes cooked
+
+
+class MonthCountResponse(ReadFromModel):
+    month: str  # "2026-03"
+    videos: int  # added to the playlist
+
+
+class KindStatsResponse(ReadFromModel):
+    kind: VideoKind  # a Short is 3 minutes or less
+    counted: int  # recipes I mean to cook
+    cooked: int
+
+
+class CountedRecipeResponse(ReadFromModel):
+    id: int
+    name: str
+    verdict: Verdict | None
+
+
+class TopVideoResponse(ReadFromModel):
+    id: str
+    title: str
+    channel: str
+    thumbnail_url: str
+    recipes: list[CountedRecipeResponse]  # the ones I mean to cook, in video order
+
+
+class StatsResponse(ReadFromModel):
+    """Counts over the library. Apart from `recipes`, "not for me" recipes count only
+    under their interest, so each count matches the library's list for it."""
+
+    videos: int
+    recipes: int  # every one, "not for me" too
+    video_seconds: int  # how long all the videos are, together
+    starred: int
+    cooked: int  # recipes with a verdict
+    counted: int  # the recipes I mean to cook, of which `cooked` are cooked
+    interests: list[InterestCountResponse]  # every level, in order
+    unrated: int  # with neither an interest nor a verdict
+    verdicts: list[VerdictCountResponse]  # every level, in order, cooked only
+    channels: list[ChannelStatsResponse]  # every channel in the playlist, by name
+    saved_by_month: list[MonthCountResponse]  # oldest first, empty months included
+    kinds: list[KindStatsResponse]  # Shorts, then long videos
+    top_videos: list[TopVideoResponse]  # those with the most I mean to cook, most first
+
+
 NOT_FOUND: dict[int | str, dict[str, Any]] = {
     404: {"description": "No recipe has this ID."}
 }
@@ -239,6 +316,19 @@ def list_recipes(
 def get_recipe(recipe_id: int, engine: DatabaseEngine) -> RecipeDetailsResponse:
     """A recipe with its ingredients and method, and where they came from."""
     return RecipeDetailsResponse.from_details(storage.get_recipe(engine, recipe_id))
+
+
+@api.get("/stats")
+def get_stats(
+    filters: Annotated[StatsFilters, Query()], engine: DatabaseEngine
+) -> StatsResponse:
+    """Counts over the library, for the stats page."""
+    stats = storage.library_stats(
+        engine,
+        include_curious=filters.include_curious,
+        include_unrated=filters.include_unrated,
+    )
+    return StatsResponse.model_validate(stats)
 
 
 @api.put("/recipes/{recipe_id}/interest", responses=NOT_FOUND)

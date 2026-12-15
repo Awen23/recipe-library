@@ -1,0 +1,74 @@
+/* Centred down the card too, when a taller card beside it stretches it. */
+.cooked {
+  display: grid;
+  flex: 1;
+  align-content: center;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.chart {
+  position: relative;
+  flex: none;
+}
+
+.total {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.share {
+  font-size: 2.5rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.noun {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.sentence {
+  margin: 0;
+  font-size: 1.05rem;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* One quiet row under the sentence. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.25rem 1rem;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.choices legend {
+  float: left; /* in the row, beside its checkboxes */
+  padding: 0;
+}
+
+.choices label {
+  display: inline-flex;
+  gap: 0.3rem;
+  align-items: center;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.always {
+  flex-basis: 100%;
+  margin: 0;
+  text-align: center;
+}

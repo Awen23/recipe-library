@@ -1,0 +1,216 @@
+{
+  "videos": 5,
+  "recipes": 14,
+  "video_seconds": 2767,
+  "starred": 1,
+  "cooked": 2,
+  "counted": 12,
+  "interests": [
+    {
+      "interest": "want_to_cook",
+      "count": 1
+    },
+    {
+      "interest": "curious",
+      "count": 1
+    },
+    {
+      "interest": "not_for_me",
+      "count": 1
+    }
+  ],
+  "unrated": 9,
+  "verdicts": [
+    {
+      "verdict": "regularly",
+      "count": 1
+    },
+    {
+      "verdict": "once_in_a_while",
+      "count": 0
+    },
+    {
+      "verdict": "special_occasion",
+      "count": 0
+    },
+    {
+      "verdict": "with_changes",
+      "count": 1
+    },
+    {
+      "verdict": "not_again",
+      "count": 0
+    }
+  ],
+  "channels": [
+    {
+      "channel": "A Japanese Vegan's Kitchen CH",
+      "videos": 1,
+      "cooked": 0
+    },
+    {
+      "channel": "Amanda Ducks",
+      "videos": 1,
+      "cooked": 1
+    },
+    {
+      "channel": "Capri Lilly",
+      "videos": 1,
+      "cooked": 0
+    },
+    {
+      "channel": "Edgy Veg",
+      "videos": 1,
+      "cooked": 0
+    },
+    {
+      "channel": "Mina Rome",
+      "videos": 1,
+      "cooked": 1
+    }
+  ],
+  "saved_by_month": [
+    {
+      "month": "2025-04",
+      "videos": 1
+    },
+    {
+      "month": "2025-05",
+      "videos": 1
+    },
+    {
+      "month": "2025-06",
+      "videos": 1
+    },
+    {
+      "month": "2025-07",
+      "videos": 0
+    },
+    {
+      "month": "2025-08",
+      "videos": 0
+    },
+    {
+      "month": "2025-09",
+      "videos": 0
+    },
+    {
+      "month": "2025-10",
+      "videos": 1
+    },
+    {
+      "month": "2025-11",
+      "videos": 0
+    },
+    {
+      "month": "2025-12",
+      "videos": 1
+    }
+  ],
+  "kinds": [
+    {
+      "kind": "short",
+      "counted": 2,
+      "cooked": 0
+    },
+    {
+      "kind": "long",
+      "counted": 10,
+      "cooked": 2
+    }
+  ],
+  "top_videos": [
+    {
+      "id": "nHr9LqK3PKc",
+      "title": "6 Meal Prep Ideas for Busy Weeks. (budget friendly, easy & vegan)",
+      "channel": "Mina Rome",
+      "thumbnail_url": "https://i.ytimg.com/vi/nHr9LqK3PKc/mqdefault.jpg",
+      "recipes": [
+        {
+          "id": 4,
+          "name": "Peanut sweet potato stew",
+          "verdict": null
+        },
+        {
+          "id": 5,
+          "name": "Tofu burger patties",
+          "verdict": null
+        },
+        {
+          "id": 6,
+          "name": "Berry breakfast crumble bars",
+          "verdict": null
+        },
+        {
+          "id": 7,
+          "name": "Tofu enchiladas",
+          "verdict": "with_changes"
+        },
+        {
+          "id": 8,
+          "name": "Whipped bean cookie dough",
+          "verdict": null
+        },
+        {
+          "id": 9,
+          "name": "Overnight focaccia",
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "id": "whr7iOKRXTA",
+      "title": "Plant-based meal prep for the week (SUPER tasty vegan recipes) 🥯",
+      "channel": "Amanda Ducks",
+      "thumbnail_url": "https://i.ytimg.com/vi/whr7iOKRXTA/mqdefault.jpg",
+      "recipes": [
+        {
+          "id": 10,
+          "name": "Overnight oats",
+          "verdict": "regularly"
+        },
+        {
+          "id": 11,
+          "name": "Mexican inspired salad",
+          "verdict": null
+        },
+        {
+          "id": 12,
+          "name": "Sticky lemon & garlic tofu",
+          "verdict": null
+        },
+        {
+          "id": 13,
+          "name": "Hearty vegan lasagne",
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "id": "gOxwhuntyMY",
+      "title": "Blueberry Baked Oatmeal (Vegan and Gluten-Free) #shorts",
+      "channel": "Capri Lilly",
+      "thumbnail_url": "https://i.ytimg.com/vi/gOxwhuntyMY/mqdefault.jpg",
+      "recipes": [
+        {
+          "id": 3,
+          "name": "Blueberry baked oatmeal",
+          "verdict": null
+        }
+      ]
+    },
+    {
+      "id": "H0tkAEL6CS8",
+      "title": "Vegan Brownies made with Black Beans?!",
+      "channel": "Edgy Veg",
+      "thumbnail_url": "https://i.ytimg.com/vi/H0tkAEL6CS8/mqdefault.jpg",
+      "recipes": [
+        {
+          "id": 1,
+          "name": "Vegan brownies made with black beans",
+          "verdict": null
+        }
+      ]
+    }
+  ]
+}

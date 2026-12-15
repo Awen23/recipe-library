@@ -1,0 +1,116 @@
+/* The charts' colours, for each mode. Interest keeps the library's green for
+   "want to cook" and greys for what's set aside; verdicts run from the brand's
+   purple (cook often) through grey to red (not again). */
+.page {
+  --chart-want: #1e7a46;
+  --chart-curious: #f2a600;
+  --chart-not-for-me: #9e96ab;
+  --chart-unrated: #d6cfe2;
+  --chart-cooked-only: #7a5cc4;
+  --chart-regularly: #5b3fc4;
+  --chart-once: #a593ef;
+  --chart-special: #b9b1c6;
+  --chart-with-changes: #f0a35e;
+  --chart-not-again: #d64545;
+  --chart-cooked: var(--brand-green);
+  --chart-track: #ece6f4;
+  --chart-bar: #6b3fa0;
+  --chart-bar-quiet: #a990d6;
+
+  max-width: 80rem;
+  margin: 0 auto;
+  padding: 1rem 1rem 3rem;
+}
+
+@media (prefers-color-scheme: dark) {
+  .page {
+    --chart-want: #3fae6a;
+    --chart-curious: #c98a10;
+    --chart-not-for-me: #8a8299;
+    --chart-unrated: #5d5272;
+    --chart-cooked-only: #b8a4f5;
+    --chart-regularly: #9887ef;
+    --chart-once: #6a4ce2;
+    --chart-special: #6e6384;
+    --chart-with-changes: #bd951c;
+    --chart-not-again: #ee5f6f;
+    --chart-track: #332a40;
+    --chart-bar: #a585e4;
+    --chart-bar-quiet: #6a54ac;
+  }
+}
+
+.heading {
+  margin: 0.5rem 0 1rem;
+  font-size: 1.6rem;
+}
+
+.status {
+  color: var(--muted);
+}
+
+/* New counts are loading; the last ones stay, dimmed. */
+.content[aria-busy='true'] {
+  opacity: 0.6;
+  transition: opacity 0.15s;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr));
+  gap: 1rem;
+}
+
+/* A container, so a card's contents can fit its width rather than the page's. */
+.card {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 1rem 1.25rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.full {
+  grid-column: 1 / -1;
+}
+
+.controls {
+  margin-bottom: 1rem;
+}
+
+/* A small label, so the card's answer, below it, reads first. */
+.title {
+  margin: 0 0 0.4rem;
+  color: var(--accent);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+/* A card's one-line answer, before its chart. */
+.takeaway {
+  margin: 0 0 1rem;
+  font-size: 1.05rem;
+  text-wrap: balance;
+}
+
+/* Two lines kept, so switching to a shorter answer doesn't move what's below. */
+.steady {
+  min-height: 2lh;
+}
+
+/* An empty card's one line sits right under its title. */
+.title + .note,
+.title + p:not([class]) {
+  margin-top: 0;
+}
+
+.note {
+  margin: 1rem 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}

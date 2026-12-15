@@ -5,6 +5,29 @@
  * OpenAPI spec version: 0.1.0
  */
 import { apiFetch } from './fetch';
+export interface ChannelStatsResponse {
+  channel: string;
+  videos: number;
+  cooked: number;
+}
+
+export type Verdict = typeof Verdict[keyof typeof Verdict];
+
+
+export const Verdict = {
+  regularly: 'regularly',
+  once_in_a_while: 'once_in_a_while',
+  special_occasion: 'special_occasion',
+  with_changes: 'with_changes',
+  not_again: 'not_again',
+} as const;
+
+export interface CountedRecipeResponse {
+  id: number;
+  name: string;
+  verdict: Verdict | null;
+}
+
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -32,25 +55,38 @@ export interface InterestBody {
   interest: Interest | null;
 }
 
+export interface InterestCountResponse {
+  interest: Interest;
+  count: number;
+}
+
+export type VideoKind = typeof VideoKind[keyof typeof VideoKind];
+
+
+export const VideoKind = {
+  short: 'short',
+  long: 'long',
+} as const;
+
+export interface KindStatsResponse {
+  kind: VideoKind;
+  counted: number;
+  cooked: number;
+}
+
 export interface LineResponse {
   text: string;
   note: boolean;
 }
 
+export interface MonthCountResponse {
+  month: string;
+  videos: number;
+}
+
 export interface NotesBody {
   notes: string | null;
 }
-
-export type Verdict = typeof Verdict[keyof typeof Verdict];
-
-
-export const Verdict = {
-  regularly: 'regularly',
-  once_in_a_while: 'once_in_a_while',
-  special_occasion: 'special_occasion',
-  with_changes: 'with_changes',
-  not_again: 'not_again',
-} as const;
 
 export interface RatingsResponse {
   interest: Interest | null;
@@ -121,6 +157,39 @@ export interface StarredBody {
   starred: boolean;
 }
 
+export interface VerdictCountResponse {
+  verdict: Verdict;
+  count: number;
+}
+
+export interface TopVideoResponse {
+  id: string;
+  title: string;
+  channel: string;
+  thumbnail_url: string;
+  recipes: CountedRecipeResponse[];
+}
+
+/**
+ * Counts over the library. Apart from `recipes`, "not for me" recipes count only
+ * under their interest, so each count matches the library's list for it.
+ */
+export interface StatsResponse {
+  videos: number;
+  recipes: number;
+  video_seconds: number;
+  starred: number;
+  cooked: number;
+  counted: number;
+  interests: InterestCountResponse[];
+  unrated: number;
+  verdicts: VerdictCountResponse[];
+  channels: ChannelStatsResponse[];
+  saved_by_month: MonthCountResponse[];
+  kinds: KindStatsResponse[];
+  top_videos: TopVideoResponse[];
+}
+
 export interface VerdictBody {
   verdict: Verdict | null;
 }
@@ -136,6 +205,11 @@ export type ListRecipesParams = {
   include_not_for_me?: boolean;
   sort?: Sort;
   descending?: boolean;
+};
+
+export type GetStatsParams = {
+  include_curious?: boolean;
+  include_unrated?: boolean;
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -220,6 +294,38 @@ export const getGetRecipeUrl = (recipeId: number,) => {
 export const getRecipe = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeDetailsResponse> => {
 
   return apiFetch<RecipeDetailsResponse>(getGetRecipeUrl(recipeId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getGetStatsUrl = (params?: GetStatsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stats?${stringifiedParams}` : `/api/stats`
+}
+
+/**
+ * Counts over the library, for the stats page.
+ * @summary Get Stats
+ */
+export const getStats = async (params?: GetStatsParams, options?: Parameters<typeof apiFetch>[1]): Promise<StatsResponse> => {
+
+  return apiFetch<StatsResponse>(getGetStatsUrl(params),
   {
     ...options,
     method: 'GET'
