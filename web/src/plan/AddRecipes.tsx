@@ -74,7 +74,7 @@ export function AddRecipes({ search, onSearch }: Props) {
                 </Link>
                 <span className={styles.channel}>{recipe.channel}</span>
               </div>
-              <PlanToggle recipe={recipe} compact />
+              <PlanToggle recipe={recipe} compact showError={false} />
             </li>
           ))}
         </ul>

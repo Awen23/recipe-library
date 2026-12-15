@@ -121,6 +121,69 @@ describe('adding recipes from the plan', () => {
     ).toBeInTheDocument()
   })
 
+  it('says when some of “Add all” couldn’t be saved', async () => {
+    answerStarredAndSearches()
+    fakePlan([])
+    server.use(
+      http.put(`/api/plan/recipes/${lasagne.id}`, () =>
+        HttpResponse.json({ detail: 'Down' }, { status: 500 }),
+      ),
+    )
+    renderApp('/plan')
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add all 2 starred' }),
+    )
+
+    expect(
+      await screen.findByText('A change to the plan couldn’t be saved.'),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /^Plan\W*1 to cook$/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('comes back as it was after opening one of its recipes', async () => {
+    answerStarredAndSearches()
+    fakePlan(plan)
+    renderApp('/plan')
+    await userEvent.click(await screen.findByText('Add recipes'))
+    await userEvent.type(
+      await screen.findByRole('searchbox', { name: 'Search recipes to add' }),
+      'focaccia',
+    )
+
+    await userEvent.click(
+      await panel().findByRole('link', { name: 'Overnight focaccia' }),
+    )
+    await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
+
+    expect(
+      await screen.findByRole('searchbox', { name: 'Search recipes to add' }),
+    ).toHaveValue('focaccia')
+    expect(
+      await panel().findByRole('button', { name: /Overnight focaccia$/ }),
+    ).toBeInTheDocument()
+  })
+
+  it('stays closed once I close it, even with nothing planned', async () => {
+    answerStarredAndSearches()
+    fakePlan([])
+    renderApp('/plan')
+    await screen.findByRole('button', { name: 'Add all 2 starred' })
+
+    await userEvent.click(screen.getByText('Add recipes'))
+
+    await waitFor(() =>
+      expect(
+        screen.getByText('Add recipes').closest('details'),
+      ).not.toHaveAttribute('open'),
+    )
+    expect(
+      screen.queryByRole('searchbox', { name: 'Search recipes to add' }),
+    ).toBeNull()
+  })
+
   it('is folded away once something’s planned', async () => {
     fakePlan(plan)
     renderApp('/plan')

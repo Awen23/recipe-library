@@ -7,10 +7,17 @@ interface Props {
   className?: string
   /** A "+" (or "✓" once on the plan) as small as the star, for cards. */
   compact?: boolean
+  /** Whether it says itself when a change couldn't be saved, or the page does. */
+  showError?: boolean
 }
 
 /** Put a recipe on the plan, or take it off. */
-export function PlanToggle({ recipe, className, compact }: Props) {
+export function PlanToggle({
+  recipe,
+  className,
+  compact,
+  showError = true,
+}: Props) {
   const planned = usePlan((plan) => plan.some((r) => r.id === recipe.id))
   const change = useChangePlan()
   const onPlan = !!planned.data
@@ -59,7 +66,7 @@ export function PlanToggle({ recipe, className, compact }: Props) {
           ? ''
           : `${recipe.name} is ${onPlan ? 'on' : 'off'} the plan.`}
       </span>
-      {change.isError && (
+      {showError && change.isError && (
         <span className={styles.error} role="alert">
           That couldn’t be saved.
         </span>
