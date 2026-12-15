@@ -20,6 +20,7 @@ from recipes import storage
 from recipes.models import (
     Interest,
     Line,
+    PlannedRecipe,
     Ratings,
     RecipeDetails,
     RecipeSummary,
@@ -179,6 +180,26 @@ class RecipeSummaryResponse(BaseModel):
             notes=recipe.notes,
             has_ingredients=recipe.has_ingredients,
         )
+
+
+class PlannedRecipeResponse(RecipeSummaryResponse):
+    added_at: datetime  # UTC
+    cooked_at: datetime | None  # UTC; null until cooked since it was added
+
+    @classmethod
+    def all_of(cls, plan: list[PlannedRecipe]) -> list[PlannedRecipeResponse]:
+        return [
+            cls(
+                **RecipeSummaryResponse.of(planned.summary).model_dump(),
+                added_at=planned.added_at,
+                cooked_at=planned.cooked_at,
+            )
+            for planned in plan
+        ]
+
+
+class CookedBody(BaseModel):
+    cooked: bool
 
 
 class LineResponse(BaseModel):
@@ -366,10 +387,59 @@ def set_starred(
     return RatingsResponse.of(storage.set_starred(engine, recipe_id, body.starred))
 
 
+@api.get("/plan")
+def get_plan(engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
+    """The recipes on the cooking plan, in the order they were added."""
+    return PlannedRecipeResponse.all_of(storage.get_plan(engine))
+
+
+@api.put("/plan/recipes/{recipe_id}", responses=NOT_FOUND)
+def add_to_plan(recipe_id: int, engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
+    """Put a recipe on the plan, if it isn't on it already. Answers with the plan."""
+    storage.add_to_plan(engine, recipe_id)
+    return get_plan(engine)
+
+
+@api.delete("/plan/recipes/{recipe_id}", responses=NOT_FOUND)
+def remove_from_plan(
+    recipe_id: int, engine: DatabaseEngine
+) -> list[PlannedRecipeResponse]:
+    """Take a recipe off the plan, if it's on it. Answers with the plan."""
+    storage.remove_from_plan(engine, recipe_id)
+    return get_plan(engine)
+
+
+@api.patch(
+    "/plan/recipes/{recipe_id}",
+    responses={404: {"description": "No recipe has this ID, or it isn't planned."}},
+)
+def set_cooked(
+    recipe_id: int, body: CookedBody, engine: DatabaseEngine
+) -> list[PlannedRecipeResponse]:
+    """Mark a recipe on the plan cooked, or not. Answers with the plan."""
+    storage.set_cooked(engine, recipe_id, body.cooked)
+    return get_plan(engine)
+
+
+@api.delete("/plan/cooked")
+def clear_cooked(engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
+    """Take the cooked recipes off the plan. Answers with the plan."""
+    storage.clear_cooked(engine)
+    return get_plan(engine)
+
+
 @app.exception_handler(storage.NoSuchRecipeError)
 def no_such_recipe(_request: Request, error: storage.NoSuchRecipeError) -> JSONResponse:
     # The same shape as FastAPI's own errors.
     return JSONResponse({"detail": f"No recipe has the ID {error}."}, status_code=404)
+
+
+@app.exception_handler(storage.NotOnPlanError)
+def not_on_plan(_request: Request, error: storage.NotOnPlanError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": f"The recipe with the ID {error} isn't on the plan."},
+        status_code=404,
+    )
 
 
 app.include_router(api)

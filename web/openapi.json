@@ -480,6 +480,199 @@
           }
         }
       }
+    },
+    "/api/plan": {
+      "get": {
+        "summary": "Get Plan",
+        "description": "The recipes on the cooking plan, in the order they were added.",
+        "operationId": "get_plan",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Get Plan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan/recipes/{recipe_id}": {
+      "put": {
+        "summary": "Add To Plan",
+        "description": "Put a recipe on the plan, if it isn't on it already. Answers with the plan.",
+        "operationId": "add_to_plan",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "title": "Response Add To Plan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove From Plan",
+        "description": "Take a recipe off the plan, if it's on it. Answers with the plan.",
+        "operationId": "remove_from_plan",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "title": "Response Remove From Plan"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Set Cooked",
+        "description": "Mark a recipe on the plan cooked, or not. Answers with the plan.",
+        "operationId": "set_cooked",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CookedBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "title": "Response Set Cooked"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID, or it isn't planned."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan/cooked": {
+      "delete": {
+        "summary": "Clear Cooked",
+        "description": "Take the cooked recipes off the plan. Answers with the plan.",
+        "operationId": "clear_cooked",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Clear Cooked"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -506,6 +699,19 @@
           "cooked"
         ],
         "title": "ChannelStatsResponse"
+      },
+      "CookedBody": {
+        "properties": {
+          "cooked": {
+            "type": "boolean",
+            "title": "Cooked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cooked"
+        ],
+        "title": "CookedBody"
       },
       "CountedRecipeResponse": {
         "properties": {
@@ -671,6 +877,129 @@
           "notes"
         ],
         "title": "NotesBody"
+      },
+      "PlannedRecipeResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "video_id": {
+            "type": "string",
+            "title": "Video Id"
+          },
+          "video_title": {
+            "type": "string",
+            "title": "Video Title"
+          },
+          "channel": {
+            "type": "string",
+            "title": "Channel"
+          },
+          "thumbnail_url": {
+            "type": "string",
+            "title": "Thumbnail Url"
+          },
+          "embeddable": {
+            "type": "boolean",
+            "title": "Embeddable"
+          },
+          "start_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Seconds"
+          },
+          "recipes_in_video": {
+            "type": "integer",
+            "title": "Recipes In Video"
+          },
+          "interest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Interest"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Verdict"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starred": {
+            "type": "boolean",
+            "title": "Starred"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "has_ingredients": {
+            "type": "boolean",
+            "title": "Has Ingredients"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "cooked_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cooked At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "video_id",
+          "video_title",
+          "channel",
+          "thumbnail_url",
+          "embeddable",
+          "start_seconds",
+          "recipes_in_video",
+          "interest",
+          "verdict",
+          "starred",
+          "notes",
+          "has_ingredients",
+          "added_at",
+          "cooked_at"
+        ],
+        "title": "PlannedRecipeResponse"
       },
       "RatingsResponse": {
         "properties": {

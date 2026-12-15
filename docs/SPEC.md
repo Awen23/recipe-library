@@ -340,9 +340,9 @@ The PRs build on Phase 6's shared header.
    - `GET /api/plan`: the recipes on the plan, as `GET /recipes` sends them, with `added_at` and `cooked_at`.
    - `PUT` and `DELETE /api/plan/recipes/{id}`: add and remove a recipe, safe to repeat.
    - `PATCH /api/plan/recipes/{id}` (`{"cooked": true}`): mark it cooked, or not.
-   - `DELETE /api/plan/recipes?cooked=true`: clear the cooked ones.
+   - `DELETE /api/plan/cooked`: clear the cooked ones.
 
-   There's one plan, so its paths need no ID.
+   There's one plan, so its paths need no ID. Each change answers with the plan.
 4. **The "Plan" page** at `/plan`, with a "Plan" link in the header showing how many are left to cook. Recipes to cook come first, then those cooked, with "Clear cooked", as cards with the same rating controls as the library's, so giving a verdict there marks it cooked and brings up its notes box. A recipe that already has a verdict gets a "Cooked again" button beside it. With nothing planned, it says how to add recipes.
 5. **Adding to the plan:** a toggle on each card and in a recipe's details ("Add to plan", "On the plan"). Starred recipes are added from the "Starred" view. The UI fetches the plan once, and each card reads whether it's on it from that query (TanStack Query's `select`), so adding or removing changes one cached entry, and only the card that changed is drawn again. Giving a verdict to a recipe on the plan updates that query too, so the page and the header's count follow. Rejected: an `on_plan` field on every recipe `GET /recipes` sends, which would mean patching every cached list on each toggle.
 
