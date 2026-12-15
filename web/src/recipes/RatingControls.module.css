@@ -1,6 +1,7 @@
 /* Three equal buttons over a menu and a star as wide, so every card lines up. */
 .rating {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the card */
   gap: 0.35rem;
   max-width: 22rem;
 }
@@ -42,8 +43,8 @@
 }
 
 .verdict {
-  flex: 1 1 5.5rem;
-  min-width: 0;
+  flex: 1 1 7rem;
+  min-width: 7rem;
   font-size: 0.8rem;
 }
 

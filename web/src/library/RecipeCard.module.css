@@ -55,7 +55,7 @@
   position: relative;
 }
 
-.media > a {
+.still {
   display: block;
   height: 100%;
 }
@@ -87,7 +87,8 @@
 }
 
 /* Still here until the list changes, but faded: it won't be next time. */
-.card[data-interest='not_for_me'] :is(.thumbnail:not([data-playing]), .name) {
+.card[data-interest='not_for_me']
+  :is(.thumbnail:not([data-playing]), .media > .youtube, .name) {
   opacity: 0.45;
 }
 

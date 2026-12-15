@@ -20,12 +20,13 @@ describe('a watch link', () => {
   })
 
   it('can be short, for a thumbnail’s corner, saying the rest', () => {
-    render(<WatchLink recipe={recipe('Hearty vegan lasagne')} short />)
+    render(<WatchLink recipe={recipe('Hearty vegan lasagne')} short="timed" />)
 
     const link = screen.getByRole('link', {
       name: 'YouTube: Watch from 14:17, Hearty vegan lasagne (opens in a new tab)',
     })
     expect(link).toHaveAttribute('href', 'https://youtu.be/whr7iOKRXTA?t=857')
+    expect(link).toHaveTextContent(/^YouTube 14:17 ↗/)
   })
 
   it('goes to the start of a video that is just this recipe', () => {

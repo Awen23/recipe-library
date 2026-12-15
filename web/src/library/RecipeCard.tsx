@@ -42,7 +42,14 @@ export function RecipeCard({
     resetScroll: false,
   })
   // On the thumbnail, so it takes no row of its own.
-  const youtube = <WatchLink className={styles.youtube} recipe={recipe} short />
+  // A video that plays here shows its start on the play button.
+  const youtube = (
+    <WatchLink
+      className={styles.youtube}
+      recipe={recipe}
+      short={recipe.embeddable ? 'plain' : 'timed'}
+    />
+  )
   return (
     <article
       className={styles.card}
@@ -58,7 +65,7 @@ export function RecipeCard({
       ) : (
         <div className={styles.media}>
           {/* A second way to the same recipe, so it's left out of tabbing. */}
-          <Link {...details} tabIndex={-1} aria-hidden>
+          <Link {...details} className={styles.still} tabIndex={-1} aria-hidden>
             <img
               className={styles.thumbnail}
               src={recipe.thumbnail_url}
