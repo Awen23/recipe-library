@@ -11,22 +11,27 @@ const oats = recipeNamed('Overnight oats').id
 const bars = recipeNamed('Raspberry oat bars').id
 
 /** The names of the cards in the section headed `heading`. */
-function namesUnder(heading: RegExp) {
+function namesUnder(heading: string) {
   const section = screen.getByRole('region', { name: heading })
   return within(section)
-    .getAllByRole('heading', { level: 2 })
-    .slice(1)
+    .getAllByRole('heading', { level: 3 })
     .map((h) => h.textContent)
 }
+
+const planLink = (left: number) =>
+  screen.findByRole('link', { name: new RegExp(`^Plan\\W*${left} to cook$`) })
+
+const cookedAgain = (name: string) =>
+  card(name).then((c) =>
+    c.getByRole('button', { name: `Cooked again: ${name}` }),
+  )
 
 describe('the plan', () => {
   it('is in the header, with how many are left to cook', async () => {
     fakePlan()
     renderApp()
 
-    expect(
-      await screen.findByRole('link', { name: /^Plan\W*2 to cook$/ }),
-    ).toBeInTheDocument()
+    expect(await planLink(2)).toBeInTheDocument()
   })
 
   it('shows what’s left to cook, then what’s cooked', async () => {
@@ -34,11 +39,11 @@ describe('the plan', () => {
     renderApp('/plan')
     await card('Tofu enchiladas')
 
-    expect(namesUnder(/To cook/)).toEqual([
+    expect(namesUnder('To cook')).toEqual([
       'Overnight oats',
       'Raspberry oat bars',
     ])
-    expect(namesUnder(/Cooked/)).toEqual(['Tofu enchiladas'])
+    expect(namesUnder('Cooked')).toEqual(['Tofu enchiladas'])
   })
 
   it('says how to add recipes when nothing’s planned', async () => {
@@ -46,12 +51,35 @@ describe('the plan', () => {
     renderApp('/plan')
 
     expect(await screen.findByText(/Nothing’s planned yet/)).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: 'Plan' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Clear cooked' })).toBeNull()
   })
 
-  it('marks a recipe cooked when it’s given a verdict, with its notes', async () => {
+  it('marks a recipe cooked when it’s given a verdict, keeping it in place', async () => {
     const rated = fakeRatings()
     fakePlan()
+    renderApp('/plan')
+    const barsCard = await card('Raspberry oat bars')
+    const verdict = barsCard.getByRole('combobox', { name: /Verdict/ })
+
+    await userEvent.selectOptions(verdict, 'Cooked: Regularly')
+
+    expect(await planLink(1)).toBeInTheDocument()
+    expect(await cookedAgain('Raspberry oat bars')).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    expect(namesUnder('To cook')).toContain('Raspberry oat bars')
+    expect(verdict).toHaveFocus()
+    expect(barsCard.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument()
+    await waitFor(() =>
+      expect(rated).toEqual([{ id: bars, verdict: 'regularly' }]),
+    )
+  })
+
+  it('says when a verdict couldn’t be saved, and shows it uncooked again', async () => {
+    // Refused, so the plan doesn't hear of it.
+    fakePlan()
+    fakeRatings({ fail: true })
     renderApp('/plan')
     const barsCard = await card('Raspberry oat bars')
 
@@ -60,20 +88,10 @@ describe('the plan', () => {
       'Cooked: Regularly',
     )
 
-    await waitFor(() =>
-      expect(namesUnder(/Cooked/)).toContain('Raspberry oat bars'),
-    )
     expect(
-      (await card('Raspberry oat bars')).getByRole('textbox', {
-        name: 'Notes',
-      }),
+      await barsCard.findByText('That couldn’t be saved.'),
     ).toBeInTheDocument()
-    expect(
-      screen.getByRole('link', { name: /^Plan\W*1 to cook$/ }),
-    ).toBeInTheDocument()
-    await waitFor(() =>
-      expect(rated).toEqual([{ id: bars, verdict: 'regularly' }]),
-    )
+    expect(await planLink(2)).toBeInTheDocument()
   })
 
   it('marks a recipe with a verdict “Cooked again”, and back', async () => {
@@ -82,25 +100,48 @@ describe('the plan', () => {
     const oatsCard = await card('Overnight oats')
     expect(
       (await card('Raspberry oat bars')).queryByRole('button', {
-        name: /Cooked/,
+        name: /Cooked again/,
       }),
     ).toBeNull()
+    const again = await cookedAgain('Overnight oats')
+    expect(again).toHaveAttribute('aria-pressed', 'false')
 
-    await userEvent.click(
-      oatsCard.getByRole('button', { name: 'Cooked again' }),
-    )
+    await userEvent.click(again)
 
-    expect(namesUnder(/Cooked/)).toContain('Overnight oats')
-    const cooked = (await card('Overnight oats')).getByRole('button', {
-      name: '✓ Cooked',
-    })
-    expect(cooked).toHaveAttribute('aria-pressed', 'true')
+    expect(again).toHaveAttribute('aria-pressed', 'true')
+    expect(again).toHaveFocus()
+    expect(oatsCard.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument()
+    expect(await planLink(1)).toBeInTheDocument()
 
-    await userEvent.click(cooked)
+    await userEvent.click(again)
 
-    expect(namesUnder(/To cook/)).toContain('Overnight oats')
+    expect(again).toHaveAttribute('aria-pressed', 'false')
     await waitFor(() =>
       expect(sent).toEqual([`cook ${oats}`, `uncook ${oats}`]),
+    )
+  })
+
+  it('keeps a verdict’s cooking when the plan changes as it saves', async () => {
+    // The plan's answers don't know of the verdict, as if it came first.
+    fakePlan()
+    fakeRatings({ saveMs: 800 })
+    renderApp('/plan')
+    const barsCard = await card('Raspberry oat bars')
+
+    await userEvent.selectOptions(
+      barsCard.getByRole('combobox', { name: /Verdict/ }),
+      'Cooked: Regularly',
+    )
+    await userEvent.click(await cookedAgain('Overnight oats'))
+
+    // The plan's answer comes first, then the verdict's.
+    expect(await planLink(1)).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: 'Plan' }, { timeout: 2000 }),
+    ).toBeInTheDocument()
+    expect(await cookedAgain('Raspberry oat bars')).toHaveAttribute(
+      'aria-pressed',
+      'true',
     )
   })
 
@@ -111,8 +152,8 @@ describe('the plan', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Clear cooked' }))
 
-    expect(screen.queryByRole('region', { name: /Cooked/ })).toBeNull()
-    expect(namesUnder(/To cook/)).toHaveLength(2)
+    expect(screen.queryByRole('region', { name: 'Cooked' })).toBeNull()
+    expect(namesUnder('To cook')).toHaveLength(2)
     await waitFor(() => expect(sent).toEqual(['clear cooked']))
   })
 })

@@ -33,17 +33,17 @@
   background: var(--muted);
 }
 
-/* The verdict takes what the buttons beside it leave. */
+/* The verdict takes what the buttons beside it leave, and they wrap below it
+   before it gets too narrow to read. */
 .cooked {
-  display: grid;
-  grid-auto-columns: auto;
-  grid-auto-flow: column;
-  grid-template-columns: 1fr;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 
 .verdict {
-  width: 100%;
+  flex: 1 1 8rem;
+  min-width: 0;
   font-size: 0.8rem;
 }
 

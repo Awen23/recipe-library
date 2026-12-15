@@ -56,7 +56,9 @@ export function useRate(id: number) {
     },
     // Again, for lists that arrived while it was saving.
     onSuccess: (_saved, change) => {
-      if (isLatest()) show(change)
+      if (!isLatest()) return
+      show(change)
+      cookIfPlanned(change)
     },
     // What's saved is unknown, so it's fetched, and shown in place.
     onError: async () => {

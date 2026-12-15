@@ -11,33 +11,51 @@ import { type Plan as PlanData, useChangePlan, usePlan } from './usePlan'
 export function Plan() {
   const plan = usePlan()
   const change = useChangePlan()
-  // Cooked on this visit, so their notes box stays as they move to "Cooked".
-  const [justCooked, setJustCooked] = useState<ReadonlySet<number>>(new Set())
-  const cooked = (id: number) => setJustCooked((ids) => new Set(ids).add(id))
+  // Each card stays in the list it was first shown in until I come back, so
+  // nothing jumps (or loses focus) as it's cooked: whether it was cooked then.
+  const [placed, setPlaced] = useState<ReadonlyMap<number, boolean>>(new Map())
+  const unplaced = plan.data?.filter((r) => !placed.has(r.id)) ?? []
+  if (unplaced.length > 0) {
+    setPlaced(
+      new Map([
+        ...placed,
+        ...unplaced.map((r) => [r.id, !!r.cooked_at] as const),
+      ]),
+    )
+  }
+  // "Cooked again" brings up the notes box, as a verdict does.
+  const [againIds, setAgainIds] = useState<ReadonlySet<number>>(new Set())
 
-  const toCook = plan.data?.filter((r) => !r.cooked_at) ?? []
-  const done = plan.data?.filter((r) => r.cooked_at) ?? []
+  const data = plan.data ?? []
+  const left = data.filter((r) => !r.cooked_at).length
+  const anyCooked = data.length > left
+  const firstToCook = data.filter((r) => placed.get(r.id) === false)
+  const firstCooked = data.filter((r) => placed.get(r.id) === true)
   const cards = (recipes: PlanData) => (
     <ul className={library.grid}>
       {recipes.map((recipe) => (
         <li key={recipe.id}>
           <RecipeCard
             recipe={recipe}
-            showNotes={justCooked.has(recipe.id)}
-            onCooked={() => cooked(recipe.id)}
+            headingLevel={3}
+            showNotes={againIds.has(recipe.id)}
           >
             {/* With no verdict yet, giving one marks it cooked. */}
-            {recipe.verdict && (
+            {(recipe.verdict || recipe.cooked_at) && (
               <button
                 type="button"
                 className={styles.again}
+                aria-label={`Cooked again: ${recipe.name}`}
                 aria-pressed={!!recipe.cooked_at}
                 onClick={() => {
                   change.mutate({ cook: recipe.id, cooked: !recipe.cooked_at })
-                  if (!recipe.cooked_at) cooked(recipe.id)
+                  if (!recipe.cooked_at) {
+                    setAgainIds((ids) => new Set(ids).add(recipe.id))
+                  }
                 }}
               >
-                {recipe.cooked_at ? '✓ Cooked' : 'Cooked again'}
+                {recipe.cooked_at && <span aria-hidden>✓ </span>}
+                Cooked again
               </button>
             )}
           </RecipeCard>
@@ -50,7 +68,17 @@ export function Plan() {
     <>
       <Header />
       <main className={library.page}>
-        <h1 className={styles.heading}>Plan</h1>
+        <div className={styles.top}>
+          <h1 className={styles.heading}>Plan</h1>
+          {anyCooked && (
+            <button
+              type="button"
+              onClick={() => change.mutate({ clearCooked: true })}
+            >
+              Clear cooked
+            </button>
+          )}
+        </div>
         {plan.isPending && <p className={styles.status}>Loading the plan…</p>}
         {plan.isError && (
           <p role="alert">The plan couldn’t be loaded. Is the API running?</p>
@@ -63,32 +91,23 @@ export function Plan() {
             every starred one from its “Starred” view.
           </p>
         )}
-        {plan.data && plan.data.length > 0 && (
+        {data.length > 0 && left === 0 && (
+          <p className={styles.status}>Everything planned is cooked.</p>
+        )}
+        {firstToCook.length > 0 && (
           <section className={styles.section} aria-labelledby="to-cook">
             <h2 id="to-cook" className={styles.subheading}>
-              To cook ({toCook.length})
+              To cook
             </h2>
-            {toCook.length > 0 ? (
-              cards(toCook)
-            ) : (
-              <p className={styles.status}>Everything planned is cooked.</p>
-            )}
+            {cards(firstToCook)}
           </section>
         )}
-        {done.length > 0 && (
+        {firstCooked.length > 0 && (
           <section className={styles.section} aria-labelledby="cooked">
-            <div className={styles.top}>
-              <h2 id="cooked" className={styles.subheading}>
-                Cooked ({done.length})
-              </h2>
-              <button
-                type="button"
-                onClick={() => change.mutate({ clearCooked: true })}
-              >
-                Clear cooked
-              </button>
-            </div>
-            {cards(done)}
+            <h2 id="cooked" className={styles.subheading}>
+              Cooked
+            </h2>
+            {cards(firstCooked)}
           </section>
         )}
       </main>

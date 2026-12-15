@@ -20,9 +20,18 @@ interface Props {
   onCooked?: () => void
   /** More buttons, beside the verdict. */
   children?: ReactNode
+  /** 3 under a page's own section headings. */
+  headingLevel?: 2 | 3
 }
 
-export function RecipeCard({ recipe, showNotes, onCooked, children }: Props) {
+export function RecipeCard({
+  recipe,
+  showNotes,
+  onCooked,
+  children,
+  headingLevel = 2,
+}: Props) {
+  const Heading = `h${headingLevel}` as const
   // Notes come up once I say I've cooked it, and stay while the card is shown.
   const [cooked, setCooked] = useState(false)
   // Opened over the list, keeping its search and the place scrolled to.
@@ -57,9 +66,9 @@ export function RecipeCard({ recipe, showNotes, onCooked, children }: Props) {
         </Link>
       )}
       <div className={styles.body}>
-        <h2 className={styles.name}>
+        <Heading className={styles.name}>
           <Link {...details}>{recipe.name}</Link>
-        </h2>
+        </Heading>
         <p className={styles.meta} title={recipe.video_title}>
           {recipe.channel} · {recipe.video_title}
         </p>

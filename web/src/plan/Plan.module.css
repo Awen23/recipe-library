@@ -1,5 +1,5 @@
 .heading {
-  margin: 0.5rem 0 1rem;
+  margin: 0;
   font-size: 1.6rem;
 }
 
@@ -15,20 +15,14 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: space-between;
   gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
 }
 
 .subheading {
   margin: 0 0 0.75rem;
   font-size: 1.2rem;
-}
-
-.top > .subheading {
-  margin: 0;
-}
-
-.top + ul {
-  margin-top: 0.75rem;
 }
 
 .again {
