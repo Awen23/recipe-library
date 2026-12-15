@@ -372,7 +372,7 @@ def test_a_recipe_can_be_removed_from_the_plan(
     assert client.delete(f"/api/plan/recipes/{oats}").status_code == 200
 
 
-def test_a_planned_recipe_can_be_marked_cooked(
+def test_a_planned_recipe_can_be_marked_cooked_and_back(
     client: TestClient, split: Engine
 ) -> None:
     oats = recipe_id(split, "Overnight oats")
@@ -381,6 +381,8 @@ def test_a_planned_recipe_can_be_marked_cooked(
     [planned] = client.patch(f"/api/plan/recipes/{oats}", json={"cooked": True}).json()
 
     assert planned["cooked_at"] is not None
+    [planned] = client.patch(f"/api/plan/recipes/{oats}", json={"cooked": False}).json()
+    assert planned["cooked_at"] is None
 
 
 def test_a_verdict_marks_a_planned_recipe_cooked(
