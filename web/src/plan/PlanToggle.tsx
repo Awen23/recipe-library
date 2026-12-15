@@ -37,6 +37,12 @@ export function PlanToggle({ recipe, className }: Props) {
           'Add to plan'
         )}
       </button>
+      {/* Said once tapped: the button's new name may not be. */}
+      <span className="visually-hidden" role="status">
+        {change.isIdle
+          ? ''
+          : `${recipe.name} is ${onPlan ? 'on' : 'off'} the plan.`}
+      </span>
       {change.isError && (
         <span className={styles.error} role="alert">
           That couldn’t be saved.

@@ -31,16 +31,21 @@ export function usePlan<T = Plan>(select?: (plan: Plan) => T) {
 }
 
 /** Whether a change to the plan made since `since` (from `Date.now()`)
- * couldn't be saved, from any button, even one no longer shown. */
+ * couldn't be saved, from any button, even one no longer shown, and none has
+ * been saved after it. */
 export function usePlanFailedSince(since: number): boolean {
-  const failed = useMutationState({
+  const changes = useMutationState({
     filters: {
       mutationKey: ['plan'],
-      status: 'error',
       predicate: (mutation) => mutation.state.submittedAt >= since,
     },
+    select: ({ state }) => ({ at: state.submittedAt, status: state.status }),
   })
-  return failed.length > 0
+  const lastSaved = Math.max(
+    since,
+    ...changes.filter((c) => c.status === 'success').map((c) => c.at),
+  )
+  return changes.some((c) => c.status === 'error' && c.at >= lastSaved)
 }
 
 /** A change to the plan. */

@@ -100,7 +100,7 @@ export function Library() {
             onChange={change}
           />
         </div>
-        {addFailed && (
+        {starred && addFailed && (
           <p role="alert">
             Some starred recipes couldn’t be added to the plan.
           </p>

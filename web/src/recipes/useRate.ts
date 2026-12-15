@@ -55,10 +55,10 @@ export function useRate(id: number) {
       cookIfPlanned(change)
     },
     // Again, for lists that arrived while it was saving.
+    // Cooking is shown whatever else is saving: a plan answer may have hidden it.
     onSuccess: (_saved, change) => {
-      if (!isLatest()) return
-      show(change)
       cookIfPlanned(change)
+      if (isLatest()) show(change)
     },
     // What's saved is unknown, so it's fetched, and shown in place.
     onError: async () => {
@@ -73,9 +73,12 @@ export function useRate(id: number) {
       show({ verdict: saved.verdict })
       show({ starred: saved.starred })
     },
+    // Not the plan: it's kept up to date here, and fetching it again could
+    // undo a plan change still saving.
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: recipeKeys.all,
+        predicate: ({ queryKey }) => queryKey[1] !== 'plan',
         refetchType: 'none',
       }),
   })

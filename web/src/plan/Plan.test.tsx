@@ -145,7 +145,7 @@ describe('the plan', () => {
     )
   })
 
-  it('says when taking a recipe off couldn’t be saved', async () => {
+  it('says when taking a recipe off couldn’t be saved, until a change is', async () => {
     fakePlan()
     server.use(
       http.delete('/api/plan/recipes/:id', () =>
@@ -164,6 +164,14 @@ describe('the plan', () => {
       await screen.findByText('A change to the plan couldn’t be saved.'),
     ).toBeInTheDocument()
     expect(await card('Overnight oats')).toBeTruthy()
+
+    await userEvent.click(await cookedAgain('Overnight oats'))
+
+    await waitFor(() =>
+      expect(
+        screen.queryByText('A change to the plan couldn’t be saved.'),
+      ).toBeNull(),
+    )
   })
 
   it('clears the cooked ones', async () => {
