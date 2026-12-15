@@ -2,6 +2,7 @@ import { Link, linkOptions } from '@tanstack/react-router'
 import { type ReactNode, useState } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
+import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from '../recipes/RatingControls'
 import { NotesBox } from '../recipes/RecipeNotes'
 import { VideoPlayer } from '../recipes/VideoPlayer'
@@ -70,7 +71,10 @@ export function RecipeCard({ recipe, showNotes, onCooked, children }: Props) {
         {!recipe.has_ingredients && (
           <p className={styles.meta}>No ingredient list found</p>
         )}
-        <WatchLink className={styles.watch} recipe={recipe} />
+        <div className={styles.actions}>
+          <WatchLink className={styles.watch} recipe={recipe} />
+          <PlanToggle recipe={recipe} />
+        </div>
         <RatingControls
           recipe={recipe}
           onCooked={() => {

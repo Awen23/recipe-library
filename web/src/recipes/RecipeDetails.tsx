@@ -3,6 +3,7 @@ import { useEffect, useId, useRef } from 'react'
 
 import { ApiError } from '../api/fetch'
 import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
+import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from './RatingControls'
 import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
@@ -102,7 +103,10 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
       <p className={styles.muted}>
         {recipe.channel} · {recipe.video_title}
       </p>
-      <WatchLink className={styles.watch} recipe={recipe} />
+      <div className={styles.actions}>
+        <WatchLink className={styles.watch} recipe={recipe} />
+        <PlanToggle recipe={recipe} />
+      </div>
       <div className={styles.rating}>
         <RatingControls recipe={recipe} />
         <RecipeNotes key={recipe.id} recipe={recipe} />

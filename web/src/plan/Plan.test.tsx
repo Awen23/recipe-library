@@ -50,8 +50,8 @@ describe('the plan', () => {
   })
 
   it('marks a recipe cooked when it’s given a verdict, with its notes', async () => {
-    fakePlan()
     const rated = fakeRatings()
+    fakePlan()
     renderApp('/plan')
     const barsCard = await card('Raspberry oat bars')
 
@@ -60,7 +60,9 @@ describe('the plan', () => {
       'Cooked: Regularly',
     )
 
-    expect(namesUnder(/Cooked/)).toContain('Raspberry oat bars')
+    await waitFor(() =>
+      expect(namesUnder(/Cooked/)).toContain('Raspberry oat bars'),
+    )
     expect(
       (await card('Raspberry oat bars')).getByRole('textbox', {
         name: 'Notes',

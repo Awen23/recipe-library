@@ -44,10 +44,18 @@
   text-overflow: ellipsis;
 }
 
-.watch {
+/* At the bottom, so every card's controls line up. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem 0.75rem;
   margin-top: auto;
   padding-top: 0.3rem;
-  align-self: flex-start;
+}
+
+.watch {
   color: var(--green);
   font-weight: 600;
   font-size: 0.9rem;

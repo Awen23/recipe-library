@@ -4,7 +4,9 @@ import type { PlannedRecipeResponse } from '../api/generated'
 import { plan, recipes, server } from './server'
 
 /** A fake API that keeps the plan, starting with `planned`, and answers each
- * change with it as the real one does. Returns the changes it was sent. */
+ * change with it as the real one does. A verdict marks a planned recipe cooked,
+ * then goes on to `fakeRatings`, if it's set up first. Returns the changes it
+ * was sent. */
 export function fakePlan(planned: PlannedRecipeResponse[] = plan) {
   let stored = [...planned]
   const sent: string[] = []
@@ -41,6 +43,17 @@ export function fakePlan(planned: PlannedRecipeResponse[] = plan) {
             },
       )
       return answer()
+    }),
+    http.put('/api/recipes/:id/verdict', async ({ params, request }) => {
+      const { verdict } = (await request.clone().json()) as {
+        verdict: PlannedRecipeResponse['verdict']
+      }
+      const cookedAt = verdict ? '2026-12-13T19:00:00' : null
+      stored = stored.map((r) =>
+        r.id !== Number(params.id)
+          ? r
+          : { ...r, verdict, cooked_at: r.cooked_at ?? cookedAt },
+      )
     }),
     http.delete('/api/plan/cooked', () => {
       sent.push('clear cooked')

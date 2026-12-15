@@ -4,6 +4,7 @@ import { useCallback } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { Header } from '../Header'
+import { useChangePlan, usePlan } from '../plan/usePlan'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
 import { isFiltered, type LibraryParams, NO_FILTERS, UNRATED } from './params'
@@ -21,6 +22,13 @@ export function Library() {
   const recipes = useRecipes(params)
   const unrated = params.rated === false
   const starred = params.starred === true
+  const planned = usePlan(plannedIds).data
+  const changePlan = useChangePlan()
+  // The starred ones shown, once the plan is known, that aren't on it yet.
+  const starredToAdd =
+    starred && planned
+      ? (recipes.data ?? []).filter((r) => r.starred && !planned.has(r.id))
+      : []
 
   // Each filter or sort change can be undone with the back button; the search
   // replaces itself as it's typed.
@@ -68,6 +76,16 @@ export function Library() {
             >
               <span aria-hidden>★ </span>Starred
             </button>
+            {starredToAdd.length > 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  starredToAdd.forEach((add) => changePlan.mutate({ add }))
+                }
+              >
+                Add {starredToAdd.length} to plan
+              </button>
+            )}
           </div>
           <SortControl
             sort={params.sort}
@@ -103,6 +121,10 @@ export function Library() {
       <Outlet />
     </>
   )
+}
+
+function plannedIds(plan: { id: number }[]): ReadonlySet<number> {
+  return new Set(plan.map((r) => r.id))
 }
 
 function statusText(

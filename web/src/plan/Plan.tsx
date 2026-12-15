@@ -59,7 +59,8 @@ export function Plan() {
         {plan.data?.length === 0 && (
           <p className={styles.status}>
             Nothing’s planned yet. Add recipes from the{' '}
-            <Link to="/">library</Link> with “Add to plan” on their cards.
+            <Link to="/">library</Link> with “Add to plan” on their cards, or
+            every starred one from its “Starred” view.
           </p>
         )}
         {plan.data && plan.data.length > 0 && (
