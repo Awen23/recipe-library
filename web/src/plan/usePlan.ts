@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   addToPlan,
@@ -14,13 +19,28 @@ import { recipeKeys } from '../recipes/recipeKeys'
 export type Plan = PlannedRecipeResponse[]
 
 /** The cooking plan, or what `select` picks from it: one query for every page
- * and card. */
+ * and card. Each change answers with the plan, so it isn't fetched again as
+ * each card comes up, which could undo a change still saving. */
 export function usePlan<T = Plan>(select?: (plan: Plan) => T) {
   return useQuery({
     queryKey: recipeKeys.plan(),
     queryFn: ({ signal }) => getPlan({ signal }),
     select,
+    staleTime: 5 * 60 * 1000,
   })
+}
+
+/** Whether a change to the plan made since `since` (from `Date.now()`)
+ * couldn't be saved, from any button, even one no longer shown. */
+export function usePlanFailedSince(since: number): boolean {
+  const failed = useMutationState({
+    filters: {
+      mutationKey: ['plan'],
+      status: 'error',
+      predicate: (mutation) => mutation.state.submittedAt >= since,
+    },
+  })
+  return failed.length > 0
 }
 
 /** A change to the plan. */

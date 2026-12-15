@@ -12,20 +12,30 @@ export function PlanToggle({ recipe, className }: Props) {
   const planned = usePlan((plan) => plan.some((r) => r.id === recipe.id))
   const change = useChangePlan()
   const onPlan = !!planned.data
-  const text = onPlan ? '✓ On the plan' : 'Add to plan'
   return (
     <span className={[styles.toggle, className].filter(Boolean).join(' ')}>
+      {/* Named for what a tap does, which changes, so not a pressed toggle. */}
       <button
         type="button"
-        aria-label={`${text}: ${recipe.name}`}
-        aria-pressed={onPlan}
+        data-planned={onPlan}
+        aria-label={
+          onPlan
+            ? `On the plan: ${recipe.name}. Take it off`
+            : `Add to plan: ${recipe.name}`
+        }
         // Until the plan has loaded, it isn't known which this is.
         disabled={planned.isPending}
         onClick={() =>
           change.mutate(onPlan ? { remove: recipe.id } : { add: recipe })
         }
       >
-        {text}
+        {onPlan ? (
+          <>
+            <span aria-hidden>✓ </span>On the plan
+          </>
+        ) : (
+          'Add to plan'
+        )}
       </button>
       {change.isError && (
         <span className={styles.error} role="alert">

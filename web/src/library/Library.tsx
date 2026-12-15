@@ -1,6 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query'
 import { getRouteApi, Outlet } from '@tanstack/react-router'
-import { useCallback } from 'react'
+import { useCallback, useState } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { Header } from '../Header'
@@ -24,6 +24,7 @@ export function Library() {
   const starred = params.starred === true
   const planned = usePlan(plannedIds).data
   const changePlan = useChangePlan()
+  const [addFailed, setAddFailed] = useState(false)
   // The starred ones shown, once the plan is known, that aren't on it yet.
   const starredToAdd =
     starred && planned
@@ -79,9 +80,15 @@ export function Library() {
             {starredToAdd.length > 0 && (
               <button
                 type="button"
-                onClick={() =>
-                  starredToAdd.forEach((add) => changePlan.mutate({ add }))
-                }
+                onClick={() => {
+                  setAddFailed(false)
+                  // Each is saved in turn; any of them may fail.
+                  void Promise.allSettled(
+                    starredToAdd.map((add) => changePlan.mutateAsync({ add })),
+                  ).then((results) =>
+                    setAddFailed(results.some((r) => r.status === 'rejected')),
+                  )
+                }}
               >
                 Add {starredToAdd.length} to plan
               </button>
@@ -93,6 +100,11 @@ export function Library() {
             onChange={change}
           />
         </div>
+        {addFailed && (
+          <p role="alert">
+            Some starred recipes couldn’t be added to the plan.
+          </p>
+        )}
         {recipes.isError && (
           <p role="alert">
             The recipes couldn’t be loaded. Is the API running?

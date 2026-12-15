@@ -1,11 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
 import { card, renderApp } from '../test/render'
-import { recipeNamed } from '../test/server'
+import { recipeNamed, server } from '../test/server'
 
 const oats = recipeNamed('Overnight oats').id
 const bars = recipeNamed('Raspberry oat bars').id
@@ -77,9 +78,8 @@ describe('the plan', () => {
   })
 
   it('says when a verdict couldn’t be saved, and shows it uncooked again', async () => {
-    // Refused, so the plan doesn't hear of it.
-    fakePlan()
     fakeRatings({ fail: true })
+    fakePlan()
     renderApp('/plan')
     const barsCard = await card('Raspberry oat bars')
 
@@ -122,9 +122,9 @@ describe('the plan', () => {
   })
 
   it('keeps a verdict’s cooking when the plan changes as it saves', async () => {
-    // The plan's answers don't know of the verdict, as if it came first.
-    fakePlan()
+    // The verdict is saved after the plan's answer, which doesn't have it.
     fakeRatings({ saveMs: 800 })
+    fakePlan()
     renderApp('/plan')
     const barsCard = await card('Raspberry oat bars')
 
@@ -143,6 +143,27 @@ describe('the plan', () => {
       'aria-pressed',
       'true',
     )
+  })
+
+  it('says when taking a recipe off couldn’t be saved', async () => {
+    fakePlan()
+    server.use(
+      http.delete('/api/plan/recipes/:id', () =>
+        HttpResponse.json({ detail: 'Down' }, { status: 500 }),
+      ),
+    )
+    renderApp('/plan')
+
+    await userEvent.click(
+      await screen.findByRole('button', {
+        name: /^On the plan: Overnight oats/,
+      }),
+    )
+
+    expect(
+      await screen.findByText('A change to the plan couldn’t be saved.'),
+    ).toBeInTheDocument()
+    expect(await card('Overnight oats')).toBeTruthy()
   })
 
   it('clears the cooked ones', async () => {

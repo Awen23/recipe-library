@@ -1,14 +1,16 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { delay, http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
 import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
 import { card, renderApp } from '../test/render'
-import { recipeNamed } from '../test/server'
+import { plan, recipeNamed, server } from '../test/server'
 
 const lasagne = recipeNamed('Hearty vegan lasagne').id
 const oats = recipeNamed('Overnight oats').id
+const focaccia = recipeNamed('Overnight focaccia').id
 
 const planLink = (left: number) =>
   screen.findByRole('link', { name: new RegExp(`^Plan\\W*${left} to cook$`) })
@@ -20,11 +22,14 @@ describe('adding to the plan', () => {
     const lasagneCard = await card('Hearty vegan lasagne')
 
     await userEvent.click(
-      lasagneCard.getByRole('button', { name: /^Add to plan/ }),
+      lasagneCard.getByRole('button', {
+        name: 'Add to plan: Hearty vegan lasagne',
+      }),
     )
 
-    const onPlan = lasagneCard.getByRole('button', { name: /^✓ On the plan/ })
-    expect(onPlan).toHaveAttribute('aria-pressed', 'true')
+    const onPlan = lasagneCard.getByRole('button', {
+      name: 'On the plan: Hearty vegan lasagne. Take it off',
+    })
     expect(await planLink(1)).toBeInTheDocument()
 
     await userEvent.click(onPlan)
@@ -43,7 +48,7 @@ describe('adding to the plan', () => {
 
     expect(
       (await card('Overnight oats')).getByRole('button', {
-        name: /^✓ On the plan/,
+        name: /^On the plan/,
       }),
     ).toBeInTheDocument()
     expect(
@@ -51,6 +56,22 @@ describe('adding to the plan', () => {
         name: /^Add to plan/,
       }),
     ).toBeEnabled()
+  })
+
+  it('waits for the plan before it can be used', async () => {
+    server.use(
+      http.get('/api/plan', async () => {
+        await delay('infinite')
+        return HttpResponse.json([])
+      }),
+    )
+    renderApp()
+
+    expect(
+      (await card('Hearty vegan lasagne')).getByRole('button', {
+        name: /^Add to plan/,
+      }),
+    ).toBeDisabled()
   })
 
   it('can be done from a recipe’s details', async () => {
@@ -66,29 +87,51 @@ describe('adding to the plan', () => {
     await waitFor(() => expect(sent).toEqual([`add ${lasagne}`]))
   })
 
-  it('adds every starred recipe from the Starred view', async () => {
+  it('adds the starred recipes not on it yet, from the Starred view', async () => {
     fakeRatings({
       rated: [
         { id: lasagne, starred: true },
+        { id: focaccia, starred: true },
         { id: oats, starred: true },
       ],
     })
-    const sent = fakePlan([])
+    const sent = fakePlan(plan) // oats are on it already
     renderApp('/?starred=true')
 
     await userEvent.click(
       await screen.findByRole('button', { name: 'Add 2 to plan' }),
     )
 
-    expect(await planLink(2)).toBeInTheDocument()
+    expect(await planLink(4)).toBeInTheDocument()
     expect(
       screen.queryByRole('button', { name: /^Add \d+ to plan/ }),
     ).toBeNull()
     await waitFor(() =>
       expect([...sent].sort()).toEqual(
-        [`add ${lasagne}`, `add ${oats}`].sort(),
+        [`add ${lasagne}`, `add ${focaccia}`].sort(),
       ),
     )
+  })
+
+  it('says when some starred recipes couldn’t be added', async () => {
+    fakeRatings({ rated: [{ id: lasagne, starred: true }] })
+    fakePlan([])
+    server.use(
+      http.put('/api/plan/recipes/:id', () =>
+        HttpResponse.json({ detail: 'Down' }, { status: 500 }),
+      ),
+    )
+    renderApp('/?starred=true')
+
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Add 1 to plan' }),
+    )
+
+    expect(
+      await screen.findByText(
+        'Some starred recipes couldn’t be added to the plan.',
+      ),
+    ).toBeInTheDocument()
   })
 
   it('counts a recipe given a verdict in the library as cooked', async () => {

@@ -5,12 +5,20 @@ import { Header } from '../Header'
 import { RecipeCard } from '../library/RecipeCard'
 import library from '../library/Library.module.css'
 import styles from './Plan.module.css'
-import { type Plan as PlanData, useChangePlan, usePlan } from './usePlan'
+import {
+  type Plan as PlanData,
+  useChangePlan,
+  usePlan,
+  usePlanFailedSince,
+} from './usePlan'
 
 /** What I'm going to cook, and what I've cooked since it was planned. */
 export function Plan() {
   const plan = usePlan()
   const change = useChangePlan()
+  // Taking a card off unmounts its button, so its error is shown here.
+  const [openedAt] = useState(Date.now)
+  const failed = usePlanFailedSince(openedAt)
   // Each card stays in the list it was first shown in until I come back, so
   // nothing jumps (or loses focus) as it's cooked: whether it was cooked then.
   const [placed, setPlaced] = useState<ReadonlyMap<number, boolean>>(new Map())
@@ -83,7 +91,7 @@ export function Plan() {
         {plan.isError && (
           <p role="alert">The plan couldn’t be loaded. Is the API running?</p>
         )}
-        {change.isError && <p role="alert">That couldn’t be saved.</p>}
+        {failed && <p role="alert">A change to the plan couldn’t be saved.</p>}
         {plan.data?.length === 0 && (
           <p className={styles.status}>
             Nothing’s planned yet. Add recipes from the{' '}
