@@ -14,6 +14,7 @@ import {
   type LibraryParams,
   parseLibraryParams,
 } from './library/params'
+import { Plan } from './plan/Plan'
 import { parseQuery, stringifyQuery } from './urlQuery'
 import { RecipeDetails } from './recipes/RecipeDetails'
 import {
@@ -62,8 +63,16 @@ const statsRoute = createRoute({
   component: lazyRouteComponent(() => import('./stats/Stats'), 'Stats'),
 })
 
+/** What I'm going to cook. */
+const planRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: 'plan',
+  component: Plan,
+})
+
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
+  planRoute,
   statsRoute,
 ])
 

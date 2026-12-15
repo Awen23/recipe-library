@@ -3,14 +3,14 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getRecipe,
   type Interest,
-  type RecipeDetailsResponse,
-  type RecipeSummaryResponse,
+  type PlannedRecipeResponse,
   setInterest,
   setStarred,
   setVerdict,
   type Verdict,
 } from '../api/generated'
 import { recipeKeys } from './recipeKeys'
+import { showChange } from './showChange'
 
 /** One rating to set, or to clear with null, or a star to put on or take off. */
 export type RatingChange =
@@ -20,21 +20,20 @@ export type RatingChange =
 
 /** Rate recipe `id`. It shows at once; lists keep the card where it is, even
  * if it no longer belongs, so nothing jumps, and are fetched again when next
- * shown. */
+ * shown. A verdict marks it cooked on the plan, as the API does. */
 export function useRate(id: number) {
   const queryClient = useQueryClient()
   const mutationKey = ['rate', id]
-  const show = (change: RatingChange) => {
-    queryClient.setQueriesData<RecipeSummaryResponse[]>(
-      { queryKey: recipeKeys.lists() },
-      (list) =>
-        list?.map((recipe) =>
-          recipe.id === id ? { ...recipe, ...change } : recipe,
+  const show = (change: RatingChange) => showChange(queryClient, id, change)
+  const cookIfPlanned = (change: RatingChange) => {
+    if (!('verdict' in change) || !change.verdict) return
+    const cookedAt = new Date().toISOString()
+    queryClient.setQueryData<PlannedRecipeResponse[]>(
+      recipeKeys.plan(),
+      (plan) =>
+        plan?.map((r) =>
+          r.id === id && !r.cooked_at ? { ...r, cooked_at: cookedAt } : r,
         ),
-    )
-    queryClient.setQueryData<RecipeDetailsResponse>(
-      recipeKeys.detail(id),
-      (recipe) => recipe && { ...recipe, ...change },
     )
   }
   // Whether this is the recipe's only rating still saving: a newer one shows
@@ -51,7 +50,10 @@ export function useRate(id: number) {
         : 'verdict' in change
           ? setVerdict(id, change)
           : setStarred(id, change),
-    onMutate: show,
+    onMutate: (change) => {
+      show(change)
+      cookIfPlanned(change)
+    },
     // Again, for lists that arrived while it was saving.
     onSuccess: (_saved, change) => {
       if (isLatest()) show(change)
@@ -59,6 +61,7 @@ export function useRate(id: number) {
     // What's saved is unknown, so it's fetched, and shown in place.
     onError: async () => {
       if (!isLatest()) return
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.plan() })
       const saved = await queryClient.fetchQuery({
         queryKey: recipeKeys.detail(id),
         queryFn: () => getRecipe(id),

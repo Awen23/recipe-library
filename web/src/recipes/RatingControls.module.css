@@ -33,9 +33,12 @@
   background: var(--muted);
 }
 
+/* The verdict takes what the buttons beside it leave. */
 .cooked {
   display: grid;
-  grid-template-columns: 1fr auto;
+  grid-auto-columns: auto;
+  grid-auto-flow: column;
+  grid-template-columns: 1fr;
   gap: 0.35rem;
 }
 

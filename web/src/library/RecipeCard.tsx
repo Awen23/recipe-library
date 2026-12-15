@@ -1,5 +1,5 @@
 import { Link, linkOptions } from '@tanstack/react-router'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { RatingControls } from '../recipes/RatingControls'
@@ -13,9 +13,15 @@ const THUMBNAIL_SIZES = '(width < 36rem) 8rem, 20rem'
 
 interface Props {
   recipe: RecipeSummaryResponse
+  /** Show the notes box, as if a verdict had just been given here. */
+  showNotes?: boolean
+  /** Called when a verdict is chosen. */
+  onCooked?: () => void
+  /** More buttons, beside the verdict. */
+  children?: ReactNode
 }
 
-export function RecipeCard({ recipe }: Props) {
+export function RecipeCard({ recipe, showNotes, onCooked, children }: Props) {
   // Notes come up once I say I've cooked it, and stay while the card is shown.
   const [cooked, setCooked] = useState(false)
   // Opened over the list, keeping its search and the place scrolled to.
@@ -65,8 +71,16 @@ export function RecipeCard({ recipe }: Props) {
           <p className={styles.meta}>No ingredient list found</p>
         )}
         <WatchLink className={styles.watch} recipe={recipe} />
-        <RatingControls recipe={recipe} onCooked={() => setCooked(true)} />
-        {cooked && <NotesBox recipe={recipe} />}
+        <RatingControls
+          recipe={recipe}
+          onCooked={() => {
+            setCooked(true)
+            onCooked?.()
+          }}
+        >
+          {children}
+        </RatingControls>
+        {(cooked || showNotes) && <NotesBox recipe={recipe} />}
       </div>
     </article>
   )
