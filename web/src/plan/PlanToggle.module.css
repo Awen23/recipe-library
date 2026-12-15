@@ -11,7 +11,7 @@
   white-space: nowrap;
 }
 
-.toggle > [data-planned='true'] {
+:is(.toggle, .compact) > [data-planned='true'] {
   border-color: var(--green);
   background: var(--surface);
   color: var(--green);
@@ -24,6 +24,29 @@
 
 @media (pointer: coarse) {
   .toggle > button {
+    min-height: 2.75rem;
+  }
+}
+
+/* In the verdict row beside the star, and its size: the row wraps its error. */
+.compact {
+  display: contents;
+}
+
+.compact > button {
+  min-width: 2.25rem;
+  padding: 0 0.6rem;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.compact > .error {
+  flex-basis: 100%;
+}
+
+@media (pointer: coarse) {
+  .compact > button {
+    min-width: 2.75rem;
     min-height: 2.75rem;
   }
 }

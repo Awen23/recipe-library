@@ -17,6 +17,18 @@ describe('a recipe card', () => {
     ).toBeInTheDocument()
   })
 
+  it('links to YouTube from its thumbnail, until the video plays here', async () => {
+    renderApp()
+    const lasagne = await card('Hearty vegan lasagne')
+    const youtube = /^YouTube: Watch from 14:17/
+
+    expect(lasagne.getByRole('link', { name: youtube })).toBeInTheDocument()
+
+    await userEvent.click(lasagne.getByRole('button', { name: /^Play / }))
+
+    expect(lasagne.queryByRole('link', { name: youtube })).toBeNull()
+  })
+
   it('says when a video is just this recipe, or has no ingredient list', async () => {
     renderApp()
     const sausage = await card('Spicy seitan sausage')

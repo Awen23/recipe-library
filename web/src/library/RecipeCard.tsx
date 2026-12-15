@@ -41,6 +41,8 @@ export function RecipeCard({
     search: true,
     resetScroll: false,
   })
+  // On the thumbnail, so it takes no row of its own.
+  const youtube = <WatchLink className={styles.youtube} recipe={recipe} short />
   return (
     <article
       className={styles.card}
@@ -51,19 +53,23 @@ export function RecipeCard({
           className={styles.thumbnail}
           recipe={recipe}
           sizes={THUMBNAIL_SIZES}
+          corner={youtube}
         />
       ) : (
-        // A second way to the same recipe, so it's left out of tabbing.
-        <Link {...details} tabIndex={-1} aria-hidden>
-          <img
-            className={styles.thumbnail}
-            src={recipe.thumbnail_url}
-            srcSet={thumbnailSrcSet(recipe.video_id)}
-            sizes={THUMBNAIL_SIZES}
-            alt=""
-            loading="lazy"
-          />
-        </Link>
+        <div className={styles.media}>
+          {/* A second way to the same recipe, so it's left out of tabbing. */}
+          <Link {...details} tabIndex={-1} aria-hidden>
+            <img
+              className={styles.thumbnail}
+              src={recipe.thumbnail_url}
+              srcSet={thumbnailSrcSet(recipe.video_id)}
+              sizes={THUMBNAIL_SIZES}
+              alt=""
+              loading="lazy"
+            />
+          </Link>
+          {youtube}
+        </div>
       )}
       <div className={styles.body}>
         <Heading className={styles.name}>
@@ -80,17 +86,15 @@ export function RecipeCard({
         {!recipe.has_ingredients && (
           <p className={styles.meta}>No ingredient list found</p>
         )}
-        <div className={styles.actions}>
-          <WatchLink className={styles.watch} recipe={recipe} />
-          <PlanToggle recipe={recipe} />
-        </div>
         <RatingControls
+          className={styles.controls}
           recipe={recipe}
           onCooked={() => {
             setCooked(true)
             onCooked?.()
           }}
         >
+          <PlanToggle recipe={recipe} compact />
           {children}
         </RatingControls>
         {(cooked || showNotes) && <NotesBox recipe={recipe} />}
