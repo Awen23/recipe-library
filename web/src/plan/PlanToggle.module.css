@@ -38,6 +38,7 @@
   align-items: center;
   justify-content: center;
   min-width: 2.25rem;
+  min-height: 2rem; /* where nothing beside it sets its height */
   padding: 0 0.6rem;
 }
 
@@ -52,7 +53,7 @@
 
 @media (pointer: coarse) {
   .compact > button {
-    min-width: 2.75rem;
+    min-width: 2.5rem; /* the star's */
     min-height: 2.75rem;
   }
 }

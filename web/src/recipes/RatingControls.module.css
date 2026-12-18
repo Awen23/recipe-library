@@ -78,7 +78,9 @@
     min-height: 2.75rem;
   }
 
+  /* A little narrower than tall, so the star and "+" fit beside the verdict
+     on most phones. */
   .star {
-    min-width: 2.75rem;
+    min-width: 2.5rem;
   }
 }
