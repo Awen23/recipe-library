@@ -4,8 +4,6 @@ import { useCallback } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { Header } from '../Header'
-import { plannedIds, useAddAll } from '../plan/useAddAll'
-import { usePlan } from '../plan/usePlan'
 import { Filters } from './Filters'
 import styles from './Library.module.css'
 import { isFiltered, type LibraryParams, NO_FILTERS, UNRATED } from './params'
@@ -23,13 +21,6 @@ export function Library() {
   const recipes = useRecipes(params)
   const unrated = params.rated === false
   const starred = params.starred === true
-  const planned = usePlan(plannedIds).data
-  const { addAll, failed: addFailed } = useAddAll()
-  // The starred ones shown, once the plan is known, that aren't on it yet.
-  const starredToAdd =
-    starred && planned
-      ? (recipes.data ?? []).filter((r) => r.starred && !planned.has(r.id))
-      : []
 
   // Each filter or sort change can be undone with the back button; the search
   // replaces itself as it's typed.
@@ -77,11 +68,6 @@ export function Library() {
             >
               <span aria-hidden>★ </span>Starred
             </button>
-            {starredToAdd.length > 0 && (
-              <button type="button" onClick={() => addAll(starredToAdd)}>
-                Add {starredToAdd.length} to plan
-              </button>
-            )}
           </div>
           <SortControl
             sort={params.sort}
@@ -89,11 +75,6 @@ export function Library() {
             onChange={change}
           />
         </div>
-        {starred && addFailed && (
-          <p role="alert">
-            Some starred recipes couldn’t be added to the plan.
-          </p>
-        )}
         {recipes.isError && (
           <p role="alert">
             The recipes couldn’t be loaded. Is the API running?

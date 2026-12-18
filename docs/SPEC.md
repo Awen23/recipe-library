@@ -245,7 +245,7 @@ A UI I can use every day to find something to cook: search and filter the librar
 6. **One round of feedback** on how it looks and works:
    - Purple and green branding: a header band with a logo, in light and dark.
    - **"Recently added"** is the default sort: the newest videos in the playlist first, each video's recipes together in video order. Videos now keep when they were added to the playlist.
-   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding still link to YouTube.
+   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding link to YouTube from their details.
    - The rating buttons line up as an even row. Other rating levels were considered, and the current ones kept.
 
 *Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.
@@ -343,8 +343,8 @@ The PRs build on Phase 6's shared header.
    - `DELETE /api/plan/cooked`: clear the cooked ones.
 
    There's one plan, so its paths need no ID. Each change answers with the plan.
-4. **The "Plan" page** at `/plan`, with a "Plan" link in the header showing how many are left to cook. Recipes to cook come first, then those cooked, with "Clear cooked"; a card cooked while I'm on the page stays where it is until I come back, so nothing jumps. They're shown as cards with the same rating controls as the library's, so giving a verdict there marks it cooked and brings up its notes box. A recipe that already has a verdict gets a "Cooked again" button beside it. With nothing planned, it says how to add recipes.
-5. **Adding to the plan:** a toggle on each card and in a recipe's details ("Add to plan", "On the plan"). Starred recipes are added from the "Starred" view. The UI fetches the plan once, and each card reads whether it's on it from that query (TanStack Query's `select`), so adding or removing changes one cached entry, and only the card that changed is drawn again. Giving a verdict to a recipe on the plan updates that query too, so the page and the header's count follow. Rejected: an `on_plan` field on every recipe `GET /recipes` sends, which would mean patching every cached list on each toggle.
+4. **The "Plan" page** at `/plan`, with a "Plan" link in the header showing how many are left to cook. Recipes to cook come first, then those cooked, with "Clear cooked"; a card cooked while I'm on the page stays where it is until I come back, so nothing jumps. They're shown as cards with the same rating controls as the library's, so giving a verdict there marks it cooked and brings up its notes box. A recipe that already has a verdict gets a "Cooked again" button beside it. An "Add recipes" panel lists my starred recipes and searches any other, each with the same "+"; it's open while nothing's planned, and its search is kept in the URL so opening a recipe and closing it comes back to it.
+5. **Adding to the plan:** a "+" beside each card's star ("✓" once it's on), and "Add to plan" / "On the plan" in a recipe's details. There's no "add all": I don't cook everything I've starred or searched for. The UI fetches the plan once, and each card reads whether it's on it from that query (TanStack Query's `select`), so adding or removing changes one cached entry, and only the card that changed is drawn again. Giving a verdict to a recipe on the plan updates that query too, so the page and the header's count follow. Rejected: an `on_plan` field on every recipe `GET /recipes` sends, which would mean patching every cached list on each toggle.
 
 Cleared recipes are kept, but not shown.
 

@@ -1,5 +1,3 @@
-import type { ReactNode } from 'react'
-
 import type { RecipeSummaryResponse } from '../api/generated'
 import { usePlaying } from './usePlaying'
 import styles from './VideoPlayer.module.css'
@@ -12,13 +10,11 @@ interface Props {
   >
   sizes: string
   className?: string
-  /** Over the thumbnail, such as a link, until it plays. */
-  corner?: ReactNode
 }
 
 /** The video's thumbnail, with a button that plays it here from the recipe's
  * start. Only for videos whose creator lets other sites play them. */
-export function VideoPlayer({ recipe, sizes, className, corner }: Props) {
+export function VideoPlayer({ recipe, sizes, className }: Props) {
   const [playing, play] = usePlaying()
   const start = recipe.start_seconds
   return (
@@ -56,7 +52,6 @@ export function VideoPlayer({ recipe, sizes, className, corner }: Props) {
               {start !== null && `, from ${formatTime(start)}`}
             </span>
           </button>
-          {corner}
         </>
       )}
     </div>

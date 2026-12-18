@@ -50,46 +50,14 @@
   padding-top: 0.3rem;
 }
 
-/* A thumbnail that can't play here, with the link to YouTube in a corner. */
-.media {
-  position: relative;
-}
-
+/* A thumbnail that can't play here, the height of a phone's card. */
 .still {
   display: block;
   height: 100%;
 }
 
-.youtube {
-  position: absolute;
-  right: 0.4rem;
-  bottom: 0.4rem;
-  padding: 0.15rem 0.5rem;
-  border-radius: var(--radius-pill);
-  background: rgb(0 0 0 / 0.65);
-  color: #fff;
-  font-size: 0.75rem;
-  font-weight: 600;
-  white-space: nowrap;
-  text-decoration: none;
-}
-
-.youtube:hover,
-.youtube:focus-visible {
-  background: var(--brand);
-}
-
-@media (pointer: coarse) {
-  .youtube {
-    right: 0.25rem;
-    bottom: 0.25rem;
-    padding: 0.45rem 0.65rem;
-  }
-}
-
 /* Still here until the list changes, but faded: it won't be next time. */
-.card[data-interest='not_for_me']
-  :is(.thumbnail:not([data-playing]), .media > .youtube, .name) {
+.card[data-interest='not_for_me'] :is(.thumbnail:not([data-playing]), .name) {
   opacity: 0.45;
 }
 
@@ -113,15 +81,8 @@
     height: auto;
   }
 
-  .media,
   .thumbnail {
     height: 100%;
-  }
-
-  /* Not as wide as the thumbnail's 16:9 at the card's height would be. */
-  .media {
-    min-width: 0;
-    overflow: hidden;
   }
 
   .body {

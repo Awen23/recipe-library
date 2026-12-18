@@ -1,5 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useSyncExternalStore } from 'react'
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   addToPlan,
@@ -26,27 +30,22 @@ export function usePlan<T = Plan>(select?: (plan: Plan) => T) {
   })
 }
 
-// When a change to the plan last failed, or 0 once one made after it is saved.
-// Changes made at once, like "Add all", don't clear each other's failures.
-let failedAt = 0
-const failureListeners = new Set<() => void>()
-function setFailedAt(at: number) {
-  failedAt = at
-  failureListeners.forEach((listener) => listener())
-}
-
-/** Whether a change to the plan couldn't be saved since `since` (from
- * `Date.now()`), from any button, even one no longer shown, and no change made
- * after it has been saved. */
+/** Whether a change to the plan made since `since` (from `Date.now()`)
+ * couldn't be saved, from any button, even one no longer shown, and none has
+ * been saved after it. */
 export function usePlanFailedSince(since: number): boolean {
-  const at = useSyncExternalStore(
-    (listener) => {
-      failureListeners.add(listener)
-      return () => failureListeners.delete(listener)
+  const changes = useMutationState({
+    filters: {
+      mutationKey: ['plan'],
+      predicate: (mutation) => mutation.state.submittedAt >= since,
     },
-    () => failedAt,
+    select: ({ state }) => ({ at: state.submittedAt, status: state.status }),
+  })
+  const lastSaved = Math.max(
+    since,
+    ...changes.filter((c) => c.status === 'success').map((c) => c.at),
   )
-  return at > 0 && at >= since
+  return changes.some((c) => c.status === 'error' && c.at >= lastSaved)
 }
 
 /** A change to the plan. */
@@ -77,20 +76,16 @@ export function useChangePlan() {
             ? setCooked(change.cook, { cooked: change.cooked })
             : clearCooked(),
     onMutate: async (change) => {
-      const madeAt = Date.now()
       await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData<Plan>(
         queryKey,
         (plan) => plan && changed(plan, change),
       )
-      return { madeAt }
     },
-    onSuccess: (plan, _change, context) => {
-      if (failedAt && context && context.madeAt > failedAt) setFailedAt(0)
+    onSuccess: (plan) => {
       if (isLatest()) queryClient.setQueryData(queryKey, plan)
     },
     onError: () => {
-      setFailedAt(Date.now())
       if (isLatest()) void queryClient.invalidateQueries({ queryKey })
     },
   })

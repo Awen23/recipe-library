@@ -32,30 +32,31 @@ function answerStarredAndSearches() {
 }
 
 const panel = () => within(screen.getByText('Add recipes').closest('details')!)
+const findPanel = async () =>
+  within((await screen.findByText('Add recipes')).closest('details')!)
 
 describe('adding recipes from the plan', () => {
-  it('opens with my starred recipes when nothing’s planned, to add them all', async () => {
+  it('opens with my starred recipes when nothing’s planned, and stays open', async () => {
     answerStarredAndSearches()
     const sent = fakePlan([])
     renderApp('/plan')
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Add all 2 starred' }),
+      await (
+        await findPanel()
+      ).findByRole('button', { name: `Add to plan: ${oats.name}` }),
     )
 
     expect(
-      await screen.findByRole('link', { name: /^Plan\W*2 to cook$/ }),
+      await screen.findByRole('link', { name: /^Plan\W*1 to cook$/ }),
     ).toBeInTheDocument()
-    await waitFor(() =>
-      expect([...sent].sort()).toEqual(
-        [`add ${lasagne.id}`, `add ${oats.id}`].sort(),
-      ),
-    )
-    // Still open to add more, with nothing starred left to add.
+    await waitFor(() => expect(sent).toEqual([`add ${oats.id}`]))
     expect(screen.getByText('Add recipes').closest('details')).toHaveAttribute(
       'open',
     )
-    expect(screen.queryByRole('button', { name: /^Add all/ })).toBeNull()
+    expect(
+      panel().getByRole('button', { name: `Add to plan: ${lasagne.name}` }),
+    ).toBeInTheDocument()
   })
 
   it('finds any recipe by searching, to add it', async () => {
@@ -68,7 +69,9 @@ describe('adding recipes from the plan', () => {
       'focaccia',
     )
     await userEvent.click(
-      await panel().findByRole('button', {
+      await (
+        await findPanel()
+      ).findByRole('button', {
         name: 'Add to plan: Overnight focaccia',
       }),
     )
@@ -89,7 +92,9 @@ describe('adding recipes from the plan', () => {
     )
     fakePlan([])
     renderApp('/plan')
-    await screen.findByRole('button', { name: 'Add all 2 starred' })
+    await (
+      await findPanel()
+    ).findByRole('button', { name: `Add to plan: ${lasagne.name}` })
 
     await userEvent.type(
       screen.getByRole('searchbox', { name: 'Search recipes to add' }),
@@ -107,7 +112,7 @@ describe('adding recipes from the plan', () => {
     renderApp('/plan?add=true&find=enchiladas')
     const enchiladas = 'Tofu enchiladas'
     const toggle = async (name: RegExp) =>
-      userEvent.click(await panel().findByRole('button', { name }))
+      userEvent.click(await (await findPanel()).findByRole('button', { name }))
     await screen.findByRole('searchbox', { name: 'Search recipes to add' })
 
     await toggle(new RegExp(`^On the plan: ${enchiladas}`))
@@ -121,7 +126,7 @@ describe('adding recipes from the plan', () => {
     ).toBeInTheDocument()
   })
 
-  it('says when some of “Add all” couldn’t be saved', async () => {
+  it('says when a recipe couldn’t be added, once, for the page', async () => {
     answerStarredAndSearches()
     fakePlan([])
     server.use(
@@ -132,15 +137,17 @@ describe('adding recipes from the plan', () => {
     renderApp('/plan')
 
     await userEvent.click(
-      await screen.findByRole('button', { name: 'Add all 2 starred' }),
+      await (
+        await findPanel()
+      ).findByRole('button', {
+        name: `Add to plan: ${lasagne.name}`,
+      }),
     )
 
     expect(
       await screen.findByText('A change to the plan couldn’t be saved.'),
     ).toBeInTheDocument()
-    expect(
-      await screen.findByRole('link', { name: /^Plan\W*1 to cook$/ }),
-    ).toBeInTheDocument()
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
   it('comes back as it was after opening one of its recipes', async () => {
@@ -154,7 +161,9 @@ describe('adding recipes from the plan', () => {
     )
 
     await userEvent.click(
-      await panel().findByRole('link', { name: 'Overnight focaccia' }),
+      await (
+        await findPanel()
+      ).findByRole('link', { name: 'Overnight focaccia' }),
     )
     await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
 
@@ -162,7 +171,9 @@ describe('adding recipes from the plan', () => {
       await screen.findByRole('searchbox', { name: 'Search recipes to add' }),
     ).toHaveValue('focaccia')
     expect(
-      await panel().findByRole('button', { name: /Overnight focaccia$/ }),
+      await (
+        await findPanel()
+      ).findByRole('button', { name: /Overnight focaccia$/ }),
     ).toBeInTheDocument()
   })
 
@@ -170,7 +181,9 @@ describe('adding recipes from the plan', () => {
     answerStarredAndSearches()
     fakePlan([])
     renderApp('/plan')
-    await screen.findByRole('button', { name: 'Add all 2 starred' })
+    await (
+      await findPanel()
+    ).findByRole('button', { name: `Add to plan: ${lasagne.name}` })
 
     await userEvent.click(screen.getByText('Add recipes'))
 

@@ -6,11 +6,9 @@ import { describe, expect, it } from 'vitest'
 import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
 import { card, renderApp } from '../test/render'
-import { plan, recipeNamed, server } from '../test/server'
+import { recipeNamed, server } from '../test/server'
 
 const lasagne = recipeNamed('Hearty vegan lasagne').id
-const oats = recipeNamed('Overnight oats').id
-const focaccia = recipeNamed('Overnight focaccia').id
 
 const planLink = (left: number) =>
   screen.findByRole('link', { name: new RegExp(`^Plan\\W*${left} to cook$`) })
@@ -85,53 +83,6 @@ describe('adding to the plan', () => {
     )
 
     await waitFor(() => expect(sent).toEqual([`add ${lasagne}`]))
-  })
-
-  it('adds the starred recipes not on it yet, from the Starred view', async () => {
-    fakeRatings({
-      rated: [
-        { id: lasagne, starred: true },
-        { id: focaccia, starred: true },
-        { id: oats, starred: true },
-      ],
-    })
-    const sent = fakePlan(plan) // oats are on it already
-    renderApp('/?starred=true')
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Add 2 to plan' }),
-    )
-
-    expect(await planLink(4)).toBeInTheDocument()
-    expect(
-      screen.queryByRole('button', { name: /^Add \d+ to plan/ }),
-    ).toBeNull()
-    await waitFor(() =>
-      expect([...sent].sort()).toEqual(
-        [`add ${lasagne}`, `add ${focaccia}`].sort(),
-      ),
-    )
-  })
-
-  it('says when some starred recipes couldn’t be added', async () => {
-    fakeRatings({ rated: [{ id: lasagne, starred: true }] })
-    fakePlan([])
-    server.use(
-      http.put('/api/plan/recipes/:id', () =>
-        HttpResponse.json({ detail: 'Down' }, { status: 500 }),
-      ),
-    )
-    renderApp('/?starred=true')
-
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Add 1 to plan' }),
-    )
-
-    expect(
-      await screen.findByText(
-        'Some starred recipes couldn’t be added to the plan.',
-      ),
-    ).toBeInTheDocument()
   })
 
   it('counts a recipe given a verdict in the library as cooked', async () => {

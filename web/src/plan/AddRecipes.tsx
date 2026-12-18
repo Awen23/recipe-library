@@ -7,8 +7,6 @@ import { recipeKeys } from '../recipes/recipeKeys'
 import { thumbnailSrcSet } from '../recipes/youtube'
 import styles from './AddRecipes.module.css'
 import { PlanToggle } from './PlanToggle'
-import { plannedIds, useAddAll } from './useAddAll'
-import { usePlan } from './usePlan'
 
 interface Props {
   search: string
@@ -24,29 +22,16 @@ export function AddRecipes({ search, onSearch }: Props) {
     queryFn: ({ signal }) => listRecipes(query, { signal }),
     placeholderData: keepPreviousData,
   })
-  const planned = usePlan(plannedIds).data
-  // Its failures are said by the page, as any change to the plan's are.
-  const { addAll } = useAddAll()
   const recipes = found.data ?? []
-  const toAdd = planned
-    ? recipes.filter((r) => r.starred && !planned.has(r.id))
-    : []
 
   return (
     <div className={styles.add}>
-      <div className={styles.top}>
-        <SearchBox
-          className={styles.search}
-          label="Search recipes to add"
-          value={search}
-          onSearch={onSearch}
-        />
-        {!search && !found.isPlaceholderData && toAdd.length > 0 && (
-          <button type="button" onClick={() => addAll(toAdd)}>
-            Add all {toAdd.length} starred
-          </button>
-        )}
-      </div>
+      <SearchBox
+        className={styles.search}
+        label="Search recipes to add"
+        value={search}
+        onSearch={onSearch}
+      />
       <p className={styles.status} aria-live="polite">
         {found.isPlaceholderData
           ? 'Searching…'
@@ -74,6 +59,7 @@ export function AddRecipes({ search, onSearch }: Props) {
                 </Link>
                 <span className={styles.channel}>{recipe.channel}</span>
               </div>
+              {/* Its failures are said by the page, as any change to the plan's are. */}
               <PlanToggle recipe={recipe} compact showError={false} />
             </li>
           ))}

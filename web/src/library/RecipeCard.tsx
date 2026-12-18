@@ -6,7 +6,6 @@ import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from '../recipes/RatingControls'
 import { NotesBox } from '../recipes/RecipeNotes'
 import { VideoPlayer } from '../recipes/VideoPlayer'
-import { WatchLink } from '../recipes/WatchLink'
 import { thumbnailSrcSet } from '../recipes/youtube'
 import styles from './RecipeCard.module.css'
 
@@ -41,15 +40,6 @@ export function RecipeCard({
     search: true,
     resetScroll: false,
   })
-  // On the thumbnail, so it takes no row of its own.
-  // A video that plays here shows its start on the play button.
-  const youtube = (
-    <WatchLink
-      className={styles.youtube}
-      recipe={recipe}
-      short={recipe.embeddable ? 'plain' : 'timed'}
-    />
-  )
   return (
     <article
       className={styles.card}
@@ -60,23 +50,20 @@ export function RecipeCard({
           className={styles.thumbnail}
           recipe={recipe}
           sizes={THUMBNAIL_SIZES}
-          corner={youtube}
         />
       ) : (
-        <div className={styles.media}>
-          {/* A second way to the same recipe, so it's left out of tabbing. */}
-          <Link {...details} className={styles.still} tabIndex={-1} aria-hidden>
-            <img
-              className={styles.thumbnail}
-              src={recipe.thumbnail_url}
-              srcSet={thumbnailSrcSet(recipe.video_id)}
-              sizes={THUMBNAIL_SIZES}
-              alt=""
-              loading="lazy"
-            />
-          </Link>
-          {youtube}
-        </div>
+        // A second way to the same recipe, so it's left out of tabbing. Its
+        // details link to YouTube, as the player does once it plays.
+        <Link {...details} className={styles.still} tabIndex={-1} aria-hidden>
+          <img
+            className={styles.thumbnail}
+            src={recipe.thumbnail_url}
+            srcSet={thumbnailSrcSet(recipe.video_id)}
+            sizes={THUMBNAIL_SIZES}
+            alt=""
+            loading="lazy"
+          />
+        </Link>
       )}
       <div className={styles.body}>
         <Heading className={styles.name}>
