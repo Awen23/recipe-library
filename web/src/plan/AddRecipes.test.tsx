@@ -150,6 +150,36 @@ describe('adding recipes from the plan', () => {
     expect(screen.getAllByRole('alert')).toHaveLength(1)
   })
 
+  it('still says so when the next tap, made before it failed, is saved', async () => {
+    answerStarredAndSearches()
+    fakePlan([])
+    server.use(
+      http.put(`/api/plan/recipes/${lasagne.id}`, async () => {
+        await delay(300)
+        return HttpResponse.json({ detail: 'Down' }, { status: 500 })
+      }),
+    )
+    renderApp('/plan')
+    const add = async (name: string) =>
+      userEvent.click(
+        await (
+          await findPanel()
+        ).findByRole('button', {
+          name: `Add to plan: ${name}`,
+        }),
+      )
+
+    await add(lasagne.name)
+    await add(oats.name)
+
+    expect(
+      await screen.findByRole('link', { name: /^Plan\W*1 to cook$/ }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText('A change to the plan couldn’t be saved.'),
+    ).toBeInTheDocument()
+  })
+
   it('comes back as it was after opening one of its recipes', async () => {
     answerStarredAndSearches()
     fakePlan(plan)

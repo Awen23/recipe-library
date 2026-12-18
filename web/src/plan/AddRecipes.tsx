@@ -27,7 +27,6 @@ export function AddRecipes({ search, onSearch }: Props) {
   return (
     <div className={styles.add}>
       <SearchBox
-        className={styles.search}
         label="Search recipes to add"
         value={search}
         onSearch={onSearch}
