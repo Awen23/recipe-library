@@ -1,8 +1,11 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 
 import { server } from './server'
+
+// The app's first render can take over a second when the machine is busy.
+configure({ asyncUtilTimeout: 3000 })
 
 // jsdom has no scrolling; the router scrolls to the top on each page.
 window.scrollTo = () => {}

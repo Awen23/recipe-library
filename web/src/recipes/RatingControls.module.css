@@ -1,6 +1,7 @@
 /* Three equal buttons over a menu and a star as wide, so every card lines up. */
 .rating {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never wider than the card */
   gap: 0.35rem;
   max-width: 22rem;
 }
@@ -33,14 +34,17 @@
   background: var(--muted);
 }
 
+/* The verdict takes what the buttons beside it leave, and they wrap below it
+   before it gets too narrow to read. */
 .cooked {
-  display: grid;
-  grid-template-columns: 1fr auto;
+  display: flex;
+  flex-wrap: wrap;
   gap: 0.35rem;
 }
 
 .verdict {
-  width: 100%;
+  flex: 1 1 7rem;
+  min-width: 7rem;
   font-size: 0.8rem;
 }
 
@@ -74,7 +78,9 @@
     min-height: 2.75rem;
   }
 
+  /* A little narrower than tall, so the star and "+" fit beside the verdict
+     on most phones. */
   .star {
-    min-width: 2.75rem;
+    min-width: 2.5rem;
   }
 }

@@ -332,6 +332,105 @@ def test_details_of_a_recipe_that_isnt_stored_are_not_found(client: TestClient) 
     assert response.status_code == 404
 
 
+def test_the_plan_starts_empty(client: TestClient) -> None:
+    assert client.get("/api/plan").json() == []
+
+
+def test_adding_to_the_plan_answers_with_the_plan(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+
+    response = client.put(f"/api/plan/recipes/{oats}")
+
+    assert response.status_code == 200
+    [planned] = response.json()
+    assert (planned["id"], planned["name"], planned["cooked_at"]) == (
+        oats,
+        "Overnight oats",
+        None,
+    )
+    assert client.get("/api/plan").json() == response.json()
+
+
+def test_adding_twice_leaves_the_recipe_on_once(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/plan/recipes/{oats}")
+
+    assert len(client.put(f"/api/plan/recipes/{oats}").json()) == 1
+
+
+def test_a_recipe_can_be_removed_from_the_plan(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/plan/recipes/{oats}")
+
+    assert client.delete(f"/api/plan/recipes/{oats}").json() == []
+    assert client.delete(f"/api/plan/recipes/{oats}").status_code == 200
+
+
+def test_a_planned_recipe_can_be_marked_cooked_and_back(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/plan/recipes/{oats}")
+
+    [planned] = client.patch(f"/api/plan/recipes/{oats}", json={"cooked": True}).json()
+
+    assert planned["cooked_at"] is not None
+    [planned] = client.patch(f"/api/plan/recipes/{oats}", json={"cooked": False}).json()
+    assert planned["cooked_at"] is None
+
+
+def test_a_verdict_marks_a_planned_recipe_cooked(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    client.put(f"/api/plan/recipes/{oats}")
+
+    client.put(f"/api/recipes/{oats}/verdict", json={"verdict": "regularly"})
+
+    [planned] = client.get("/api/plan").json()
+    assert (planned["verdict"], planned["cooked_at"] is not None) == (
+        "regularly",
+        True,
+    )
+
+
+def test_marking_a_recipe_not_on_the_plan_is_not_found(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+
+    response = client.patch(f"/api/plan/recipes/{oats}", json={"cooked": True})
+
+    assert response.status_code == 404
+    assert response.json() == {
+        "detail": f"The recipe with the ID {oats} isn't on the plan."
+    }
+
+
+def test_planning_a_recipe_that_isnt_stored_is_not_found(client: TestClient) -> None:
+    """Not from the data: an ID no recipe has."""
+    assert client.put("/api/plan/recipes/9999").status_code == 404
+    assert client.delete("/api/plan/recipes/9999").status_code == 404
+
+
+def test_clearing_cooked_leaves_the_rest(client: TestClient, split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    bars = recipe_id(split, "Raspberry oat bars")
+    client.put(f"/api/plan/recipes/{oats}")
+    client.put(f"/api/plan/recipes/{bars}")
+    client.patch(f"/api/plan/recipes/{oats}", json={"cooked": True})
+
+    left = client.delete("/api/plan/cooked").json()
+
+    assert [planned["name"] for planned in left] == ["Raspberry oat bars"]
+
+
 # The UI's tests answer as the API does, with what it sends for the fixtures.
 UI_TEST_DIR = Path(__file__).parents[2] / "web" / "src" / "test"
 
@@ -385,6 +484,29 @@ def test_the_uis_stats_are_what_the_api_sends(filled: Engine) -> None:
             id_ = recipe_id(filled, name)
             client.put(f"/api/recipes/{id_}/{kind}", json={kind: value})
         _check_ui_test_data("stats.json", client.get("/api/stats").json())
+
+
+def test_the_uis_plan_is_what_the_api_sends(filled: Engine) -> None:
+    """Oats were cooked before planning, so they're still to cook; the enchiladas
+    were cooked since."""
+    with TestClient(app) as client:
+        oats = recipe_id(filled, "Overnight oats")
+        client.put(f"/api/recipes/{oats}/verdict", json={"verdict": "regularly"})
+        for name in ["Overnight oats", "Tofu enchiladas", "Raspberry oat bars"]:
+            client.put(f"/api/plan/recipes/{recipe_id(filled, name)}")
+        enchiladas = recipe_id(filled, "Tofu enchiladas")
+        client.put(f"/api/recipes/{enchiladas}/verdict", json={"verdict": "regularly"})
+        sent = client.get("/api/plan").json()
+    # Times change each run, so the UI's copy has fixed ones.
+    for planned, added in zip(
+        sent,
+        ["2026-12-11T18:00:00", "2026-12-11T18:01:00", "2026-12-11T18:02:00"],
+        strict=True,
+    ):
+        planned["added_at"] = added
+        if planned["cooked_at"]:
+            planned["cooked_at"] = "2026-12-12T19:30:00"
+    _check_ui_test_data("plan.json", sent)
 
 
 def _check_ui_test_data(name: str, sent: object) -> None:

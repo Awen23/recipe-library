@@ -100,7 +100,8 @@ export function oneOf<Value extends string>(
   return allowed.find((option) => option === value)
 }
 
-function flag(value: unknown): boolean | undefined {
+/** `value` as a boolean, if it's one, or a URL's "true" or "false". */
+export function flag(value: unknown): boolean | undefined {
   if (value === true || value === 'true') return true
   if (value === false || value === 'false') return false
   return undefined

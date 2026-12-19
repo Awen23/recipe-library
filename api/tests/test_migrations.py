@@ -12,6 +12,7 @@ from recipes.storage import (
     channels,
     chapters,
     create_engine,
+    plan_recipes,
     recipe_ratings,
     recipes,
     videos,
@@ -25,6 +26,7 @@ TABLES = {
     "recipes",
     "recipe_links",
     "recipe_ratings",
+    "plan_recipes",
 }
 
 
@@ -125,6 +127,24 @@ def test_recipes_rated_before_stars_start_unstarred(alembic_config: Config) -> N
     with create_engine().connect() as connection:
         starred = connection.scalar(text("SELECT starred FROM recipe_ratings"))
     assert starred == 0  # false, as SQLite stores it
+
+
+def test_a_recipe_is_on_the_plan_once_at_a_time(alembic_config: Config) -> None:
+    """Not from the data: a recipe planned twice, then again after clearing."""
+    command.upgrade(alembic_config, "head")
+    _store_a_rated_recipe(verdict="regularly")
+    planned = {"recipe_id": 1, "added_at": datetime(2026, 1, 1)}
+    with create_engine().begin() as connection:
+        connection.execute(insert(plan_recipes).values(**planned))
+
+    with create_engine().begin() as connection, pytest.raises(IntegrityError):
+        connection.execute(insert(plan_recipes).values(**planned))
+
+    with create_engine().begin() as connection:
+        connection.execute(
+            plan_recipes.update().values(cleared_at=datetime(2026, 1, 2))
+        )
+        connection.execute(insert(plan_recipes).values(**planned))
 
 
 def _store_a_rated_recipe(verdict: str) -> None:

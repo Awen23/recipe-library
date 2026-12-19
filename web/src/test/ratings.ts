@@ -5,6 +5,9 @@ import { details, recipes, server } from './server'
 
 type Stored = RecipeSummaryResponse & { notes?: string | null }
 
+/** Told of each rating saved, as `{ id, ...body }`, so `fakePlan` can cook it. */
+export const ratingSaved = new EventTarget()
+
 /** A fake API that keeps the ratings and notes it's sent and lists them,
  * hiding "not for me" like the real one. It starts with the `rated` ones. Each
  * save waits `saveMs`, and fails if `fail` is set. */
@@ -50,6 +53,9 @@ export function fakeRatings({
         )
       }
       stored = stored.map((r) => (r.id === id ? { ...r, ...body } : r))
+      ratingSaved.dispatchEvent(
+        new CustomEvent('saved', { detail: { id, ...body } }),
+      )
       return HttpResponse.json({
         interest: null,
         verdict: null,

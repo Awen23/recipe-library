@@ -44,13 +44,16 @@
   text-overflow: ellipsis;
 }
 
-.watch {
+/* At the bottom, so every card's controls line up. */
+.controls {
   margin-top: auto;
   padding-top: 0.3rem;
-  align-self: flex-start;
-  color: var(--green);
-  font-weight: 600;
-  font-size: 0.9rem;
+}
+
+/* A thumbnail that can't play here, the height of a phone's card. */
+.still {
+  display: block;
+  height: 100%;
 }
 
 /* Still here until the list changes, but faded: it won't be next time. */

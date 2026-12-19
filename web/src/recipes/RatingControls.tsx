@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Interest, type RecipeSummaryResponse, Verdict } from '../api/generated'
 import { oneOf } from '../library/params'
 import { interestLabels, verdictLabels } from './labels'
@@ -12,11 +14,18 @@ interface Props {
   className?: string
   /** Called when a verdict is chosen, not when it's cleared. */
   onCooked?: () => void
+  /** More buttons, beside the verdict. */
+  children?: ReactNode
 }
 
 /** Set a recipe's interest with one tap (tap again to clear), its verdict once
  * it's been cooked, and a star to make it next. */
-export function RatingControls({ recipe, className, onCooked }: Props) {
+export function RatingControls({
+  recipe,
+  className,
+  onCooked,
+  children,
+}: Props) {
   const rate = useRate(recipe.id)
   return (
     <div className={[styles.rating, className].filter(Boolean).join(' ')}>
@@ -75,6 +84,7 @@ export function RatingControls({ recipe, className, onCooked }: Props) {
         >
           {recipe.starred ? '★' : '☆'}
         </button>
+        {children}
       </div>
       {rate.isError && (
         <p className={styles.error} role="alert">

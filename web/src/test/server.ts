@@ -2,10 +2,12 @@ import { http, HttpResponse } from 'msw'
 import { setupServer } from 'msw/node'
 
 import type {
+  PlannedRecipeResponse,
   RecipeDetailsResponse,
   RecipeSummaryResponse,
   StatsResponse,
 } from '../api/generated'
+import planJson from './plan.json'
 import detailsJson from './recipe-details.json'
 import recipesJson from './recipes.json'
 import statsJson from './stats.json'
@@ -21,6 +23,10 @@ export const details = detailsJson as RecipeDetailsResponse[]
 /** What `GET /api/stats` sends for them, with a few rated. */
 export const stats = statsJson as StatsResponse
 
+/** What `GET /api/plan` sends with three of them planned: oats rated before
+ * planning (so still to cook), enchiladas rated since (so cooked), and bars. */
+export const plan = planJson as PlannedRecipeResponse[]
+
 /** The fixture recipe called `name`, with its details. */
 export function recipeNamed(name: string): RecipeDetailsResponse {
   const found = details.find((recipe) => recipe.name === name)
@@ -28,9 +34,11 @@ export function recipeNamed(name: string): RecipeDetailsResponse {
   return found
 }
 
-/** A fake API. By default it answers every list with all the recipes. */
+/** A fake API. By default it answers every list with all the recipes, and has
+ * nothing planned. */
 export const server = setupServer(
   http.get('/api/recipes', () => HttpResponse.json(recipes)),
+  http.get('/api/plan', () => HttpResponse.json([])),
   http.get('/api/stats', () => HttpResponse.json(stats)),
   http.get('/api/recipes/:id', ({ params }) => {
     const recipe = details.find((r) => r.id === Number(params.id))

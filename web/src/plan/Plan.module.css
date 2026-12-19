@@ -1,0 +1,63 @@
+.heading {
+  margin: 0;
+  font-size: 1.6rem;
+}
+
+.status {
+  color: var(--muted);
+}
+
+.section + .section {
+  margin-top: 2rem;
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0.5rem 0 1rem;
+}
+
+.subheading {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+}
+
+.again {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.again[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--surface);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  .again {
+    min-height: 2.75rem;
+  }
+}
+
+/* Like the library's filters: folded away once there's a plan. */
+.adding {
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--surface);
+}
+
+.summary {
+  padding: 0.55rem 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.addBody {
+  padding: 0.25rem 0.9rem 0.9rem;
+}

@@ -67,6 +67,14 @@
   color: var(--brand);
 }
 
+/* How many are left to cook: quiet, so it doesn't read as a notification. */
+.count {
+  margin-left: -0.15rem;
+  font-weight: 400;
+  opacity: 0.75;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Forced colours drop the background, which marks the current page. */
 @media (forced-colors: active) {
   .link[aria-current='page'] {

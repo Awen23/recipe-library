@@ -1,13 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useId, useRef, useState } from 'react'
 
-import {
-  type RecipeDetailsResponse,
-  type RecipeSummaryResponse,
-  setNotes,
-} from '../api/generated'
-import { recipeKeys } from './recipeKeys'
+import { type RecipeSummaryResponse, setNotes } from '../api/generated'
 import styles from './RecipeNotes.module.css'
+import { showChange } from './showChange'
 
 /** The API refuses longer notes. */
 const MAX_LENGTH = 2000
@@ -66,14 +62,7 @@ export function NotesBox({ recipe }: Props) {
     mutationFn: (notes: string) => setNotes(recipeId, { notes }),
     onSuccess: ({ notes }) => {
       unsaved.delete(recipeId)
-      queryClient.setQueriesData<RecipeSummaryResponse[]>(
-        { queryKey: recipeKeys.lists() },
-        (list) => list?.map((r) => (r.id === recipeId ? { ...r, notes } : r)),
-      )
-      queryClient.setQueryData<RecipeDetailsResponse>(
-        recipeKeys.detail(recipeId),
-        (details) => details && { ...details, notes },
-      )
+      showChange(queryClient, recipeId, { notes })
     },
     onError: (_error, notes) => {
       unsaved.set(recipeId, notes)

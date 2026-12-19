@@ -19,7 +19,7 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Planned in Section 7.)*
 5. **Verdicts with changes, notes, and stars.** A verdict for "cook again, with changes", split from "special occasion", a notes field on each recipe for what wasn't great or what to change, and stars for what to make next. *(Planned in Section 8.)*
 6. **Stats.** A page showing how much of the library I've cooked (overall and per video), and how many recipes have each interest and verdict. *(Planned in Section 9.)*
-7. **A week plan, made by hand.** Add recipes to a week, put them on days, and mark them cooked, which asks for a verdict. The week's ingredients are listed by recipe, to tick off while shopping. The stats page then shows what I've cooked over time, from the plan.
+7. **A cooking plan, made by hand.** A rolling list of what I'm going to cook, by shop rather than by day or week, showing what's left to make. What I haven't shopped for yet is merged into one shopping list, to tick off what I have and what I've bought. *(Planned in Section 10.)*
 8. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database. It comes before the AI features, so they only run behind a login, and so the plan works from my phone.
 9. **Chapters from a screenshot.** For a video that should be split but has no chapters in its description, upload a screenshot of YouTube's automatic chapters, and Claude reads the times and titles. After I check them, the video is split again, keeping the IDs and ratings of recipes that match. First, re-check whether an API returns automatic chapters, which would make the screenshot unnecessary.
 10. **Tags.** Facts about each recipe to filter and sort by, estimated by Claude from its ingredients and method while building, and changeable by hand:
@@ -31,7 +31,7 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
     - Maybe also meal type, equipment (oven, blender, air fryer), one pot, and freezes well.
 
     A time the creator wrote ("ready in 20 minutes") wins over an estimate. A recipe without ingredients gets no tags. Each tag says who set it (`_by` is `ai` or `hand`, as for recipes), so building again never overwrites one I changed. Cards show the tags, filters narrow by them, and a recipe's details let me change them. Estimates are rough, so they're shown as such. When planning, research whether protein and portions should come from a food database (such as the UK's CoFID) with Claude only matching ingredients to it, rather than from Claude's own estimate. Also decide whether time and protein are columns, or rows in a tags table.
-11. **AI suggestions for the week.** Describe what I want to cook, and Claude fills the week from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners"). It also writes one shopping list with the ingredients merged.
+11. **AI suggestions for the plan.** Describe what I want to cook, and Claude fills the plan from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners").
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
@@ -41,7 +41,7 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Refreshing the library from the app** (e.g. a "refresh playlist" button), instead of running a fetch command.
 - **robots.txt:** check each site's before fetching its pages. Every link is one a creator chose, so for now they're fetched like a person following them would.
 - **Links that failed** (a timeout, a busy site) are fetched once and not tried again.
-- **Searchable ingredient names**, such as "chickpea" from "15 oz canned chickpeas (drained and rinsed)". Phase 3 searches the lines as written, so "pea" also finds chickpeas and peanuts, and "egg" finds "veggie". On SQLite it only ignores the case of A to Z, so "LÖK" doesn't find "lök", and accents must match, so "rosti" doesn't find "rösti". If that gets in the way, Claude could list each recipe's ingredient names (in English, so Swedish lines are found too), and search would match those instead.
+- **Searchable ingredient names**, such as "chickpea" from "15 oz canned chickpeas (drained and rinsed)". Phase 3 searches the lines as written, so "pea" also finds chickpeas and peanuts, and "egg" finds "veggie". On SQLite it only ignores the case of A to Z, so "LÖK" doesn't find "lök", and accents must match, so "rosti" doesn't find "rösti". If that gets in the way, search could match the ingredient names Phase 7 reads out of the lines instead.
 - **Ranked or typo-tolerant search:** SQLite's FTS5, or `pg_trgm` after a move to Postgres.
 - **A dish made to go inside another** (meatballs for a meatball sub) is sometimes listed as two recipes. Splitting could merge them.
 - **Recipe pages laid out as tables** (javligtgott.se, 2 pages): the name and amount are in separate cells, so most lines are lost when the page's text is read. Keeping each table row on one line would fix it.
@@ -51,6 +51,16 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **A cook mode** for a recipe's details: keep the screen on (Screen Wake Lock) and tick off ingredients and steps.
 - **A video, channel and Shorts filter in the library,** so the stats page's videos, channels and kinds could link to their recipes there.
 - **Ingredient stats** ("your library loves garlic"), once Phase 7 reads the names out of ingredient lines.
+- **How many meals the plan covers:** each recipe's portions against the meals I need, with meals from the freezer, and maybe a freezer stock that cooking adds portions to. Needs servings for each recipe (Phase 10).
+- **Cooking off the plan:** a log of cooking (like Tandoor's `CookLog`) would also record recipes cooked without being on the plan, or twice while on it, for the stats page to show cooking over time.
+- **Deferred from Phase 7,** to come back to after the shopping list:
+  - **Translations:** the 16 recipes in Swedish (14) and German (2), translated at build by Claude: their ingredients, method and name. The originals are kept, and a translated line is kept only if its numbers match the original's.
+  - **Pantry items:** marked by hand from the shopping list, and shown under "You likely have these" to skim, with the mark kept for every shop. Nothing starts as a pantry item, so a spice I don't have yet stays on the main list. Moving one back to the main list is for that shop only. Until then, the "have" tick covers them.
+  - **Swaps for one time only:** an ingredient swapped for another in one planned recipe (coconut milk for soy cream), keeping the amount unless I change it, with the shopping list using the new one. The next time I plan the recipe, the original is back.
+  - **Leftovers:** what's left over from a shop ("200 ml of a 400 ml tin of coconut milk left"), and recipes in the library that use it up. Each ingredient would get one pack size, the one I usually buy ("400 ml", "1 whole"), and whether it keeps or goes off: Claude suggests both, shown as a guess until I change or confirm them. What's left is the packs bought, less what that shop's recipes use, with Claude estimating amounts code can't convert ("2 handfuls" of a 200 g bag). Sizes aren't fetched from a supermarket: when this was planned, none offered an API, and their sites' terms allow personal use only.
+  - **Things that keep a while,** such as carrots: remembering that I bought some for a shop or two, as pantry items are remembered for good.
+  - **Several pack sizes for an ingredient** (tofu in 280 g or 396 g), with the leftovers worked out from the mix that leaves least over.
+- **Fixing ingredient names outside the shopping list,** such as a page listing every ingredient, if fixing them from the shopping list isn't enough.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
 Out of scope: transcripts and audio (official captions only work for your own videos, and scrapers break YouTube's terms), and dietary filters such as gluten-free (nutrition tags are Phase 10).
@@ -240,7 +250,7 @@ A UI I can use every day to find something to cook: search and filter the librar
 6. **One round of feedback** on how it looks and works:
    - Purple and green branding: a header band with a logo, in light and dark.
    - **"Recently added"** is the default sort: the newest videos in the playlist first, each video's recipes together in video order. Videos now keep when they were added to the playlist.
-   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding still link to YouTube.
+   - **Videos play in place,** on a card or in a recipe's details, from where the recipe starts, one at a time. Videos whose creators block embedding link to YouTube from their details.
    - The rating buttons line up as an even row. Other rating levels were considered, and the current ones kept.
 
 *Done when:* the UI runs locally on the real library, each section has been reviewed for usability and code, and the tests pass.
@@ -278,7 +288,7 @@ A page that tells me something about my playlist from what I've added to it, and
 - **Top channels:** by videos saved or recipes cooked, and "untried": the channels I save from most but have never cooked from. Ranking by hit rate (the share of cooked recipes I'd make again) was dropped: on the real library almost every channel's is 100%.
 - **Saving over time:** videos added to the playlist per month.
 - **Shorts vs long videos:** how many recipes each has, and the share I've cooked. A Short is 3 minutes or less, as in Phase 1.
-- **Videos with the most to cook:** the 5 videos with the most recipes I mean to cook, counted as in "Cooked so far", whether or not I've cooked from them yet, with how many of each one's I've cooked, and which. Listing every video I've cooked from was too long, and "waiting longest" was dropped: it barely changes, and the library sorted by oldest shows the same.
+- **Videos with the most to cook:** the 5 videos with the most recipes I mean to cook, counted as in "Cooked so far", whether or not I've cooked from them yet, with how many of each one's I've cooked, and which. A recipe opens over the stats (`/stats/recipes/{id}`), not the library. Listing every video I've cooked from was too long, and "waiting longest" was dropped: it barely changes, and the library sorted by oldest shows the same.
 
 ### How it's counted
 - **One route, `GET /api/stats`,** counted in the database, so the rules sit beside the library's own. Phase 7's counts over time will need the server anyway. The UI counting what `GET /recipes` sends was rejected: it would fetch every recipe to count them.
@@ -288,9 +298,62 @@ A page that tells me something about my playlist from what I've added to it, and
 ### How it's drawn
 - **Recharts** for the charts: hover, tooltips and animation are built in, and it draws SVG, so the brand's colours in light and dark work as they are. Rejected: hand-written SVG with d3-shape (smallest, but hover and tooltips would be ours to write), MUI X Charts (needs Material UI), Nivo (no release since May 2025), TanStack Charts (alpha), and canvas libraries such as Chart.js (they can't use CSS variables).
 - Each chart's numbers are also links in text, for the keyboard and screen readers.
-- **One header for every page,** with links to the library and stats. The week plan adds its own link to it.
+- **One header for every page,** with links to the library and stats. The cooking plan adds its own link to it.
 
 ### PRs
 **1. Stats**, in commits: this plan; storage as a package; the API's counts, then its channels, months, kinds, waiting recipes and videos; the shared header; the page's top half (at a glance, cooked, the donuts); then the rest.
 
 *Done when:* the page runs on the real library, its counts match the lists their links open, and the tests pass.
+
+
+## 10. Phase 7: the cooking plan
+
+### Goal
+I don't plan what I eat each day, or even each week: I pick what to cook next, shop for it, and eat from the freezer and other prep around it. I often plan on a Friday for a weekend shop while still cooking from the last one. The plan:
+- **lists what I'm going to cook,** one tap from the header, with what's left to cook. A recipe without a verdict is cooked once I give it one, with the same "Cooked it?" menu as in the library; one I've cooked before has a "Cooked again" button.
+- **merges the ingredients of what I haven't shopped for yet into one shopping list** ("Garlic: 7 cloves", with the recipes that use it), where I tick what I already have and what I've bought.
+
+Pantry items, swaps, leftovers, translations and how many meals the plan covers are left for later (Section 3).
+
+### How the data is kept
+- **One rolling list, by shop, not by week.** A recipe stays on the plan until it's cooked, and cooked ones stay shown until I clear them. From PR 3, each recipe is also to shop for, or shopped for: the shopping list covers the recipes not yet shopped for, and "Done shopping" moves them on. So I can add next shop's recipes while still cooking from the last. Weeks were considered: starting a new week would hide what I'm still cooking from the last shop.
+- **Cleared recipes are kept,** as history: what I planned, and when I cooked it.
+- **Each recipe on the plan is cooked or not.** Giving a verdict to a recipe on the plan marks it cooked, wherever I give it, so the "Cooked it?" menu works as it always has. A recipe that already had a verdict is marked with "Cooked again" instead, which then reads "Cooked" and can be tapped again to undo it.
+- **Stars stay as they are:** the longer list of what to make some time. A starred recipe can be added to the plan in one tap.
+- **Ingredient lines are read once, at build,** by Claude Haiku 5.5, one recipe at a time, so each one reuses the names already given. Each line gets an amount (with a maximum for ranges), a unit and its ingredient. An amount is kept only if it's in the line. Each is stored with who set it, so a change by hand survives building again. ingredient-parser-nlp was tried on real lines: it reads English amounts well, but keeps names as written ("ripe avocados", "cilantro") and misreads typos and Swedish.
+- **Each ingredient is one row,** named in UK English as I'd buy it: two lines are the same ingredient if I'd buy one thing to use in both, so coriander and cilantro are one, and smoked paprika and paprika are two.
+- **The shopping list adds up amounts** of the same ingredient. Units of the same kind are converted in code (tbsp and tsp, g and kg); amounts it can't add up are listed side by side ("1 tin + 200 g"), and lines without an amount are listed by recipe.
+- **Names are fixed as I meet them,** from the shopping list: rename an ingredient, or merge two. There's no review of the whole library: I only ever cook a few recipes at a time.
+- **The shopping list's ticks are kept with the shop,** in the database, so they're there on any device once the app is deployed.
+
+### Tables
+- **`plan_recipes`** (PR 1): `id`, `recipe_id`, `added_at`, `cooked_at` (or none until it's cooked), and `cleared_at` (or none while it's on the plan). A recipe is on the plan once at a time: a unique index on `recipe_id` where `cleared_at` is none, which SQLite and Postgres both support (partial indexes). A recipe's verdict says whether I've ever cooked it; `cooked_at` says whether I have since planning it. Calendar-based planners (Grocy, Mealie, Tandoor) key their plans by date, which doesn't fit planning by shop.
+- **Ingredients** (PR 2): the names, and each recipe line's amount, unit and ingredient, designed when PR 2 is planned.
+- **Shops** (PR 3): which shop each recipe was bought for, and the shopping list's ticks, designed when PR 3 is planned.
+
+### PRs
+The PRs build on Phase 6's shared header.
+
+**1. The plan**, in commits:
+1. **This plan.**
+2. **The plan in storage:** `plan_recipes` in `storage/tables.py` with its migration, and a `storage/plan.py` module: the recipes on the plan, adding one, removing one (which clears it), marking one cooked or not, and clearing the cooked ones. Giving a verdict also marks a recipe cooked, if it's on the plan and isn't yet; clearing the verdict leaves it.
+3. **The plan in the API:**
+   - `GET /api/plan`: the recipes on the plan, as `GET /recipes` sends them, with `added_at` and `cooked_at`.
+   - `PUT` and `DELETE /api/plan/recipes/{id}`: add and remove a recipe, safe to repeat.
+   - `PATCH /api/plan/recipes/{id}` (`{"cooked": true}`): mark it cooked, or not.
+   - `DELETE /api/plan/cooked`: clear the cooked ones.
+
+   There's one plan, so its paths need no ID. Each change answers with the plan.
+4. **The "Plan" page** at `/plan`, with a "Plan" link in the header showing how many are left to cook. Recipes to cook come first, then those cooked, with "Clear cooked"; a card cooked while I'm on the page stays where it is until I come back, so nothing jumps. A recipe opens over the plan (`/plan/recipes/{id}`), not the library. They're shown as cards with the same rating controls as the library's, so giving a verdict there marks it cooked and brings up its notes box. A recipe that already has a verdict gets a "Cooked again" button beside it. An "Add recipes" panel lists my starred recipes and searches any other, each with the same "+"; it's open while nothing's planned, and its search is kept in the URL so opening a recipe and closing it comes back to it.
+5. **Adding to the plan:** a "+" beside each card's star ("✓" once it's on), and "Add to plan" / "On the plan" in a recipe's details. There's no "add all": I don't cook everything I've starred or searched for. The UI fetches the plan once, and each card reads whether it's on it from that query (TanStack Query's `select`), so adding or removing changes one cached entry, and only the card that changed is drawn again. Giving a verdict to a recipe on the plan updates that query too, so the page and the header's count follow. Rejected: an `on_plan` field on every recipe `GET /recipes` sends, which would mean patching every cached list on each toggle.
+
+Cleared recipes are kept, but not shown.
+
+*Done when:* I can add recipes to the plan from the library, see what's left to cook, mark them cooked (with a verdict, or "Cooked again"), clear the cooked ones, and the tests pass.
+
+**Then, in outline,** each planned in detail before it starts:
+
+2. **Reading ingredients:** the ingredients and the lines read into them, for new recipes at build and once for the library. The cost is checked on a sample first.
+3. **Shopping:** the recipes not yet shopped for, merged into one list, with ticks for what I already have and what I've bought, "Done shopping", and renaming or merging an ingredient.
+
+*The phase is done when:* I can plan what to cook, shop from one merged list, and the tests pass.

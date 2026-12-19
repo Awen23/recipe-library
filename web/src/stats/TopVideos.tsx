@@ -73,7 +73,12 @@ function Video({ video }: { video: TopVideoResponse }) {
           <ul>
             {video.recipes.map((recipe) => (
               <li key={recipe.id}>
-                <Link to="/recipes/$id" params={{ id: recipe.id }}>
+                <Link
+                  to="/stats/recipes/$id"
+                  params={{ id: recipe.id }}
+                  search
+                  resetScroll={false}
+                >
                   {recipe.name}
                 </Link>
                 <span className={styles.verdict}>

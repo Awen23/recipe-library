@@ -23,6 +23,7 @@ from sqlalchemy import (
     Engine,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
     Integer,
     MetaData,
     String,
@@ -215,6 +216,29 @@ recipe_ratings = Table(
     _one_of("verdict", VERDICTS),
 )
 
+# The cooking plan: one row each time I put a recipe on it. Clearing a row from the
+# plan keeps it, as a record of what I planned and when I cooked it.
+plan_recipes = Table(
+    "plan_recipes",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("recipe_id", Integer, ForeignKey("recipes.id"), nullable=False),
+    Column("added_at", DateTime, nullable=False),
+    Column("cooked_at", DateTime, nullable=True),  # null until I've cooked it
+    Column("cleared_at", DateTime, nullable=True),  # null while it's on the plan
+)
+
+# A recipe is on the plan once at a time: unique among the rows not cleared. SQLite and
+# Postgres both have these partial indexes.
+ON_PLAN = plan_recipes.c.cleared_at.is_(None)
+Index(
+    "ix_plan_recipes_recipe_id_on_plan",
+    plan_recipes.c.recipe_id,
+    unique=True,
+    sqlite_where=ON_PLAN,
+    postgresql_where=ON_PLAN,
+)
+
 
 def create_engine(url: str | None = None) -> Engine:
     """Connect to the database at `url`, or else `DATABASE_URL`, or else the
@@ -247,6 +271,10 @@ def needs_migrating(engine: Engine) -> bool:
 
 class NoSuchRecipeError(LookupError):
     """There's no recipe with this ID."""
+
+
+class NotOnPlanError(LookupError):
+    """The recipe with this ID isn't on the cooking plan."""
 
 
 def utc_now() -> datetime:

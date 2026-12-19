@@ -11,6 +11,10 @@ export interface ChannelStatsResponse {
   cooked: number;
 }
 
+export interface CookedBody {
+  cooked: boolean;
+}
+
 export type Verdict = typeof Verdict[keyof typeof Verdict];
 
 
@@ -86,6 +90,25 @@ export interface MonthCountResponse {
 
 export interface NotesBody {
   notes: string | null;
+}
+
+export interface PlannedRecipeResponse {
+  id: number;
+  name: string;
+  video_id: string;
+  video_title: string;
+  channel: string;
+  thumbnail_url: string;
+  embeddable: boolean;
+  start_seconds: number | null;
+  recipes_in_video: number;
+  interest: Interest | null;
+  verdict: Verdict | null;
+  starred: boolean;
+  notes: string | null;
+  has_ingredients: boolean;
+  added_at: string;
+  cooked_at: string | null;
 }
 
 export interface RatingsResponse {
@@ -430,5 +453,129 @@ export const setStarred = async (recipeId: number,
   {
     ...options,
     ...jsonRequestOptions('PUT', starredBody, options?.headers)
+  }
+);}
+
+
+
+export const getGetPlanUrl = () => {
+
+
+
+
+  return `/api/plan`
+}
+
+/**
+ * The recipes on the cooking plan, in the order they were added.
+ * @summary Get Plan
+ */
+export const getPlan = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getGetPlanUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getAddToPlanUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/plan/recipes/${recipeId}`
+}
+
+/**
+ * Put a recipe on the plan, if it isn't on it already. Answers with the plan.
+ * @summary Add To Plan
+ */
+export const addToPlan = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getAddToPlanUrl(recipeId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+export const getRemoveFromPlanUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/plan/recipes/${recipeId}`
+}
+
+/**
+ * Take a recipe off the plan, if it's on it. Answers with the plan.
+ * @summary Remove From Plan
+ */
+export const removeFromPlan = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getRemoveFromPlanUrl(recipeId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getSetCookedUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/plan/recipes/${recipeId}`
+}
+
+/**
+ * Mark a recipe on the plan cooked, or not. Answers with the plan.
+ * @summary Set Cooked
+ */
+export const setCooked = async (recipeId: number,
+    cookedBody: CookedBody, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getSetCookedUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PATCH', cookedBody, options?.headers)
+  }
+);}
+
+
+
+export const getClearCookedUrl = () => {
+
+
+
+
+  return `/api/plan/cooked`
+}
+
+/**
+ * Take the cooked recipes off the plan. Answers with the plan.
+ * @summary Clear Cooked
+ */
+export const clearCooked = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getClearCookedUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
   }
 );}

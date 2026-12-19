@@ -1,21 +1,58 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useEffect, useId, useRef } from 'react'
 
 import { ApiError } from '../api/fetch'
 import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
+import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from './RatingControls'
 import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
+import { recipeKeys } from './recipeKeys'
 import { useRecipe } from './useRecipe'
 import { ExternalLink } from './ExternalLink'
 import { VideoPlayer } from './VideoPlayer'
 import { WatchLink } from './WatchLink'
 
-const route = getRouteApi('/_library/recipes/$id')
+const libraryRecipe = getRouteApi('/_library/recipes/$id')
+const planRecipe = getRouteApi('/plan/recipes/$id')
+const statsRecipe = getRouteApi('/stats/recipes/$id')
 
-/** A recipe's ingredients and method, in a dialog over the library. */
-export function RecipeDetails() {
-  const { id } = route.useParams()
+/** A recipe opened over the library. */
+export function LibraryRecipe() {
+  return <RecipeDetails id={libraryRecipe.useParams().id} over="/" />
+}
+
+/** A recipe opened over the plan. */
+export function PlanRecipe() {
+  return <RecipeDetails id={planRecipe.useParams().id} over="/plan" />
+}
+
+/** A recipe opened over the stats. */
+export function StatsRecipe() {
+  const queryClient = useQueryClient()
+  // The stats stay shown behind it, so once it's closed they're counted again
+  // if rating it here made them out of date.
+  useEffect(
+    () => () =>
+      void queryClient.refetchQueries({
+        queryKey: recipeKeys.allStats(),
+        type: 'active',
+        predicate: (query) => query.state.isInvalidated,
+      }),
+    [queryClient],
+  )
+  return <RecipeDetails id={statsRecipe.useParams().id} over="/stats" />
+}
+
+interface Props {
+  id: number
+  /** The page it's opened over, kept behind it. */
+  over: '/' | '/plan' | '/stats'
+}
+
+/** A recipe's ingredients and method, in a dialog over a page. */
+function RecipeDetails({ id, over }: Props) {
   const recipe = useRecipe(id)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
@@ -37,13 +74,13 @@ export function RecipeDetails() {
   }, [name])
 
   // Closed first, so focus goes back to the link that opened it. Opened from
-  // the library, it then goes back there, so Back won't reopen it.
+  // its page, it then goes back there, so Back won't reopen it.
   const close = () => {
     dialog.current?.close()
     if (router.history.canGoBack()) router.history.back()
     else
       router.navigate({
-        to: '/',
+        to: over,
         search: true,
         replace: true,
         resetScroll: false,
@@ -102,7 +139,10 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
       <p className={styles.muted}>
         {recipe.channel} · {recipe.video_title}
       </p>
-      <WatchLink className={styles.watch} recipe={recipe} />
+      <div className={styles.actions}>
+        <WatchLink className={styles.watch} recipe={recipe} />
+        <PlanToggle recipe={recipe} />
+      </div>
       <div className={styles.rating}>
         <RatingControls recipe={recipe} />
         <RecipeNotes key={recipe.id} recipe={recipe} />

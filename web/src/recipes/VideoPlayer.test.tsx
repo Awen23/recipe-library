@@ -54,6 +54,10 @@ describe('playing a video here', () => {
     const sausage = await card('Spicy seitan sausage')
 
     expect(sausage.queryByRole('button', { name: /^Play / })).toBeNull()
-    expect(sausage.getByRole('link', { name: /Watch/ })).toBeVisible()
+    // Its details link to YouTube instead.
+    await userEvent.click(
+      sausage.getByRole('link', { name: 'Spicy seitan sausage' }),
+    )
+    expect(await screen.findByRole('link', { name: /^Watch/ })).toBeVisible()
   })
 })

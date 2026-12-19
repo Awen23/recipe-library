@@ -59,6 +59,15 @@ class RecipeSummary:
 
 
 @dataclass(frozen=True)
+class PlannedRecipe:
+    """A recipe on the cooking plan. Times are UTC."""
+
+    summary: RecipeSummary
+    added_at: datetime
+    cooked_at: datetime | None  # None until I've cooked it since adding it
+
+
+@dataclass(frozen=True)
 class InterestCount:
     interest: Interest
     count: int
