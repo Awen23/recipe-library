@@ -31,6 +31,7 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    and_,
     event,
     false,
 )
@@ -271,6 +272,9 @@ plan_recipes = Table(
     Column("added_at", DateTime, nullable=False),
     Column("cooked_at", DateTime, nullable=True),  # null until I've cooked it
     Column("cleared_at", DateTime, nullable=True),  # null while it's on the plan
+    # When "Done shopping" was tapped with it on the shopping list; null while it's
+    # to shop for.
+    Column("shopped_at", DateTime, nullable=True),
 )
 
 # A recipe is on the plan once at a time: unique among the rows not cleared. SQLite and
@@ -282,6 +286,35 @@ Index(
     unique=True,
     sqlite_where=ON_PLAN,
     postgresql_where=ON_PLAN,
+)
+
+
+# What's on the shopping list now: the planned recipes not shopped for or cooked.
+TO_SHOP_FOR = and_(
+    ON_PLAN, plan_recipes.c.shopped_at.is_(None), plan_recipes.c.cooked_at.is_(None)
+)
+
+TICKS = ("have", "bought")
+
+# The shopping list's ticks, by the ingredient the list shows. "Done shopping"
+# empties it. A tick older than a recipe that uses its ingredient doesn't count.
+shopping_ticks = Table(
+    "shopping_ticks",
+    metadata,
+    Column("ingredient_id", Integer, ForeignKey("ingredients.id"), primary_key=True),
+    Column("state", String, nullable=False),  # one of TICKS
+    Column("ticked_at", DateTime, nullable=False),
+    _one_of("state", TICKS),
+)
+
+# An ingredient I've chosen to see as another on the shopping list: merged into it,
+# or renamed, which merges it into an ingredient with the new name. What Claude read
+# is left as it was, so the choice can be undone, or one day be one person's.
+ingredient_merges = Table(
+    "ingredient_merges",
+    metadata,
+    Column("ingredient_id", Integer, ForeignKey("ingredients.id"), primary_key=True),
+    Column("into_id", Integer, ForeignKey("ingredients.id"), nullable=False),
 )
 
 

@@ -21,14 +21,21 @@ def get_plan(engine: Engine) -> list[PlannedRecipe]:
     """The recipes on the plan, in the order they were added."""
     query = (
         summaries()
-        .add_columns(plan_recipes.c.added_at, plan_recipes.c.cooked_at)
+        .add_columns(
+            plan_recipes.c.added_at,
+            plan_recipes.c.cooked_at,
+            plan_recipes.c.shopped_at,
+        )
         .join(plan_recipes)
         .where(ON_PLAN)
         .order_by(plan_recipes.c.added_at, plan_recipes.c.id)
     )
     with engine.connect() as connection:
         rows = connection.execute(query).all()
-    return [PlannedRecipe(to_summary(row), row.added_at, row.cooked_at) for row in rows]
+    return [
+        PlannedRecipe(to_summary(row), row.added_at, row.cooked_at, row.shopped_at)
+        for row in rows
+    ]
 
 
 def add_to_plan(engine: Engine, recipe_id: int, *, now: datetime | None = None) -> None:

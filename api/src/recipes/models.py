@@ -24,6 +24,9 @@ type Verdict = Literal[
 # Where a recipe's ingredients and method were found.
 type Source = Literal["link", "description", "comment"]
 
+# A shopping list's tick: something I already have, or have bought.
+type Tick = Literal["have", "bought"]
+
 # What a list of recipes can be sorted by.
 type Sort = Literal["added", "name", "interest", "verdict"]
 
@@ -66,6 +69,7 @@ class PlannedRecipe:
     summary: RecipeSummary
     added_at: datetime
     cooked_at: datetime | None  # None until I've cooked it since adding it
+    shopped_at: datetime | None  # None while it's to shop for
 
 
 @dataclass(frozen=True)
@@ -230,3 +234,57 @@ class RecipeToRead:
     id: int
     name: str
     lines: list[Line]
+
+
+@dataclass(frozen=True)
+class ShoppingLine:
+    """One ingredient of a recipe to shop for, as the shopping list adds it up."""
+
+    recipe_id: int
+    recipe_name: str
+    added_at: datetime  # when the recipe was planned
+    ingredient_id: int  # the one the list shows it as, merged or not
+    name: str
+    amount: float | None
+    max_amount: float | None
+    unit: Unit | None
+    size: float | None
+    size_unit: SizeUnit | None
+    optional: bool
+
+
+@dataclass(frozen=True)
+class ShoppingTick:
+    state: Tick
+    ticked_at: datetime
+
+
+@dataclass(frozen=True)
+class RecipeUse:
+    """How much of an ingredient one recipe needs."""
+
+    recipe_id: int
+    name: str
+    amount: str  # as written on the list, "3 cloves"; blank when the line gives none
+
+
+@dataclass(frozen=True)
+class ShoppingItem:
+    """One line of the shopping list: an ingredient, with every recipe's amount
+    added up."""
+
+    ingredient_id: int
+    name: str
+    amount: str  # "7 cloves", "1 tin (400 g) + 200 g"; blank when none is given
+    optional: bool  # every recipe that uses it says it's optional
+    tick: Tick | None
+    recipes: list[RecipeUse]
+
+
+@dataclass(frozen=True)
+class ShoppingList:
+    """What to buy for the planned recipes not shopped for or cooked yet."""
+
+    items: list[ShoppingItem]  # by name
+    recipes: list[RecipeName]  # the recipes it's for
+    without_ingredients: list[RecipeName]  # those with no ingredient lines read

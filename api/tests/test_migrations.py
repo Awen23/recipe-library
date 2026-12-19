@@ -29,6 +29,8 @@ TABLES = {
     "plan_recipes",
     "ingredients",
     "recipe_ingredients",
+    "shopping_ticks",
+    "ingredient_merges",
 }
 
 

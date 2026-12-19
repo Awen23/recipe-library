@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 from recipes.chapters import Chapter
 from recipes.ingredient_names import tidy_name
-from recipes.units import SizeUnit, Unit
+from recipes.units import COUNTED, SizeUnit, Unit
 
 MODEL = "claude-haiku-5-5"
 EFFORT: Final = "medium"  # `Final` keeps its type `Literal["medium"]`, as the SDK wants
@@ -438,7 +438,7 @@ def tidy_ingredients(
         if not name or not 0 <= ingredient.line < len(lines):
             continue
         written = numbers_in(lines[ingredient.line].text)
-        if ingredient.unit in _COUNTED:  # "pinch of salt", "400 ml tin of tomatoes"
+        if ingredient.unit in COUNTED:  # "pinch of salt", "400 ml tin of tomatoes"
             written.add(1)
         amount = _if_written(ingredient.amount, written)
         top = _if_written(ingredient.max_amount, written)
@@ -503,13 +503,6 @@ def _fraction(text: str) -> float:
         top, bottom = re.split(r"[/\u2044]", text)
         return int(top) / int(bottom) if int(bottom) else 0.0
     return unicodedata.numeric(text)
-
-
-# Units that mean one of them when the line gives no number.
-_COUNTED = {
-    "tin", "jar", "pack", "pinch", "handful", "bunch", "head", "sprig", "stick",
-    "slice", "clove",
-}  # fmt: skip
 
 
 def _if_written(number: float | None, written: set[float]) -> float | None:

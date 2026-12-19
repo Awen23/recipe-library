@@ -373,7 +373,7 @@ Cleared recipes are kept, but not shown.
 8. **Renaming and merging,** from a row's name on the Shopping page: type a new name, or pick one that's on the list to merge them, and undo it.
 9. **A check on a sample** before the library is read: 25 recipes, chosen to include Swedish, German, ranges, tins and lines with two ingredients, read on the test copy. The answers are checked by hand, the prompt changed until they're right, and the cost measured. This is scratch work, left out of the PR.
 
-**Units** are a fixed list in the schema, so Claude can't make one up: g, kg, ml, l, tsp, tbsp, cup, fl oz, oz, lb, and counted ones (clove, head, bunch, sprig, stick, slice, tin, jar, pack, pinch, handful). A plain count ("2 onions") has no unit.
+**Units** are a fixed list in the schema, so Claude can't make one up: g, kg, ml, dl (Swedish recipes use it), l, tsp, tbsp, cup, fl oz, oz, lb, and counted ones (clove, head, bunch, sprig, stick, slice, tin, jar, pack, pinch, handful). A plain count ("2 onions") has no unit.
 
 **A tin is a tin:** "1 x 400 g tin of lentils" is 1 tin, with 400 g kept as its size, and a can is a tin. "1 tin" is how it's bought, and easier to shop for if you cook less. Of the library's 131 lines with a tin or can, 90 give a size too, in the sizes of where the recipe's from (400 g, 15 oz, 540 ml): a US recipe's "15 oz can" is a 400 g tin in a UK shop, which "425 g" would hide. Tins add up with tins ("2 tins"); a line in grams beside them is listed beside them, with the tins' size ("2 tins (400 g) + 200 g").
 

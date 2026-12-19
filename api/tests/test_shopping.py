@@ -1,0 +1,266 @@
+"""The shopping list, from the recipes on the plan and Claude's real readings of
+their ingredient lines."""
+
+from datetime import datetime
+
+import pytest
+from sqlalchemy import Engine, select
+
+from recipes.ai import Claude
+from recipes.building import read_ingredients
+from recipes.models import ShoppingItem, ShoppingLine
+from recipes.shopping import added_up, current_list
+from recipes.storage import (
+    NoSuchIngredientError,
+    add_to_plan,
+    done_shopping,
+    get_plan,
+    merge_ingredient,
+    recipes,
+    remove_tick,
+    set_cooked,
+    set_tick,
+    unmerge_ingredients,
+)
+from recipes.units import SizeUnit, Unit
+
+from fakes import FakeClaudeApi
+
+FRIDAY = datetime(2026, 12, 11, 18, 0)
+SATURDAY = datetime(2026, 12, 12, 12, 0)
+SUNDAY = datetime(2026, 12, 13, 19, 0)
+STEW = "Peanut sweet potato stew"
+LASAGNE = "Hearty vegan lasagne"
+BURGERS = "Tofu burger patties"
+
+
+@pytest.fixture
+def read(filled: Engine) -> Engine:
+    with Claude("test-key", transport=FakeClaudeApi().transport) as claude:
+        read_ingredients(filled, claude)
+    return filled
+
+
+def recipe_id(engine: Engine, name: str) -> int:
+    with engine.connect() as connection:
+        found = connection.scalar(select(recipes.c.id).where(recipes.c.name == name))
+    assert found is not None, name
+    return found
+
+
+def plan(engine: Engine, *names: str, now: datetime = FRIDAY) -> None:
+    for name in names:
+        add_to_plan(engine, recipe_id(engine, name), now=now)
+
+
+def item(engine: Engine, name: str) -> ShoppingItem:
+    found = [i for i in current_list(engine).items if i.name == name]
+    assert len(found) == 1, name
+    return found[0]
+
+
+def names(engine: Engine) -> list[str]:
+    return [i.name for i in current_list(engine).items]
+
+
+def test_the_list_starts_empty(read: Engine) -> None:
+    shopping = current_list(read)
+
+    assert (shopping.items, shopping.recipes) == ([], [])
+
+
+def test_an_ingredient_shared_by_recipes_is_added_up(read: Engine) -> None:
+    plan(read, STEW, BURGERS, LASAGNE)
+
+    garlic = item(read, "Garlic")
+
+    # 6 cloves, 1-2 cloves and 3 cloves.
+    assert garlic.amount == "10-11 cloves"
+    assert [(use.name, use.amount) for use in garlic.recipes] == [
+        (STEW, "6 cloves"),
+        (BURGERS, "1-2 cloves"),
+        (LASAGNE, "3 cloves"),
+    ]
+
+
+def test_tins_add_up_by_their_size(read: Engine) -> None:
+    plan(read, "Vegan brownies made with black beans", "Tofu enchiladas")
+
+    assert item(read, "Black beans").amount == "1 tin (15 oz) + 1 tin (400 g)"
+
+
+def test_the_list_is_by_name_and_says_which_recipes_it_is_for(read: Engine) -> None:
+    plan(read, LASAGNE, STEW)
+
+    shopping = current_list(read)
+
+    assert names(read) == sorted(names(read), key=str.lower)
+    assert [r.name for r in shopping.recipes] == [LASAGNE, STEW]
+    assert shopping.without_ingredients == []
+
+
+def test_a_recipe_with_no_ingredients_read_is_named(read: Engine) -> None:
+    """The one fixture recipe with no ingredient lines."""
+    with read.connect() as connection:
+        bare = connection.scalar(
+            select(recipes.c.name).where(recipes.c.ingredients.is_(None))
+        )
+    assert bare is not None
+    plan(read, bare)
+
+    shopping = current_list(read)
+
+    assert [r.name for r in shopping.without_ingredients] == [bare]
+    assert shopping.items == []
+
+
+def test_a_cooked_recipe_leaves_the_list(read: Engine) -> None:
+    plan(read, STEW, LASAGNE)
+
+    set_cooked(read, recipe_id(read, STEW), True, now=SATURDAY)
+
+    assert item(read, "Garlic").amount == "3 cloves"
+
+
+def test_a_tick_is_kept(read: Engine) -> None:
+    plan(read, STEW)
+    garlic = item(read, "Garlic").ingredient_id
+
+    set_tick(read, garlic, "bought", now=SATURDAY)
+
+    assert item(read, "Garlic").tick == "bought"
+    remove_tick(read, garlic)
+    assert item(read, "Garlic").tick is None
+
+
+def test_planning_another_recipe_that_uses_a_ticked_ingredient_unticks_it(
+    read: Engine,
+) -> None:
+    plan(read, STEW)
+    set_tick(read, item(read, "Garlic").ingredient_id, "have", now=SATURDAY)
+    set_tick(read, item(read, "Chickpeas").ingredient_id, "have", now=SATURDAY)
+
+    plan(read, LASAGNE, now=SUNDAY)
+
+    assert item(read, "Garlic").tick is None  # the lasagne needs 3 more cloves
+    assert item(read, "Chickpeas").tick == "have"
+
+
+def test_done_shopping_starts_the_next_list(read: Engine) -> None:
+    plan(read, STEW)
+    set_tick(read, item(read, "Garlic").ingredient_id, "bought", now=SATURDAY)
+
+    done_shopping(read, now=SATURDAY)
+    plan(read, LASAGNE, now=SUNDAY)
+
+    assert [r.name for r in current_list(read).recipes] == [LASAGNE]
+    assert item(read, "Garlic").amount == "3 cloves"
+    assert item(read, "Garlic").tick is None
+    shopped = {p.summary.name: p.shopped_at for p in get_plan(read)}
+    assert shopped == {STEW: SATURDAY, LASAGNE: None}
+
+
+def test_renaming_merges_into_the_ingredient_with_that_name(read: Engine) -> None:
+    plan(read, STEW, LASAGNE)
+    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+
+    shown = merge_ingredient(read, fire_roasted, "crushed tomatoes")
+
+    tomatoes = item(read, "Crushed tomatoes")
+    assert tomatoes.ingredient_id == shown
+    assert tomatoes.amount == "1 tin (14 oz) + 1 tin (400 g)"
+    assert "Fire-roasted tomatoes" not in names(read)
+
+
+def test_renaming_to_a_new_name_makes_it(read: Engine) -> None:
+    plan(read, STEW)
+
+    merge_ingredient(read, item(read, "Garlic").ingredient_id, "Garlic cloves")
+
+    assert item(read, "Garlic cloves").amount == "6 cloves"
+    assert "Garlic" not in names(read)
+
+
+def test_a_merge_follows_the_ingredient_it_was_merged_into(read: Engine) -> None:
+    plan(read, STEW, LASAGNE)
+    crushed = item(read, "Crushed tomatoes").ingredient_id
+    merge_ingredient(
+        read, item(read, "Fire-roasted tomatoes").ingredient_id, "Crushed tomatoes"
+    )
+
+    merge_ingredient(read, crushed, "Tinned tomatoes")
+
+    assert item(read, "Tinned tomatoes").amount == "1 tin (14 oz) + 1 tin (400 g)"
+
+
+def test_a_ticked_ingredient_keeps_its_tick_when_merged(read: Engine) -> None:
+    plan(read, STEW)
+    set_tick(read, item(read, "Garlic").ingredient_id, "have", now=SATURDAY)
+
+    merge_ingredient(read, item(read, "Garlic").ingredient_id, "Garlic cloves")
+
+    assert item(read, "Garlic cloves").tick == "have"
+
+
+def test_merges_can_be_undone(read: Engine) -> None:
+    plan(read, STEW, LASAGNE)
+    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+    shown = merge_ingredient(read, fire_roasted, "Crushed tomatoes")
+
+    unmerge_ingredients(read, shown)
+
+    assert {"Fire-roasted tomatoes", "Crushed tomatoes"} <= set(names(read))
+
+
+def test_an_unknown_ingredient_is_refused(read: Engine) -> None:
+    with pytest.raises(NoSuchIngredientError):
+        set_tick(read, 9999, "have")
+    with pytest.raises(NoSuchIngredientError):
+        merge_ingredient(read, 9999, "Garlic")
+
+
+def line(
+    amount: float | None,
+    unit: Unit | None = None,
+    *,
+    top: float | None = None,
+    size: float | None = None,
+    size_unit: SizeUnit | None = None,
+) -> ShoppingLine:
+    """Not from the data: one recipe's line, for adding up."""
+    return ShoppingLine(
+        1,
+        "A recipe",
+        FRIDAY,
+        1,
+        "Thing",
+        amount,
+        top,
+        unit,
+        size,
+        size_unit,
+        False,
+    )
+
+
+@pytest.mark.parametrize(
+    ("lines", "written"),
+    [
+        ([line(2), line(1)], "3"),
+        ([line(1, "tsp"), line(1, "tbsp")], "1⅓ tbsp"),
+        ([line(1, "tsp"), line(0.5, "tsp")], "1½ tsp"),
+        ([line(600, "g"), line(0.5, "kg")], "1.1 kg"),
+        ([line(1, "dl"), line(50, "ml")], "150 ml"),
+        ([line(2, "cup"), line(100, "ml")], "2 cups + 100 ml"),
+        ([line(2, "tbsp", top=3)], "2-3 tbsp"),
+        ([line(1, "bunch"), line(1, "bunch")], "2 bunches"),
+        (
+            [line(1, "tin", size=400, size_unit="g"), line(1, "tin")],
+            "1 tin (400 g) + 1 tin",
+        ),
+        ([line(None), line(None, "tsp")], ""),
+        ([line(None), line(2)], "2"),
+    ],
+)
+def test_amounts_are_added_up(lines: list[ShoppingLine], written: str) -> None:
+    assert added_up(lines) == written
