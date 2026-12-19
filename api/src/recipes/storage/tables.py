@@ -35,7 +35,8 @@ from sqlalchemy import (
     false,
 )
 
-from recipes.models import Interest, SizeUnit, Source, Unit, Verdict
+from recipes.models import Interest, Source, Verdict
+from recipes.units import SizeUnit, Unit
 
 DEFAULT_DATABASE_URL = "sqlite:///data/recipes.db"  # relative to the folder it runs in
 PYPROJECT = Path(__file__).parents[3] / "pyproject.toml"  # holds Alembic's settings

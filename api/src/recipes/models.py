@@ -9,6 +9,7 @@ from typing import Literal
 
 from recipes.ai import VideoText
 from recipes.recipe_data import PageRecipe
+from recipes.units import SizeUnit, Unit
 
 # How interested I am in a recipe before I've cooked it. "Not for me" hides it from
 # the library.
@@ -22,16 +23,6 @@ type Verdict = Literal[
 
 # Where a recipe's ingredients and method were found.
 type Source = Literal["link", "description", "comment"]
-
-# The units an ingredient's amount can be in. Counted ones last. A plain count
-# ("2 onions") has none.
-type Unit = Literal[
-    "g", "kg", "ml", "l", "tsp", "tbsp", "cup", "fl oz", "oz", "lb",
-    "clove", "head", "bunch", "sprig", "stick", "slice", "tin", "jar", "pack",
-    "pinch", "handful",
-]  # fmt: skip
-# The units a tin's or pack's size can be in.
-type SizeUnit = Literal["g", "kg", "ml", "l", "oz", "lb", "fl oz"]
 
 # What a list of recipes can be sorted by.
 type Sort = Literal["added", "name", "interest", "verdict"]
