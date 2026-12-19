@@ -20,10 +20,18 @@ SYNONYMS = {
     "yukon gold potatoes": "Potatoes",
     "broccolini": "Tenderstem broccoli",
     "lacinato kale": "Cavolo nero",
+    "applesauce": "Apple sauce",
+    "butterbeans": "Butter beans",
+    "red pepper": "Red peppers",
+    "green pepper": "Green peppers",
+    "yellow pepper": "Yellow peppers",
+    "vegetable stock cube": "Vegetable stock cubes",
+    "flatbread": "Flatbreads",
+    "pitta breads": "Pitta bread",
+    "roasted sesame oil": "Toasted sesame oil",
     "tuscan kale": "Cavolo nero",
     "ground paprika": "Paprika",
     # US and UK names for the same thing
-    "all-purpose flour": "Plain flour",
     "all purpose flour": "Plain flour",
     "arugula": "Rocket",
     "baking soda": "Bicarbonate of soda",
@@ -115,12 +123,18 @@ SYNONYMS = {
 
 def tidy_name(name: str) -> str:
     """`name` with its spaces tidied, the UK name for it if it's a common synonym,
-    in sentence case and UK spelling. A word in capitals ("BBQ") is kept as it is."""
-    plain = re.sub(r"\s+", " ", name).strip()
+    in sentence case and UK spelling, without hyphens. A word in capitals ("BBQ") is
+    kept as it is."""
+    plain = re.sub(r"[\s-]+", " ", name).strip()  # "Extra-firm" is "Extra firm"
     known = SYNONYMS.get(plain.lower())
     if known:
         return known
     words = [w if len(w) > 1 and w.isupper() else w.lower() for w in plain.split()]
     words = ["yoghurt" if w == "yogurt" else w for w in words]
+    # UK shops sell soya milk, soya yoghurt and soya mince, but soy sauce.
+    words = [
+        "soya" if w == "soy" and i + 1 < len(words) and words[i + 1] != "sauce" else w
+        for i, w in enumerate(words)
+    ]
     tidied = " ".join(words)
     return tidied[:1].upper() + tidied[1:]

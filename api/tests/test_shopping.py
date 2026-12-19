@@ -163,15 +163,15 @@ def test_done_shopping_starts_the_next_list(read: Engine) -> None:
 
 def test_renaming_merges_into_the_ingredient_with_that_name(read: Engine) -> None:
     plan(read, STEW, LASAGNE)
-    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+    fire_roasted = item(read, "Fire roasted tomatoes").ingredient_id
 
     shown = merge_ingredient(read, fire_roasted, "crushed tomatoes")
 
     tomatoes = item(read, "Crushed tomatoes")
     assert tomatoes.ingredient_id == shown
     assert tomatoes.amount == "1 tin (14 oz) + 1 tin (400 g)"
-    assert tomatoes.merged == ["Fire-roasted tomatoes"]
-    assert "Fire-roasted tomatoes" not in names(read)
+    assert tomatoes.merged == ["Fire roasted tomatoes"]
+    assert "Fire roasted tomatoes" not in names(read)
 
 
 def test_renaming_to_a_new_name_makes_it(read: Engine) -> None:
@@ -187,7 +187,7 @@ def test_a_merge_follows_the_ingredient_it_was_merged_into(read: Engine) -> None
     plan(read, STEW, LASAGNE)
     crushed = item(read, "Crushed tomatoes").ingredient_id
     merge_ingredient(
-        read, item(read, "Fire-roasted tomatoes").ingredient_id, "Crushed tomatoes"
+        read, item(read, "Fire roasted tomatoes").ingredient_id, "Crushed tomatoes"
     )
 
     merge_ingredient(read, crushed, "Tinned tomatoes")
@@ -206,12 +206,12 @@ def test_a_ticked_ingredient_keeps_its_tick_when_merged(read: Engine) -> None:
 
 def test_merges_can_be_undone(read: Engine) -> None:
     plan(read, STEW, LASAGNE)
-    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+    fire_roasted = item(read, "Fire roasted tomatoes").ingredient_id
     shown = merge_ingredient(read, fire_roasted, "Crushed tomatoes")
 
     unmerge_ingredients(read, shown)
 
-    assert {"Fire-roasted tomatoes", "Crushed tomatoes"} <= set(names(read))
+    assert {"Fire roasted tomatoes", "Crushed tomatoes"} <= set(names(read))
 
 
 def test_renaming_back_to_a_name_merged_into_it_swaps_them(read: Engine) -> None:
@@ -227,7 +227,7 @@ def test_renaming_back_to_a_name_merged_into_it_swaps_them(read: Engine) -> None
 
 def test_a_merge_keeps_the_later_tick(read: Engine) -> None:
     plan(read, STEW, LASAGNE)
-    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+    fire_roasted = item(read, "Fire roasted tomatoes").ingredient_id
     crushed = item(read, "Crushed tomatoes").ingredient_id
     set_tick(read, crushed, "have", now=SATURDAY)
     set_tick(read, fire_roasted, "bought", now=SUNDAY)

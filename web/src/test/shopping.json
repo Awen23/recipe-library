@@ -51,7 +51,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 50,
+      "ingredient_id": 49,
       "name": "Chilli powder",
       "amount": "½ tsp",
       "optional": false,
@@ -96,7 +96,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 82,
+      "ingredient_id": 81,
       "name": "Courgettes",
       "amount": "1",
       "optional": false,
@@ -111,7 +111,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 83,
+      "ingredient_id": 82,
       "name": "Crushed tomatoes",
       "amount": "1 tin (400 g)",
       "optional": false,
@@ -126,7 +126,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 84,
+      "ingredient_id": 83,
       "name": "Dried oregano",
       "amount": "1 tsp",
       "optional": false,
@@ -142,7 +142,7 @@
     },
     {
       "ingredient_id": 21,
-      "name": "Fire-roasted tomatoes",
+      "name": "Fire roasted tomatoes",
       "amount": "1 tin (14 oz)",
       "optional": false,
       "tick": null,
@@ -251,7 +251,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 85,
+      "ingredient_id": 84,
       "name": "Lasagne sheets",
       "amount": "250 g",
       "optional": false,
@@ -282,7 +282,7 @@
     },
     {
       "ingredient_id": 28,
-      "name": "Low-sodium vegetable stock",
+      "name": "Low sodium vegetable stock",
       "amount": "3½–4 cups",
       "optional": false,
       "tick": null,
@@ -296,7 +296,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 73,
+      "ingredient_id": 72,
       "name": "Nutritional yeast",
       "amount": "¼ cup",
       "optional": false,
@@ -351,7 +351,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 86,
+      "ingredient_id": 85,
       "name": "Passata",
       "amount": "1 cup",
       "optional": false,
@@ -381,7 +381,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 49,
+      "ingredient_id": 48,
       "name": "Plain flour",
       "amount": "2 tbsp",
       "optional": false,
@@ -446,7 +446,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 75,
+      "ingredient_id": 74,
       "name": "Smoked paprika",
       "amount": "2 tsp",
       "optional": false,
@@ -461,8 +461,8 @@
       "merged": []
     },
     {
-      "ingredient_id": 67,
-      "name": "Soy milk",
+      "ingredient_id": 66,
+      "name": "Soya milk",
       "amount": "",
       "optional": false,
       "tick": null,
@@ -476,7 +476,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 87,
+      "ingredient_id": 86,
       "name": "Spinach",
       "amount": "200 g",
       "optional": false,
@@ -506,7 +506,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 88,
+      "ingredient_id": 87,
       "name": "Sugar",
       "amount": "1 tsp",
       "optional": false,
@@ -536,7 +536,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 89,
+      "ingredient_id": 88,
       "name": "Textured vegetable protein",
       "amount": "200 g",
       "optional": false,
@@ -581,7 +581,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 90,
+      "ingredient_id": 89,
       "name": "Vegan beef stock powder",
       "amount": "2 tsp",
       "optional": false,
@@ -596,7 +596,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 62,
+      "ingredient_id": 61,
       "name": "Vegan butter",
       "amount": "2 tbsp",
       "optional": false,
@@ -611,7 +611,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 78,
+      "ingredient_id": 77,
       "name": "Vegetable stock powder",
       "amount": "2 tsp",
       "optional": false,
@@ -626,7 +626,7 @@
       "merged": []
     },
     {
-      "ingredient_id": 91,
+      "ingredient_id": 90,
       "name": "White miso paste",
       "amount": "1 tbsp",
       "optional": false,

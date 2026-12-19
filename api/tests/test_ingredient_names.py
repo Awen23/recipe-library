@@ -17,6 +17,10 @@ from recipes.ingredient_names import tidy_name
         ("Brown onions", "Onions"),
         ("pepper", "Black pepper"),
         ("Coconut yogurt", "Coconut yoghurt"),
+        ("Extra-firm tofu", "Extra firm tofu"),
+        ("Unsweetened soy milk", "Unsweetened soya milk"),
+        ("Soy sauce", "Soy sauce"),
+        ("Red pepper", "Red peppers"),
         ("  ", ""),
     ],
 )
