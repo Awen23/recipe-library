@@ -14,6 +14,9 @@ from recipes.ingredient_names import tidy_name
         ("Smoked Paprika", "Smoked paprika"),  # a different thing to buy: kept
         ("Cherry tomatoes", "Cherry tomatoes"),
         ("BBQ Sauce", "BBQ sauce"),
+        ("Brown onions", "Onions"),
+        ("pepper", "Black pepper"),
+        ("Coconut yogurt", "Coconut yoghurt"),
         ("  ", ""),
     ],
 )

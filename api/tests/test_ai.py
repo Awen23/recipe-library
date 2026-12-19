@@ -269,3 +269,25 @@ def test_a_range_top_not_above_its_amount_is_dropped(
 
     assert answer is not None
     assert answer.ingredients[0].max_amount is None
+
+
+def test_one_of_a_counted_unit_is_kept_without_a_number(
+    fake_claude: FakeClaudeApi,
+) -> None:
+    lines = [
+        AILine(text="Pinch of salt", note=False),
+        AILine(text="Splash of soy sauce", note=False),
+    ]
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 0, "name": "Salt", "amount": 1, "unit": "pinch"},
+            {"line": 1, "name": "Soy sauce", "amount": 1, "unit": "tbsp"},
+        )
+    )
+
+    answer = read(fake_claude, lines).answer
+
+    assert answer is not None
+    salt, soy = answer.ingredients
+    assert (salt.amount, salt.unit) == (1, "pinch")
+    assert (soy.amount, soy.unit) == (None, None)

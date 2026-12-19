@@ -17,8 +17,9 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 UNITS = (
-    "'g', 'kg', 'ml', 'l', 'tsp', 'tbsp', 'cup', 'fl oz', 'oz', 'lb', 'clove', 'head',"
-    " 'bunch', 'sprig', 'stick', 'slice', 'tin', 'jar', 'pack', 'pinch', 'handful'"
+    "'g', 'kg', 'ml', 'dl', 'l', 'tsp', 'tbsp', 'cup', 'fl oz', 'oz', 'lb', 'clove',"
+    " 'head', 'bunch', 'sprig', 'stick', 'slice', 'tin', 'jar', 'pack', 'pinch',"
+    " 'handful'"
 )
 
 

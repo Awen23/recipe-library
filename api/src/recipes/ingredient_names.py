@@ -7,6 +7,21 @@ import re
 # US names, other spellings and common variants, and the UK name used for them.
 # Keys are lower case.
 SYNONYMS = {
+    "pepper": "Black pepper",
+    "yellow onions": "Onions",
+    "brown onions": "Onions",
+    "white onions": "Onions",
+    "red pepper flakes": "Chilli flakes",
+    "dried chilli flakes": "Chilli flakes",
+    "crushed red pepper flakes": "Chilli flakes",
+    "tinned chickpeas": "Chickpeas",
+    "canned chickpeas": "Chickpeas",
+    "cashew nuts": "Cashews",
+    "yukon gold potatoes": "Potatoes",
+    "broccolini": "Tenderstem broccoli",
+    "lacinato kale": "Cavolo nero",
+    "tuscan kale": "Cavolo nero",
+    "ground paprika": "Paprika",
     # US and UK names for the same thing
     "all-purpose flour": "Plain flour",
     "all purpose flour": "Plain flour",
@@ -100,11 +115,12 @@ SYNONYMS = {
 
 def tidy_name(name: str) -> str:
     """`name` with its spaces tidied, the UK name for it if it's a common synonym,
-    and in sentence case. A word in capitals ("BBQ") is kept as it is."""
+    in sentence case and UK spelling. A word in capitals ("BBQ") is kept as it is."""
     plain = re.sub(r"\s+", " ", name).strip()
     known = SYNONYMS.get(plain.lower())
     if known:
         return known
     words = [w if len(w) > 1 and w.isupper() else w.lower() for w in plain.split()]
+    words = ["yoghurt" if w == "yogurt" else w for w in words]
     tidied = " ".join(words)
     return tidied[:1].upper() + tidied[1:]
