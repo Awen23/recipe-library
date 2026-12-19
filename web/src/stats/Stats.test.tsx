@@ -5,6 +5,7 @@ import { beforeAll, expect, test } from 'vitest'
 
 import type { StatsResponse } from '../api/generated'
 
+import { fakeRatings } from '../test/ratings'
 import { renderApp } from '../test/render'
 import { server, stats } from '../test/server'
 
@@ -312,6 +313,7 @@ test('the videos with the most to cook list their recipes and verdicts', async (
 })
 
 test('a recipe opens over the stats, not the library, and closes back to them', async () => {
+  const queries = recordStatsQueries()
   renderApp('/stats')
   const videos = await section('Videos with the most to cook')
   await userEvent.click(videos.getByText(/1 of 6 cooked/))
@@ -331,12 +333,36 @@ test('a recipe opens over the stats, not the library, and closes back to them', 
   await userEvent.click(screen.getByRole('button', { name: 'Close' }))
 
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  // Not counted again: nothing changed.
+  expect(queries).toHaveLength(1)
   // Still open where I left it.
   expect(
     (await section('Videos with the most to cook')).getByRole('link', {
       name: 'Tofu burger patties',
     }),
   ).toBeVisible()
+})
+
+test('counts again once a recipe rated over them is closed', async () => {
+  fakeRatings()
+  const queries = recordStatsQueries()
+  renderApp('/stats')
+  const videos = await section('Videos with the most to cook')
+  await userEvent.click(videos.getByText(/1 of 6 cooked/))
+  await userEvent.click(
+    videos.getByRole('link', { name: 'Tofu burger patties' }),
+  )
+  const dialog = within(
+    await screen.findByRole('dialog', { name: 'Tofu burger patties' }),
+  )
+
+  await userEvent.selectOptions(
+    dialog.getByRole('combobox', { name: /^Verdict/ }),
+    'regularly',
+  )
+  await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
+
+  await waitFor(() => expect(queries).toHaveLength(2))
 })
 
 test('untried channels are the ones I save from but haven’t cooked from', async () => {

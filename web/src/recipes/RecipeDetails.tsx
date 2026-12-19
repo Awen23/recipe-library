@@ -1,3 +1,4 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
 import { useEffect, useId, useRef } from 'react'
 
@@ -7,6 +8,7 @@ import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from './RatingControls'
 import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
+import { recipeKeys } from './recipeKeys'
 import { useRecipe } from './useRecipe'
 import { ExternalLink } from './ExternalLink'
 import { VideoPlayer } from './VideoPlayer'
@@ -28,6 +30,18 @@ export function PlanRecipe() {
 
 /** A recipe opened over the stats. */
 export function StatsRecipe() {
+  const queryClient = useQueryClient()
+  // The stats stay shown behind it, so once it's closed they're counted again
+  // if rating it here made them out of date.
+  useEffect(
+    () => () =>
+      void queryClient.refetchQueries({
+        queryKey: recipeKeys.allStats(),
+        type: 'active',
+        predicate: (query) => query.state.isInvalidated,
+      }),
+    [queryClient],
+  )
   return <RecipeDetails id={statsRecipe.useParams().id} over="/stats" />
 }
 

@@ -9,6 +9,7 @@ export const recipeKeys = {
   // Under `all` too: rating a recipe on the plan can mark it cooked.
   plan: () => [...recipeKeys.all, 'plan'] as const,
   // Under `all`, so rating a recipe marks the stats out of date too.
+  allStats: () => [...recipeKeys.all, 'stats'] as const,
   stats: (params: GetStatsParams) =>
-    [...recipeKeys.all, 'stats', params] as const,
+    [...recipeKeys.allStats(), params] as const,
 }
