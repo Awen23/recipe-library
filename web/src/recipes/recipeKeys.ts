@@ -8,6 +8,8 @@ export const recipeKeys = {
   detail: (id: number) => [...recipeKeys.all, 'detail', id] as const,
   // Under `all` too: rating a recipe on the plan can mark it cooked.
   plan: () => [...recipeKeys.all, 'plan'] as const,
+  // Under `all` too: cooking a recipe takes it off the list.
+  shopping: () => [...recipeKeys.all, 'shopping'] as const,
   // Under `all`, so rating a recipe marks the stats out of date too.
   allStats: () => [...recipeKeys.all, 'stats'] as const,
   stats: (params: GetStatsParams) =>

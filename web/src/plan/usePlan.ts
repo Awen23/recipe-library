@@ -89,6 +89,7 @@ export function useChangePlan() {
     onSuccess: (plan, _change, context) => {
       if (failedAt && context && context.madeAt > failedAt) setFailedAt(0)
       if (isLatest()) queryClient.setQueryData(queryKey, plan)
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
     },
     onError: () => {
       setFailedAt(Date.now())
@@ -102,7 +103,10 @@ function changed(plan: Plan, change: PlanChange): Plan {
   if ('add' in change) {
     const { add } = change
     if (plan.some((r) => r.id === add.id)) return plan
-    return [...plan, { ...add, added_at: now, cooked_at: null }]
+    return [
+      ...plan,
+      { ...add, added_at: now, cooked_at: null, shopped_at: null },
+    ]
   }
   if ('remove' in change) return plan.filter((r) => r.id !== change.remove)
   if ('cook' in change) {

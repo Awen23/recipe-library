@@ -81,6 +81,11 @@ export function Plan() {
             headingLevel={3}
             showNotes={againIds.has(recipe.id)}
           >
+            {!recipe.cooked_at && (
+              <span className={styles.shop}>
+                {recipe.shopped_at ? 'Shopped' : 'To shop for'}
+              </span>
+            )}
             {/* With no verdict yet, giving one marks it cooked. */}
             {(recipe.verdict || recipe.cooked_at) && (
               <button
@@ -111,14 +116,17 @@ export function Plan() {
       <main className={library.page}>
         <div className={styles.top}>
           <h1 className={styles.heading}>Plan</h1>
-          {anyCooked && (
-            <button
-              type="button"
-              onClick={() => change.mutate({ clearCooked: true })}
-            >
-              Clear cooked
-            </button>
-          )}
+          <div className={styles.actions}>
+            {left > 0 && <Link to="/shopping">Shopping list</Link>}
+            {anyCooked && (
+              <button
+                type="button"
+                onClick={() => change.mutate({ clearCooked: true })}
+              >
+                Clear cooked
+              </button>
+            )}
+          </div>
         </div>
         {plan.isPending && <p className={styles.status}>Loading the plan…</p>}
         {plan.isError && (
