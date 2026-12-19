@@ -1,0 +1,623 @@
+{
+  "items": [
+    {
+      "ingredient_id": 16,
+      "name": "Black pepper",
+      "amount": "½ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "½ tsp"
+        },
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "ingredient_id": 17,
+      "name": "Cayenne pepper",
+      "amount": "¼ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "¼ tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 18,
+      "name": "Chickpeas",
+      "amount": "1 tin (14 oz)",
+      "optional": false,
+      "tick": "bought",
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tin (14 oz)"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 50,
+      "name": "Chilli powder",
+      "amount": "½ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "½ tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 19,
+      "name": "Collard greens",
+      "amount": "4-5 cups",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "4-5 cups"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 20,
+      "name": "Coriander",
+      "amount": "",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "ingredient_id": 82,
+      "name": "Courgettes",
+      "amount": "1",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 83,
+      "name": "Crushed tomatoes",
+      "amount": "1 tin (400 g)",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 tin (400 g)"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 84,
+      "name": "Dried oregano",
+      "amount": "1 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 21,
+      "name": "Fire-roasted tomatoes",
+      "amount": "1 tin (14 oz)",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tin (14 oz)"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 22,
+      "name": "Garlic",
+      "amount": "9 cloves",
+      "optional": false,
+      "tick": "have",
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "6 cloves"
+        },
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "3 cloves"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 23,
+      "name": "Ginger",
+      "amount": "1 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 24,
+      "name": "Ground cardamom",
+      "amount": "¼ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "¼ tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 8,
+      "name": "Ground cinnamon",
+      "amount": "1 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 25,
+      "name": "Ground coriander",
+      "amount": "1½ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1½ tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 26,
+      "name": "Ground cumin",
+      "amount": "1 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 85,
+      "name": "Lasagne sheets",
+      "amount": "250 g",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "250 g"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 27,
+      "name": "Lemon juice",
+      "amount": "2 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "2 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 28,
+      "name": "Low-sodium vegetable stock",
+      "amount": "3½-4 cups",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "3½-4 cups"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 73,
+      "name": "Nutritional yeast",
+      "amount": "¼ cup",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "¼ cup"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 29,
+      "name": "Olive oil",
+      "amount": "2 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1 tbsp"
+        },
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 30,
+      "name": "Onions",
+      "amount": "2",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1"
+        },
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 86,
+      "name": "Passata",
+      "amount": "1 cup",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 cup"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 31,
+      "name": "Peanut butter",
+      "amount": "¾ cup",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "¾ cup"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 49,
+      "name": "Plain flour",
+      "amount": "2 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "2 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 32,
+      "name": "Red peppers",
+      "amount": "1",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 33,
+      "name": "Salt",
+      "amount": "½ tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "½ tsp"
+        },
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "ingredient_id": 34,
+      "name": "Serrano peppers",
+      "amount": "1",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "1"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 75,
+      "name": "Smoked paprika",
+      "amount": "2 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "2 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 67,
+      "name": "Soy milk",
+      "amount": "",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "ingredient_id": 87,
+      "name": "Spinach",
+      "amount": "200 g",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "200 g"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 35,
+      "name": "Sriracha",
+      "amount": "",
+      "optional": true,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": ""
+        }
+      ]
+    },
+    {
+      "ingredient_id": 88,
+      "name": "Sugar",
+      "amount": "1 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 36,
+      "name": "Sweet potatoes",
+      "amount": "2",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "2"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 89,
+      "name": "Textured vegetable protein",
+      "amount": "200 g",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "200 g"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 37,
+      "name": "Tomato purée",
+      "amount": "2 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "2 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 38,
+      "name": "Unsalted peanuts",
+      "amount": "¾ cup",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 4,
+          "name": "Peanut sweet potato stew",
+          "amount": "¾ cup"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 90,
+      "name": "Vegan beef stock powder",
+      "amount": "2 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "2 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 62,
+      "name": "Vegan butter",
+      "amount": "2 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "2 tbsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 78,
+      "name": "Vegetable stock powder",
+      "amount": "2 tsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "2 tsp"
+        }
+      ]
+    },
+    {
+      "ingredient_id": 91,
+      "name": "White miso paste",
+      "amount": "1 tbsp",
+      "optional": false,
+      "tick": null,
+      "recipes": [
+        {
+          "recipe_id": 13,
+          "name": "Hearty vegan lasagne",
+          "amount": "1 tbsp"
+        }
+      ]
+    }
+  ],
+  "recipes": [
+    {
+      "id": 4,
+      "name": "Peanut sweet potato stew"
+    },
+    {
+      "id": 13,
+      "name": "Hearty vegan lasagne"
+    },
+    {
+      "id": 2,
+      "name": "Spicy seitan sausage"
+    }
+  ],
+  "without_ingredients": [
+    {
+      "id": 2,
+      "name": "Spicy seitan sausage"
+    }
+  ]
+}

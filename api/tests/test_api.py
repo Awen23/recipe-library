@@ -4,6 +4,7 @@ import json
 import os
 from collections.abc import Iterator
 from pathlib import Path
+from typing import Any
 
 import pytest
 from alembic import command
@@ -11,8 +12,12 @@ from alembic.config import Config
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, select
 
+from recipes.ai import Claude
+from recipes.building import read_ingredients
 from recipes.entrypoints.api import app
 from recipes.storage import recipes
+
+from fakes import FakeClaudeApi
 
 
 @pytest.fixture
@@ -507,6 +512,119 @@ def test_the_uis_plan_is_what_the_api_sends(filled: Engine) -> None:
         if planned["cooked_at"]:
             planned["cooked_at"] = "2026-12-12T19:30:00"
     _check_ui_test_data("plan.json", sent)
+
+
+@pytest.fixture
+def read(filled: Engine) -> Engine:
+    """The fixture recipes, with Claude's real readings of their ingredients."""
+    with Claude("test-key", transport=FakeClaudeApi().transport) as claude:
+        read_ingredients(filled, claude)
+    return filled
+
+
+def item(shopping: dict[str, Any], name: str) -> dict[str, Any]:
+    [found] = [i for i in shopping["items"] if i["name"] == name]
+    return found
+
+
+def test_the_shopping_list_starts_empty(read: Engine) -> None:
+    with TestClient(app) as client:
+        assert client.get("/api/shopping").json() == {
+            "items": [],
+            "recipes": [],
+            "without_ingredients": [],
+        }
+
+
+def test_the_shopping_list_adds_up_the_planned_recipes(read: Engine) -> None:
+    with TestClient(app) as client:
+        for name in ["Peanut sweet potato stew", "Hearty vegan lasagne"]:
+            client.put(f"/api/plan/recipes/{recipe_id(read, name)}")
+
+        shopping = client.get("/api/shopping").json()
+
+    assert item(shopping, "Garlic")["amount"] == "9 cloves"
+    assert [use["amount"] for use in item(shopping, "Garlic")["recipes"]] == [
+        "6 cloves",
+        "3 cloves",
+    ]
+
+
+def test_ticks_answer_with_the_list(read: Engine) -> None:
+    with TestClient(app) as client:
+        client.put(f"/api/plan/recipes/{recipe_id(read, 'Overnight oats')}")
+        oats = client.get("/api/shopping").json()["items"][0]
+        path = f"/api/shopping/ticks/{oats['ingredient_id']}"
+
+        ticked = client.put(path, json={"state": "have"})
+        unticked = client.delete(path)
+
+    assert item(ticked.json(), oats["name"])["tick"] == "have"
+    assert item(unticked.json(), oats["name"])["tick"] is None
+
+
+@pytest.mark.parametrize("body", [{"state": "eaten"}, {}])
+def test_a_tick_that_isnt_have_or_bought_is_refused(
+    read: Engine, body: dict[str, str]
+) -> None:
+    with TestClient(app) as client:
+        assert client.put("/api/shopping/ticks/1", json=body).status_code == 422
+
+
+def test_ticking_an_ingredient_that_isnt_stored_is_not_found(read: Engine) -> None:
+    with TestClient(app) as client:
+        response = client.put("/api/shopping/ticks/9999", json={"state": "have"})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "No ingredient has the ID 9999."}
+
+
+def test_done_shopping_answers_with_the_plan(read: Engine) -> None:
+    with TestClient(app) as client:
+        client.put(f"/api/plan/recipes/{recipe_id(read, 'Overnight oats')}")
+
+        plan = client.post("/api/shopping/done").json()
+
+        assert plan[0]["shopped_at"] is not None
+        assert client.get("/api/shopping").json()["items"] == []
+
+
+def test_renaming_an_ingredient_merges_it(read: Engine) -> None:
+    with TestClient(app) as client:
+        client.put(f"/api/plan/recipes/{recipe_id(read, 'Overnight oats')}")
+        oats = client.get("/api/shopping").json()["items"][0]
+        path = f"/api/ingredients/{oats['ingredient_id']}/merge"
+
+        renamed = client.put(path, json={"name": "  Porridge oats "}).json()
+        shown = item(renamed, "Porridge oats")["ingredient_id"]
+        undone = client.delete(f"/api/ingredients/{shown}/merge").json()
+
+    assert oats["name"] not in [i["name"] for i in renamed["items"]]
+    assert oats["name"] in [i["name"] for i in undone["items"]]
+
+
+def test_a_blank_name_is_refused(read: Engine) -> None:
+    with TestClient(app) as client:
+        response = client.put("/api/ingredients/1/merge", json={"name": "  "})
+
+    assert response.status_code == 422
+
+
+def test_the_uis_shopping_list_is_what_the_api_sends(read: Engine) -> None:
+    """Two recipes that share garlic, one with optional toppings, one with no
+    ingredient lines, and a tick of each kind."""
+    with TestClient(app) as client:
+        for name in [
+            "Peanut sweet potato stew",
+            "Hearty vegan lasagne",
+            "Spicy seitan sausage",
+        ]:
+            client.put(f"/api/plan/recipes/{recipe_id(read, name)}")
+        shopping = client.get("/api/shopping").json()
+        for name, state in [("Garlic", "have"), ("Chickpeas", "bought")]:
+            ingredient = item(shopping, name)["ingredient_id"]
+            client.put(f"/api/shopping/ticks/{ingredient}", json={"state": state})
+        _check_ui_test_data("shopping.json", client.get("/api/shopping").json())
 
 
 def _check_ui_test_data(name: str, sent: object) -> None:
