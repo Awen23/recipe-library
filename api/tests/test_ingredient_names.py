@@ -11,8 +11,9 @@ from recipes.ingredient_names import tidy_name
         ("Zucchini", "Courgettes"),
         ("green  onions", "Spring onions"),
         ("onion", "Onions"),
-        ("SMOKED paprika", "Smoked paprika"),  # a different thing to buy: kept
+        ("Smoked Paprika", "Smoked paprika"),  # a different thing to buy: kept
         ("Cherry tomatoes", "Cherry tomatoes"),
+        ("BBQ Sauce", "BBQ sauce"),
         ("  ", ""),
     ],
 )

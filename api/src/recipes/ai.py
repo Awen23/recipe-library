@@ -110,23 +110,29 @@ Give each ingredient a line holds, in the order written:
 lines that only say what to do hold none.
 - `name`: what to buy, in UK English, as a UK shop would name it. Translate other \
 languages and US names ("cilantro" is "Coriander", "Sojasauce" is "Soy sauce"). \
-Leave out how it's prepared or how big it is ("minced", "chopped", "drained", \
-"fresh", "large"), but keep what makes it a different thing to buy ("Smoked paprika", \
-"Red onions", "Cherry tomatoes", "Plain flour"). Use the plural for things bought \
+Leave out how it's prepared at home or how big it is ("diced", "peeled", "drained", \
+"fresh", "large"), but keep what makes it a different thing to buy: a variety \
+("Smoked paprika", "Red onions", "Cherry tomatoes", "Plain flour"), a ground spice \
+("Ground coriander" isn't "Coriander"), mince ("Beef mince"), and what's sold tinned, \
+dried or frozen ("Chopped tomatoes", "Dried apricots", "Frozen peas"). Use the \
+plural for things bought \
 by count ("Onions", "Chickpeas", "Eggs") and the plain word for the rest ("Garlic", \
 "Rice"). When a line gives a choice ("butter or oil"), give the first.
 - `amount`: the line's amount, as a number: "½" is 0.5, "1 1/2" is 1.5, "a" or "an" \
 is 1. Null when the line gives none ("salt to taste"). When the line gives it twice \
-in different units ("100g noodles (3.5oz)", "1 cup (240 ml)"), use the metric one.
+in different units ("100g noodles (3.5oz)", "1 cup (240 ml)"), use the metric one, \
+unless it's a tin, jar or pack.
 - `max_amount`: the top of a range ("2-3 tbsp" is 2 to 3), otherwise null.
 - `unit`: one from the list: "teaspoon" is "tsp", "Esslöffel" is "tbsp", a can is \
 "tin". Null for a plain count ("2 onions", "3 eggs").
-- A tin, jar or pack is counted: "1 x 400 g tin of chickpeas" is amount 1, unit \
-"tin", `size` 400 and `size_unit` "g". "1 (15 oz) can" is a tin of 15 oz. Otherwise \
-`size` and `size_unit` are null.
+- A tin, jar or pack is counted, with its size beside it, even when the line gives \
+its weight too: "1 x 400 g tin of chickpeas" and "1 can (400g) chickpeas" are both \
+amount 1, unit "tin", `size` 400 and `size_unit` "g". "1 (15 oz) can" is a tin of \
+15 oz. Otherwise `size` and `size_unit` are null.
 - `optional`: true when the line says it's optional, to serve, to garnish or to top.
 
-- `note`: one short sentence when something was unclear, otherwise an empty string.\
+Then `note`: one short sentence when something was unclear, otherwise an empty \
+string.\
 """
 
 
@@ -404,8 +410,9 @@ def tidy_ingredients(
     answer: IngredientsAnswer, lines: Sequence[AILine]
 ) -> IngredientsAnswer:
     """Tidy each name, and drop what the schema can't rule out: blank names, lines
-    the recipe doesn't have, and amounts and sizes whose numbers aren't in the line.
-    A unit is kept only with its amount."""
+    the recipe doesn't have, amounts and sizes whose numbers aren't in the line, and
+    a range's top that isn't above its amount. A unit is kept only with its
+    amount."""
     tidied = []
     for ingredient in answer.ingredients:
         name = tidy_name(ingredient.name)
@@ -413,14 +420,15 @@ def tidy_ingredients(
             continue
         written = numbers_in(lines[ingredient.line].text)
         amount = _if_written(ingredient.amount, written)
+        top = _if_written(ingredient.max_amount, written)
         size = _if_written(ingredient.size, written)
         tidied.append(
             ingredient.model_copy(
                 update={
                     "name": name,
                     "amount": amount,
-                    "max_amount": _if_written(ingredient.max_amount, written)
-                    if amount is not None
+                    "max_amount": top
+                    if amount is not None and top is not None and top > amount
                     else None,
                     "unit": ingredient.unit if amount is not None else None,
                     "size": size,
@@ -435,13 +443,15 @@ def tidy_ingredients(
 _NUMBER_WORDS = {
     "a": 1, "an": 1, "one": 1, "half": 0.5, "two": 2, "three": 3, "four": 4,
     "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10, "twelve": 12,
+    "dozen": 12, "quarter": 0.25, "couple": 2,
 }  # fmt: skip
-# A whole number and a fraction ("1 1/2"), a fraction sign with an optional whole
-# number ("1½", "½"), or a number with an optional decimal part ("1.5", "1,5").
+# A whole number and a fraction ("1 1/2", "1-1/2", with "/" or the fraction slash),
+# a fraction sign with an optional whole number ("1½", "½"), or a number: with
+# thousands ("1,000"), or with an optional decimal part ("1.5", "1,5", ".5").
 _NUMBER = re.compile(
-    r"(?:(\d+)\s+)?(\d+\s*/\s*\d+)"
+    r"(?:(\d+)(?:\s+|-))?(\d+\s*[/\u2044]\s*\d+)"
     r"|(\d+)?\s*([\u00bc-\u00be\u2150-\u215e])"
-    r"|(\d+(?:[.,]\d+)?)"
+    r"|(\d{1,3}(?:,\d{3})+(?![\d,])|\d*[.,]\d+|\d+)"
 )
 
 
@@ -453,7 +463,8 @@ def numbers_in(text: str) -> set[float]:
     for match in _NUMBER.finditer(text):
         whole_a, slash, whole_b, sign, plain = match.groups()
         if plain:
-            found.add(float(plain.replace(",", ".")))
+            thousands = re.fullmatch(r"\d{1,3}(?:,\d{3})+", plain)
+            found.add(float(plain.replace(",", "" if thousands else ".")))
             continue
         whole = whole_a or whole_b
         part = _fraction(slash or sign)
@@ -467,8 +478,8 @@ def numbers_in(text: str) -> set[float]:
 
 
 def _fraction(text: str) -> float:
-    if "/" in text:
-        top, bottom = text.split("/")
+    if "/" in text or "\u2044" in text:
+        top, bottom = re.split(r"[/\u2044]", text)
         return int(top) / int(bottom) if int(bottom) else 0.0
     return unicodedata.numeric(text)
 

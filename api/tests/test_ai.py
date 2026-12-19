@@ -241,8 +241,31 @@ def test_what_the_schema_cant_rule_out_is_dropped(
         ("100g glass noodles (3.5oz)", {100, 3.5}),
         ("2-3 tbsp olive oil", {2, 3}),
         ("a bunch of coriander", {1}),
+        ("1-1/2 cups flour", {1, 0.5, 1.5}),
+        ("1\u20442 cup milk", {0.5}),
+        ("1,000g flour", {1000}),
+        (".5 tsp salt", {0.5}),
+        ("1 (15.5 oz) can butter beans", {1, 15.5}),
+        ("½ 19oz can chickpeas", {0.5, 19}),
         ("salt to taste", set()),
     ],
 )
 def test_finds_the_numbers_a_line_gives(text: str, numbers: set[float]) -> None:
     assert numbers_in(text) == numbers
+
+
+def test_a_range_top_not_above_its_amount_is_dropped(
+    fake_claude: FakeClaudeApi,
+) -> None:
+    lines = [AILine(text="2-3 tbsp olive oil", note=False)]
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 0, "name": "Olive oil", "amount": 3, "max_amount": 2}
+            | {"unit": "tbsp"}
+        )
+    )
+
+    answer = read(fake_claude, lines).answer
+
+    assert answer is not None
+    assert answer.ingredients[0].max_amount is None

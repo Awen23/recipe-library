@@ -17,9 +17,7 @@ SYNONYMS = {
     "bicarb": "Bicarbonate of soda",
     "bread flour": "Strong white bread flour",
     "broth": "Stock",
-    "cantaloupe": "Melon",
     "chili flakes": "Chilli flakes",
-    "chili powder": "Chilli powder",
     "chili": "Chillies",
     "chilies": "Chillies",
     "chiles": "Chillies",
@@ -64,9 +62,7 @@ SYNONYMS = {
     "fava beans": "Broad beans",
     "lima beans": "Butter beans",
     "navy beans": "Haricot beans",
-    "great northern beans": "Haricot beans",
     "kosher salt": "Salt",
-    "sea salt": "Salt",
     "table salt": "Salt",
     "fine salt": "Salt",
     "ground black pepper": "Black pepper",
@@ -104,9 +100,11 @@ SYNONYMS = {
 
 def tidy_name(name: str) -> str:
     """`name` with its spaces tidied, the UK name for it if it's a common synonym,
-    and in sentence case."""
+    and in sentence case. A word in capitals ("BBQ") is kept as it is."""
     plain = re.sub(r"\s+", " ", name).strip()
     known = SYNONYMS.get(plain.lower())
     if known:
         return known
-    return plain[:1].upper() + plain[1:].lower()
+    words = [w if len(w) > 1 and w.isupper() else w.lower() for w in plain.split()]
+    tidied = " ".join(words)
+    return tidied[:1].upper() + tidied[1:]
