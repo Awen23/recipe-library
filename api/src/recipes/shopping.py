@@ -59,6 +59,7 @@ def shopping_list(
                 optional=all(line.optional for line in used),
                 tick=tick.state if tick and tick.ticked_at > latest else None,
                 recipes=_uses(used),
+                merged=sorted({line.read_as for line in used} - {used[0].name}),
             )
         )
     items.sort(key=lambda item: item.name.lower())
@@ -99,7 +100,7 @@ def _written(
         unit, low, high = "tbsp", low / 3, high / 3
     number = number_text(low)
     if high > low:
-        number += f"-{number_text(high)}"
+        number += f"–{number_text(high)}"
     plural = high > 1
     words = number if unit is None else f"{number} {unit_text(unit, plural)}"
     if size is not None and size_unit is not None:

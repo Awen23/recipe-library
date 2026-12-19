@@ -234,6 +234,7 @@ class ShoppingItemResponse(ReadFromModel):
     optional: bool  # every recipe that uses it says it's optional
     tick: Tick | None
     recipes: list[RecipeUseResponse]
+    merged: list[str]  # the names merged into it, as they were read
 
 
 class RecipeNameResponse(ReadFromModel):

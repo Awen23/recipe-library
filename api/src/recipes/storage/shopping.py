@@ -10,6 +10,7 @@ from sqlalchemy.orm import aliased
 from recipes.ingredient_names import tidy_name
 from recipes.models import RecipeName, ShoppingLine, ShoppingTick, Tick
 from recipes.storage.tables import (
+    ON_PLAN,
     TO_SHOP_FOR,
     ingredient_merges,
     ingredients,
@@ -37,6 +38,7 @@ def shopping_lines(engine: Engine) -> list[ShoppingLine]:
             plan_recipes.c.added_at,
             shown_id.label("ingredient_id"),
             shown.c.name,
+            ingredients.c.name.label("read_as"),
             recipe_ingredients.c.amount,
             recipe_ingredients.c.max_amount,
             recipe_ingredients.c.unit,
@@ -108,11 +110,13 @@ def remove_tick(engine: Engine, ingredient_id: int) -> None:
 
 
 def done_shopping(engine: Engine, *, now: datetime | None = None) -> None:
-    """Mark the recipes to shop for as shopped for, and start the next list with no
-    ticks."""
+    """Mark the planned recipes as shopped for, cooked ones too so they don't come
+    back if they're marked not cooked, and start the next list with no ticks."""
     with engine.begin() as connection:
         connection.execute(
-            update(plan_recipes).where(TO_SHOP_FOR).values(shopped_at=now or utc_now())
+            update(plan_recipes)
+            .where(ON_PLAN, plan_recipes.c.shopped_at.is_(None))
+            .values(shopped_at=now or utc_now())
         )
         connection.execute(delete(shopping_ticks))
 
@@ -133,15 +137,15 @@ def merge_ingredient(engine: Engine, ingredient_id: int, name: str) -> int:
             into_id = connection.scalar(
                 ingredients.insert().values(name=tidied).returning(ingredients.c.id)
             )
-        # Where the target is itself merged, follow it, so merges stay one step.
-        into_id = (
-            connection.scalar(
-                select(ingredient_merges.c.into_id).where(
-                    ingredient_merges.c.ingredient_id == into_id
-                )
+        # Where the target is itself merged, follow it, so merges stay one step;
+        # unless it's merged into this one, which then shows under its name.
+        followed = connection.scalar(
+            select(ingredient_merges.c.into_id).where(
+                ingredient_merges.c.ingredient_id == into_id
             )
-            or into_id
         )
+        if followed is not None and followed != ingredient_id:
+            into_id = followed
         connection.execute(
             update(ingredient_merges)
             .where(ingredient_merges.c.into_id == ingredient_id)
@@ -182,8 +186,8 @@ def unmerge_ingredients(engine: Engine, ingredient_id: int) -> None:
 
 
 def _move_tick(connection: Connection, from_id: int, into_id: int) -> None:
-    """Keep a merged ingredient's tick on the one it's merged into, unless that has
-    its own."""
+    """Move a merged ingredient's tick to the one it's merged into, keeping the later
+    of the two."""
     tick = connection.execute(
         select(shopping_ticks).where(shopping_ticks.c.ingredient_id == from_id)
     ).first()
@@ -194,7 +198,11 @@ def _move_tick(connection: Connection, from_id: int, into_id: int) -> None:
         connection.execute(
             sqlite_insert(shopping_ticks)
             .values(ingredient_id=into_id, state=tick.state, ticked_at=tick.ticked_at)
-            .on_conflict_do_nothing(index_elements=["ingredient_id"])
+            .on_conflict_do_update(
+                index_elements=["ingredient_id"],
+                set_={"state": tick.state, "ticked_at": tick.ticked_at},
+                where=shopping_ticks.c.ticked_at < tick.ticked_at,
+            )
         )
 
 

@@ -45,7 +45,7 @@ def number_text(number: float) -> str:
     for value, sign in _FRACTIONS.items():
         if abs(part - value) < 0.02:
             return f"{whole or ''}{sign}"
-    return f"{round(number, 1):g}"
+    return f"{round(number, 1 if number < 10 else 0):g}"
 
 
 def unit_text(unit: str | None, plural: bool) -> str:

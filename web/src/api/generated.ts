@@ -88,6 +88,14 @@ export interface MonthCountResponse {
   videos: number;
 }
 
+export interface NameBody {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+}
+
 export interface NotesBody {
   notes: string | null;
 }
@@ -109,6 +117,7 @@ export interface PlannedRecipeResponse {
   has_ingredients: boolean;
   added_at: string;
   cooked_at: string | null;
+  shopped_at: string | null;
 }
 
 export interface RatingsResponse {
@@ -149,6 +158,11 @@ export interface RecipeDetailsResponse {
   source_url: string | null;
 }
 
+export interface RecipeNameResponse {
+  id: number;
+  name: string;
+}
+
 export interface RecipeSummaryResponse {
   id: number;
   name: string;
@@ -164,6 +178,36 @@ export interface RecipeSummaryResponse {
   starred: boolean;
   notes: string | null;
   has_ingredients: boolean;
+}
+
+export interface RecipeUseResponse {
+  recipe_id: number;
+  name: string;
+  amount: string;
+}
+
+export type Tick = typeof Tick[keyof typeof Tick];
+
+
+export const Tick = {
+  have: 'have',
+  bought: 'bought',
+} as const;
+
+export interface ShoppingItemResponse {
+  ingredient_id: number;
+  name: string;
+  amount: string;
+  optional: boolean;
+  tick: Tick | null;
+  recipes: RecipeUseResponse[];
+  merged: string[];
+}
+
+export interface ShoppingListResponse {
+  items: ShoppingItemResponse[];
+  recipes: RecipeNameResponse[];
+  without_ingredients: RecipeNameResponse[];
 }
 
 export type Sort = typeof Sort[keyof typeof Sort];
@@ -211,6 +255,10 @@ export interface StatsResponse {
   saved_by_month: MonthCountResponse[];
   kinds: KindStatsResponse[];
   top_videos: TopVideoResponse[];
+}
+
+export interface TickBody {
+  state: Tick;
 }
 
 export interface VerdictBody {
@@ -572,6 +620,157 @@ export const getClearCookedUrl = () => {
 export const clearCooked = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
 
   return apiFetch<PlannedRecipeResponse[]>(getClearCookedUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getGetShoppingUrl = () => {
+
+
+
+
+  return `/api/shopping`
+}
+
+/**
+ * What to buy for the planned recipes not shopped for or cooked yet.
+ * @summary Get Shopping
+ */
+export const getShopping = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getGetShoppingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetTickUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/shopping/ticks/${ingredientId}`
+}
+
+/**
+ * Tick an ingredient as one I have or have bought. Answers with the list.
+ * @summary Set Tick
+ */
+export const setTick = async (ingredientId: number,
+    tickBody: TickBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getSetTickUrl(ingredientId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', tickBody, options?.headers)
+  }
+);}
+
+
+
+export const getRemoveTickUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/shopping/ticks/${ingredientId}`
+}
+
+/**
+ * Untick an ingredient. Answers with the list.
+ * @summary Remove Tick
+ */
+export const removeTick = async (ingredientId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getRemoveTickUrl(ingredientId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getDoneShoppingUrl = () => {
+
+
+
+
+  return `/api/shopping/done`
+}
+
+/**
+ * Mark the recipes on the list as shopped for, and empty the list's ticks.
+ * Answers with the plan.
+ * @summary Done Shopping
+ */
+export const doneShopping = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getDoneShoppingUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export const getMergeIngredientUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/ingredients/${ingredientId}/merge`
+}
+
+/**
+ * Show an ingredient on the list under another name: merged into the one with
+ * that name, made if there isn't one. Answers with the list.
+ * @summary Merge Ingredient
+ */
+export const mergeIngredient = async (ingredientId: number,
+    nameBody: NameBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getMergeIngredientUrl(ingredientId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', nameBody, options?.headers)
+  }
+);}
+
+
+
+export const getUnmergeIngredientsUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/ingredients/${ingredientId}/merge`
+}
+
+/**
+ * Undo the merges into an ingredient on the list, so each shows under the name
+ * it was read as. Answers with the list.
+ * @summary Unmerge Ingredients
+ */
+export const unmergeIngredients = async (ingredientId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getUnmergeIngredientsUrl(ingredientId),
   {
     ...options,
     method: 'DELETE'

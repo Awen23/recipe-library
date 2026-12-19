@@ -17,7 +17,8 @@
           "name": "Hearty vegan lasagne",
           "amount": ""
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 17,
@@ -31,7 +32,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "¼ tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 18,
@@ -45,7 +47,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1 tin (14 oz)"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 50,
@@ -59,21 +62,23 @@
           "name": "Hearty vegan lasagne",
           "amount": "½ tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 19,
       "name": "Collard greens",
-      "amount": "4-5 cups",
+      "amount": "4–5 cups",
       "optional": false,
       "tick": null,
       "recipes": [
         {
           "recipe_id": 4,
           "name": "Peanut sweet potato stew",
-          "amount": "4-5 cups"
+          "amount": "4–5 cups"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 20,
@@ -87,7 +92,8 @@
           "name": "Peanut sweet potato stew",
           "amount": ""
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 82,
@@ -101,7 +107,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 83,
@@ -115,7 +122,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 tin (400 g)"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 84,
@@ -129,7 +137,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 21,
@@ -143,7 +152,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1 tin (14 oz)"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 22,
@@ -162,7 +172,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "3 cloves"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 23,
@@ -176,7 +187,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 24,
@@ -190,7 +202,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "¼ tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 8,
@@ -204,7 +217,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 25,
@@ -218,7 +232,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1½ tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 26,
@@ -232,7 +247,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 85,
@@ -246,7 +262,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "250 g"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 27,
@@ -260,21 +277,23 @@
           "name": "Peanut sweet potato stew",
           "amount": "2 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 28,
       "name": "Low-sodium vegetable stock",
-      "amount": "3½-4 cups",
+      "amount": "3½–4 cups",
       "optional": false,
       "tick": null,
       "recipes": [
         {
           "recipe_id": 4,
           "name": "Peanut sweet potato stew",
-          "amount": "3½-4 cups"
+          "amount": "3½–4 cups"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 73,
@@ -288,7 +307,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "¼ cup"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 29,
@@ -307,7 +327,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 30,
@@ -326,7 +347,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 86,
@@ -340,7 +362,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 cup"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 31,
@@ -354,7 +377,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "¾ cup"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 49,
@@ -368,7 +392,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "2 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 32,
@@ -382,7 +407,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 33,
@@ -401,7 +427,8 @@
           "name": "Hearty vegan lasagne",
           "amount": ""
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 34,
@@ -415,7 +442,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "1"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 75,
@@ -429,7 +457,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "2 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 67,
@@ -443,7 +472,8 @@
           "name": "Hearty vegan lasagne",
           "amount": ""
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 87,
@@ -457,7 +487,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "200 g"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 35,
@@ -471,7 +502,8 @@
           "name": "Peanut sweet potato stew",
           "amount": ""
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 88,
@@ -485,7 +517,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 36,
@@ -499,7 +532,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "2"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 89,
@@ -513,7 +547,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "200 g"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 37,
@@ -527,7 +562,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "2 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 38,
@@ -541,7 +577,8 @@
           "name": "Peanut sweet potato stew",
           "amount": "¾ cup"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 90,
@@ -555,7 +592,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "2 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 62,
@@ -569,7 +607,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "2 tbsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 78,
@@ -583,7 +622,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "2 tsp"
         }
-      ]
+      ],
+      "merged": []
     },
     {
       "ingredient_id": 91,
@@ -597,7 +637,8 @@
           "name": "Hearty vegan lasagne",
           "amount": "1 tbsp"
         }
-      ]
+      ],
+      "merged": []
     }
   ],
   "recipes": [

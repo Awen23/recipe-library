@@ -244,7 +244,8 @@ class ShoppingLine:
     recipe_name: str
     added_at: datetime  # when the recipe was planned
     ingredient_id: int  # the one the list shows it as, merged or not
-    name: str
+    name: str  # that one's name
+    read_as: str  # the name it was read as, which differs once it's merged
     amount: float | None
     max_amount: float | None
     unit: Unit | None
@@ -279,6 +280,7 @@ class ShoppingItem:
     optional: bool  # every recipe that uses it says it's optional
     tick: Tick | None
     recipes: list[RecipeUse]
+    merged: list[str]  # the names merged into it, as they were read
 
 
 @dataclass(frozen=True)

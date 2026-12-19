@@ -673,6 +673,236 @@
           }
         }
       }
+    },
+    "/api/shopping": {
+      "get": {
+        "summary": "Get Shopping",
+        "description": "What to buy for the planned recipes not shopped for or cooked yet.",
+        "operationId": "get_shopping",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping/ticks/{ingredient_id}": {
+      "put": {
+        "summary": "Set Tick",
+        "description": "Tick an ingredient as one I have or have bought. Answers with the list.",
+        "operationId": "set_tick",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ingredient has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Tick",
+        "description": "Untick an ingredient. Answers with the list.",
+        "operationId": "remove_tick",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ingredient has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping/done": {
+      "post": {
+        "summary": "Done Shopping",
+        "description": "Mark the recipes on the list as shopped for, and empty the list's ticks.\nAnswers with the plan.",
+        "operationId": "done_shopping",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Done Shopping"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/ingredients/{ingredient_id}/merge": {
+      "put": {
+        "summary": "Merge Ingredient",
+        "description": "Show an ingredient on the list under another name: merged into the one with\nthat name, made if there isn't one. Answers with the list.",
+        "operationId": "merge_ingredient",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ingredient has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Unmerge Ingredients",
+        "description": "Undo the merges into an ingredient on the list, so each shows under the name\nit was read as. Answers with the list.",
+        "operationId": "unmerge_ingredients",
+        "parameters": [
+          {
+            "name": "ingredient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Ingredient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No ingredient has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -857,6 +1087,21 @@
         ],
         "title": "MonthCountResponse"
       },
+      "NameBody": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NameBody"
+      },
       "NotesBody": {
         "properties": {
           "notes": {
@@ -978,6 +1223,18 @@
               }
             ],
             "title": "Cooked At"
+          },
+          "shopped_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Shopped At"
           }
         },
         "type": "object",
@@ -997,7 +1254,8 @@
           "notes",
           "has_ingredients",
           "added_at",
-          "cooked_at"
+          "cooked_at",
+          "shopped_at"
         ],
         "title": "PlannedRecipeResponse"
       },
@@ -1211,6 +1469,24 @@
         ],
         "title": "RecipeDetailsResponse"
       },
+      "RecipeNameResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "RecipeNameResponse"
+      },
       "RecipeSummaryResponse": {
         "properties": {
           "id": {
@@ -1314,6 +1590,116 @@
           "has_ingredients"
         ],
         "title": "RecipeSummaryResponse"
+      },
+      "RecipeUseResponse": {
+        "properties": {
+          "recipe_id": {
+            "type": "integer",
+            "title": "Recipe Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipe_id",
+          "name",
+          "amount"
+        ],
+        "title": "RecipeUseResponse"
+      },
+      "ShoppingItemResponse": {
+        "properties": {
+          "ingredient_id": {
+            "type": "integer",
+            "title": "Ingredient Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "optional": {
+            "type": "boolean",
+            "title": "Optional"
+          },
+          "tick": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Tick"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeUseResponse"
+            },
+            "type": "array",
+            "title": "Recipes"
+          },
+          "merged": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Merged"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ingredient_id",
+          "name",
+          "amount",
+          "optional",
+          "tick",
+          "recipes",
+          "merged"
+        ],
+        "title": "ShoppingItemResponse"
+      },
+      "ShoppingListResponse": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShoppingItemResponse"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "recipes": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeNameResponse"
+            },
+            "type": "array",
+            "title": "Recipes"
+          },
+          "without_ingredients": {
+            "items": {
+              "$ref": "#/components/schemas/RecipeNameResponse"
+            },
+            "type": "array",
+            "title": "Without Ingredients"
+          }
+        },
+        "type": "object",
+        "required": [
+          "items",
+          "recipes",
+          "without_ingredients"
+        ],
+        "title": "ShoppingListResponse"
       },
       "Sort": {
         "type": "string",
@@ -1436,6 +1822,25 @@
         ],
         "title": "StatsResponse",
         "description": "Counts over the library. Apart from `recipes`, \"not for me\" recipes count only\nunder their interest, so each count matches the library's list for it."
+      },
+      "Tick": {
+        "type": "string",
+        "enum": [
+          "have",
+          "bought"
+        ]
+      },
+      "TickBody": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/Tick"
+          }
+        },
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "TickBody"
       },
       "TopVideoResponse": {
         "properties": {

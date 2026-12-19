@@ -9,12 +9,13 @@ from sqlalchemy import Engine, select
 from recipes.ai import Claude
 from recipes.building import read_ingredients
 from recipes.models import ShoppingItem, ShoppingLine
-from recipes.shopping import added_up, current_list
+from recipes.shopping import added_up, current_list, shopping_list
 from recipes.storage import (
     NoSuchIngredientError,
     add_to_plan,
     done_shopping,
     get_plan,
+    get_ticks,
     merge_ingredient,
     recipes,
     remove_tick,
@@ -75,10 +76,10 @@ def test_an_ingredient_shared_by_recipes_is_added_up(read: Engine) -> None:
     garlic = item(read, "Garlic")
 
     # 6 cloves, 1-2 cloves and 3 cloves.
-    assert garlic.amount == "10-11 cloves"
+    assert garlic.amount == "10–11 cloves"
     assert [(use.name, use.amount) for use in garlic.recipes] == [
         (STEW, "6 cloves"),
-        (BURGERS, "1-2 cloves"),
+        (BURGERS, "1–2 cloves"),
         (LASAGNE, "3 cloves"),
     ]
 
@@ -155,7 +156,7 @@ def test_done_shopping_starts_the_next_list(read: Engine) -> None:
 
     assert [r.name for r in current_list(read).recipes] == [LASAGNE]
     assert item(read, "Garlic").amount == "3 cloves"
-    assert item(read, "Garlic").tick is None
+    assert get_ticks(read) == {}
     shopped = {p.summary.name: p.shopped_at for p in get_plan(read)}
     assert shopped == {STEW: SATURDAY, LASAGNE: None}
 
@@ -169,6 +170,7 @@ def test_renaming_merges_into_the_ingredient_with_that_name(read: Engine) -> Non
     tomatoes = item(read, "Crushed tomatoes")
     assert tomatoes.ingredient_id == shown
     assert tomatoes.amount == "1 tin (14 oz) + 1 tin (400 g)"
+    assert tomatoes.merged == ["Fire-roasted tomatoes"]
     assert "Fire-roasted tomatoes" not in names(read)
 
 
@@ -212,6 +214,62 @@ def test_merges_can_be_undone(read: Engine) -> None:
     assert {"Fire-roasted tomatoes", "Crushed tomatoes"} <= set(names(read))
 
 
+def test_renaming_back_to_a_name_merged_into_it_swaps_them(read: Engine) -> None:
+    plan(read, STEW)
+    garlic = item(read, "Garlic").ingredient_id
+    cloves = merge_ingredient(read, garlic, "Garlic cloves")
+
+    merge_ingredient(read, cloves, "Garlic")
+
+    assert item(read, "Garlic").merged == []
+    assert "Garlic cloves" not in names(read)
+
+
+def test_a_merge_keeps_the_later_tick(read: Engine) -> None:
+    plan(read, STEW, LASAGNE)
+    fire_roasted = item(read, "Fire-roasted tomatoes").ingredient_id
+    crushed = item(read, "Crushed tomatoes").ingredient_id
+    set_tick(read, crushed, "have", now=SATURDAY)
+    set_tick(read, fire_roasted, "bought", now=SUNDAY)
+
+    merge_ingredient(read, fire_roasted, "Crushed tomatoes")
+
+    assert item(read, "Crushed tomatoes").tick == "bought"
+
+
+def test_done_shopping_includes_a_cooked_recipe(read: Engine) -> None:
+    """So it doesn't come back to shop for if it's marked not cooked after all."""
+    plan(read, STEW)
+    stew = recipe_id(read, STEW)
+    set_cooked(read, stew, True, now=SATURDAY)
+
+    done_shopping(read, now=SATURDAY)
+    set_cooked(read, stew, False)
+
+    assert current_list(read).recipes == []
+
+
+def test_an_optional_ingredient_another_recipe_needs_counts_only_the_need() -> None:
+    """Not from the data: the same thing optional in one recipe, needed in
+    another."""
+    needed = line(2)
+    extra = ShoppingLine(**{**needed.__dict__, "recipe_id": 2, "optional": True})
+
+    [shown] = shopping_list([needed, extra], {}, [], []).items
+
+    assert (shown.amount, shown.optional) == ("2", False)
+    assert [use.amount for use in shown.recipes] == ["2", "2"]
+
+
+def test_an_ingredient_only_optional_recipes_use_is_optional() -> None:
+    """Not from the data."""
+    extra = ShoppingLine(**{**line(1).__dict__, "optional": True})
+
+    [shown] = shopping_list([extra], {}, [], []).items
+
+    assert (shown.amount, shown.optional) == ("1", True)
+
+
 def test_an_unknown_ingredient_is_refused(read: Engine) -> None:
     with pytest.raises(NoSuchIngredientError):
         set_tick(read, 9999, "have")
@@ -234,6 +292,7 @@ def line(
         FRIDAY,
         1,
         "Thing",
+        "Thing",
         amount,
         top,
         unit,
@@ -252,8 +311,9 @@ def line(
         ([line(600, "g"), line(0.5, "kg")], "1.1 kg"),
         ([line(1, "dl"), line(50, "ml")], "150 ml"),
         ([line(2, "cup"), line(100, "ml")], "2 cups + 100 ml"),
-        ([line(2, "tbsp", top=3)], "2-3 tbsp"),
+        ([line(2, "tbsp", top=3)], "2–3 tbsp"),
         ([line(1, "bunch"), line(1, "bunch")], "2 bunches"),
+        ([line(1, "lb")], "454 g"),
         (
             [line(1, "tin", size=400, size_unit="g"), line(1, "tin")],
             "1 tin (400 g) + 1 tin",
