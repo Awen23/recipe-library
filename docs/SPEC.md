@@ -19,7 +19,7 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
 4. **The UI, run locally.** A React + TypeScript frontend for searching, filtering and rating the library, built on the API, so I can use it and see how the features feel. API routes the UI needs, such as a recipe's details, are added with it. The library is still refreshed with `recipes fetch` and `recipes build`. *(Planned in Section 7.)*
 5. **Verdicts with changes, notes, and stars.** A verdict for "cook again, with changes", split from "special occasion", a notes field on each recipe for what wasn't great or what to change, and stars for what to make next. *(Planned in Section 8.)*
 6. **Stats.** A page showing how much of the library I've cooked (overall and per video), and how many recipes have each interest and verdict. *(Planned in Section 9.)*
-7. **A cooking plan, made by hand.** A rolling list of what I'm going to cook, by shop rather than by day or week, showing what's left to make. What I haven't shopped for yet is merged into one shopping list, to tick off what I have and what I've bought, and it shows what's left over from things bought whole, with recipes that use it up. Recipes in other languages are translated. *(Planned in Section 10.)*
+7. **A cooking plan, made by hand.** A rolling list of what I'm going to cook, by shop rather than by day or week, showing what's left to make. What I haven't shopped for yet is merged into one shopping list, to tick off what I have and what I've bought. *(Planned in Section 10.)*
 8. **Access control, deployed.** Access control, so only I can change ratings or start a refresh, and routes to refresh the playlist in the background. Then the whole app is deployed to Fly.io, with backups of the database. It comes before the AI features, so they only run behind a login, and so the plan works from my phone.
 9. **Chapters from a screenshot.** For a video that should be split but has no chapters in its description, upload a screenshot of YouTube's automatic chapters, and Claude reads the times and titles. After I check them, the video is split again, keeping the IDs and ratings of recipes that match. First, re-check whether an API returns automatic chapters, which would make the screenshot unnecessary.
 10. **Tags.** Facts about each recipe to filter and sort by, estimated by Claude from its ingredients and method while building, and changeable by hand:
@@ -31,7 +31,7 @@ I don't yet know what the data looks like, so the plan starts by finding out. On
     - Maybe also meal type, equipment (oven, blender, air fryer), one pot, and freezes well.
 
     A time the creator wrote ("ready in 20 minutes") wins over an estimate. A recipe without ingredients gets no tags. Each tag says who set it (`_by` is `ai` or `hand`, as for recipes), so building again never overwrites one I changed. Cards show the tags, filters narrow by them, and a recipe's details let me change them. Estimates are rough, so they're shown as such. When planning, research whether protein and portions should come from a food database (such as the UK's CoFID) with Claude only matching ingredients to it, rather than from Claude's own estimate. Also decide whether time and protein are columns, or rows in a tags table.
-11. **AI suggestions for the plan.** Describe what I want to cook, and Claude fills the plan from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners"), and what's left over from the last shop.
+11. **AI suggestions for the plan.** Describe what I want to cook, and Claude fills the plan from the library, preferring recipes I've rated well and using the tags ("quick, high-protein dinners").
 
 ## 3. Later
 Ideas deferred while we focus on the current phase. Added to as we discuss and defer things.
@@ -53,8 +53,13 @@ Ideas deferred while we focus on the current phase. Added to as we discuss and d
 - **Ingredient stats** ("your library loves garlic"), once Phase 7 reads the names out of ingredient lines.
 - **How many meals the plan covers:** each recipe's portions against the meals I need, with meals from the freezer, and maybe a freezer stock that cooking adds portions to. Needs servings for each recipe (Phase 10).
 - **Cooking off the plan:** a log of cooking (like Tandoor's `CookLog`) would also record recipes cooked without being on the plan, or twice while on it, for the stats page to show cooking over time.
-- **Things that keep a while,** such as carrots: remembering that I bought some for a shop or two, as pantry items are remembered for good.
-- **Several pack sizes for an ingredient** (tofu in 280 g or 396 g), with the shopping list picking the mix that leaves least over.
+- **Deferred from Phase 7,** to come back to after the shopping list:
+  - **Translations:** the 16 recipes in Swedish (14) and German (2), translated at build by Claude: their ingredients, method and name. The originals are kept, and a translated line is kept only if its numbers match the original's.
+  - **Pantry items:** marked by hand from the shopping list, and shown under "You likely have these" to skim, with the mark kept for every shop. Nothing starts as a pantry item, so a spice I don't have yet stays on the main list. Moving one back to the main list is for that shop only. Until then, the "have" tick covers them.
+  - **Swaps for one time only:** an ingredient swapped for another in one planned recipe (coconut milk for soy cream), keeping the amount unless I change it, with the shopping list using the new one. The next time I plan the recipe, the original is back.
+  - **Leftovers:** what's left over from a shop ("200 ml of a 400 ml tin of coconut milk left"), and recipes in the library that use it up. Each ingredient would get one pack size, the one I usually buy ("400 ml", "1 whole"), and whether it keeps or goes off: Claude suggests both, shown as a guess until I change or confirm them. What's left is the packs bought, less what that shop's recipes use, with Claude estimating amounts code can't convert ("2 handfuls" of a 200 g bag). Sizes aren't fetched from a supermarket: when this was planned, none offered an API, and their sites' terms allow personal use only.
+  - **Things that keep a while,** such as carrots: remembering that I bought some for a shop or two, as pantry items are remembered for good.
+  - **Several pack sizes for an ingredient** (tofu in 280 g or 396 g), with the leftovers worked out from the mix that leaves least over.
 - **Fixing ingredient names outside the shopping list,** such as a page listing every ingredient, if fixing them from the shopping list isn't enough.
 - **Other people's playlists:** sign in with Google (`youtube.readonly` scope, which needs Google's app verification for a public launch). Before anyone else uses the app, move from SQLite to Postgres.
 
@@ -306,29 +311,25 @@ A page that tells me something about my playlist from what I've added to it, and
 ### Goal
 I don't plan what I eat each day, or even each week: I pick what to cook next, shop for it, and eat from the freezer and other prep around it. I often plan on a Friday for a weekend shop while still cooking from the last one. The plan:
 - **lists what I'm going to cook,** one tap from the header, with what's left to cook. A recipe without a verdict is cooked once I give it one, with the same "Cooked it?" menu as in the library; one I've cooked before has a "Cooked again" button.
-- **merges the ingredients of what I haven't shopped for yet into one shopping list** ("Garlic: 7 cloves", with the recipes that use it), where I tick what I already have and what I've bought. Ingredients I mark as pantry items, such as spices, go under "You likely have these", to skim and move back to the list when I'm out. An ingredient can be swapped for another in one recipe (coconut milk for soy cream).
-- **shows what's left over** from things bought whole ("200 ml of a 400 ml tin of coconut milk left"), and suggests recipes in the library that use it up.
-- **translates recipes in other languages** (14 Swedish and 2 German), so I can read them.
+- **merges the ingredients of what I haven't shopped for yet into one shopping list** ("Garlic: 7 cloves", with the recipes that use it), where I tick what I already have and what I've bought.
 
-How many meals the plan covers (portions, freezer meals) is left for later.
+Pantry items, swaps, leftovers, translations and how many meals the plan covers are left for later (Section 3).
 
 ### How the data is kept
-- **One rolling list, by shop, not by week.** A recipe stays on the plan until it's cooked, and cooked ones stay shown until I clear them. From PR 4, each recipe is also to shop for, or shopped for: the shopping list covers the recipes not yet shopped for, and "Done shopping" moves them on. So I can add next shop's recipes while still cooking from the last. Weeks were considered: starting a new week would hide what I'm still cooking from the last shop.
+- **One rolling list, by shop, not by week.** A recipe stays on the plan until it's cooked, and cooked ones stay shown until I clear them. From PR 3, each recipe is also to shop for, or shopped for: the shopping list covers the recipes not yet shopped for, and "Done shopping" moves them on. So I can add next shop's recipes while still cooking from the last. Weeks were considered: starting a new week would hide what I'm still cooking from the last shop.
 - **Cleared recipes are kept,** as history: what I planned, and when I cooked it.
 - **Each recipe on the plan is cooked or not.** Giving a verdict to a recipe on the plan marks it cooked, wherever I give it, so the "Cooked it?" menu works as it always has. A recipe that already had a verdict is marked with "Cooked again" instead, which then reads "Cooked" and can be tapped again to undo it.
 - **Stars stay as they are:** the longer list of what to make some time. A starred recipe can be added to the plan in one tap.
-- **Recipes in other languages are translated once, at build,** by Claude: their ingredients, method and name. The originals are kept, and a translated line is kept only if its numbers match the original's.
-- **Ingredient lines are read once, at build,** by Claude Haiku 5.5, one recipe at a time, so each one reuses the names already given. Each line gets an amount (with a maximum for ranges), a unit and its ingredient. Where code can't convert the amount into the ingredient's pack unit ("2 handfuls" of a 200 g bag), Claude estimates it, and it's shown as an estimate. An amount is kept only if it's in the line. Each is stored with who set it, so a change by hand survives building again. ingredient-parser-nlp was tried on real lines: it reads English amounts well, but keeps names as written ("ripe avocados", "cilantro"), misreads typos and Swedish, and knows no pack sizes.
-- **Each ingredient is one row,** named in UK English as I'd buy it: two lines are the same ingredient if I'd buy one thing to use in both, so coriander and cilantro are one, and smoked paprika and paprika are two. A row says whether it keeps or goes off, and, for what comes in fixed amounts, one pack size: the one I usually buy ("400 ml", "1 whole"). Claude suggests it, and it's shown as a guess until I change or confirm it. Sizes aren't fetched from a supermarket: when this was planned, none offered an API, and their sites' terms allow personal use only.
-- **Names and packs are fixed as I meet them,** from the shopping list: rename an ingredient, merge two, or change a pack. There's no review of the whole library: I only ever cook a few recipes at a time.
-- **What's left over** is worked out per shop: the packs bought, less what that shop's recipes use. Units of the same kind are converted in code (pint), and Claude's estimates fill the rest. When an amount isn't known, the list still suggests recipes that use the ingredient.
-- **Swaps are for one time only:** a swapped ingredient lasts while the recipe is on the plan, keeping the amount unless I change it, and the shopping list and leftovers use the new ingredient. The next time I plan the recipe, the original is back.
-- **Pantry items are marked by hand,** from the shopping list, and the mark stays on the ingredient for every shop. Nothing starts as a pantry item, so a spice I don't have yet is on the main list until I mark it. Moving one back to the main list is for that shop only.
+- **Ingredient lines are read once, at build,** by Claude Haiku 5.5, one recipe at a time, so each one reuses the names already given. Each line gets an amount (with a maximum for ranges), a unit and its ingredient. An amount is kept only if it's in the line. Each is stored with who set it, so a change by hand survives building again. ingredient-parser-nlp was tried on real lines: it reads English amounts well, but keeps names as written ("ripe avocados", "cilantro") and misreads typos and Swedish.
+- **Each ingredient is one row,** named in UK English as I'd buy it: two lines are the same ingredient if I'd buy one thing to use in both, so coriander and cilantro are one, and smoked paprika and paprika are two.
+- **The shopping list adds up amounts** of the same ingredient. Units of the same kind are converted in code (tbsp and tsp, g and kg); amounts it can't add up are listed side by side ("1 tin + 200 g"), and lines without an amount are listed by recipe.
+- **Names are fixed as I meet them,** from the shopping list: rename an ingredient, or merge two. There's no review of the whole library: I only ever cook a few recipes at a time.
 - **The shopping list's ticks are kept with the shop,** in the database, so they're there on any device once the app is deployed.
 
 ### Tables
 - **`plan_recipes`** (PR 1): `id`, `recipe_id`, `added_at`, `cooked_at` (or none until it's cooked), and `cleared_at` (or none while it's on the plan). A recipe is on the plan once at a time: a unique index on `recipe_id` where `cleared_at` is none, which SQLite and Postgres both support (partial indexes). A recipe's verdict says whether I've ever cooked it; `cooked_at` says whether I have since planning it. Calendar-based planners (Grocy, Mealie, Tandoor) key their plans by date, which doesn't fit planning by shop.
-- **Shops** (PR 4): which shop each recipe was bought for, and the shopping list's ticks, designed when PR 4 is planned.
+- **Ingredients** (PR 2): the names, and each recipe line's amount, unit and ingredient, designed when PR 2 is planned.
+- **Shops** (PR 3): which shop each recipe was bought for, and the shopping list's ticks, designed when PR 3 is planned.
 
 ### PRs
 The PRs build on Phase 6's shared header.
@@ -352,9 +353,7 @@ Cleared recipes are kept, but not shown.
 
 **Then, in outline,** each planned in detail before it starts:
 
-2. **Translations:** non-English details and names translated at build, with the originals kept.
-3. **Reading ingredients:** the ingredients and the lines read into them, for new recipes at build and once for the library. The cost is checked on a sample first.
-4. **Shopping:** the recipes not yet shopped for, merged into one list, with ticks for what I already have and what I've bought, pantry items under "You likely have these", swapping an ingredient in one recipe, "Done shopping", and fixing names and packs.
-5. **Using things up:** what's left over from a shop, and recipes that use it.
+2. **Reading ingredients:** the ingredients and the lines read into them, for new recipes at build and once for the library. The cost is checked on a sample first.
+3. **Shopping:** the recipes not yet shopped for, merged into one list, with ticks for what I already have and what I've bought, "Done shopping", and renaming or merging an ingredient.
 
-*The phase is done when:* I can plan what to cook, shop from its list, see what's left over, and the tests pass.
+*The phase is done when:* I can plan what to cook, shop from one merged list, and the tests pass.
