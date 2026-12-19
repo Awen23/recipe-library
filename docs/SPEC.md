@@ -328,7 +328,9 @@ Pantry items, swaps, leftovers, translations and how many meals the plan covers 
 
 ### Tables
 - **`plan_recipes`** (PR 1): `id`, `recipe_id`, `added_at`, `cooked_at` (or none until it's cooked), and `cleared_at` (or none while it's on the plan). A recipe is on the plan once at a time: a unique index on `recipe_id` where `cleared_at` is none, which SQLite and Postgres both support (partial indexes). A recipe's verdict says whether I've ever cooked it; `cooked_at` says whether I have since planning it. Calendar-based planners (Grocy, Mealie, Tandoor) key their plans by date, which doesn't fit planning by shop.
-- **Ingredients** (PR 2): the names, and each recipe line's amount, unit and ingredient, designed when PR 2 is planned.
+- **`ingredients`** (PR 2): `id` and a unique `name`.
+- **`recipe_ingredients`** (PR 2): what each ingredient line was read as. `id`, `recipe_id`, `line` (its place in the recipe's `ingredients` list), `ingredient_id`, `amount` and `max_amount` (or none), `unit` (or none for a plain count, "2 onions"), `optional` ("to serve", "for garnish") and `set_by` (`ai` or `hand`). A line with two ingredients ("salt + pepper") has two rows; a heading or a note has none. Mealie, Tandoor and Grocy keep one food per row the same way, with the original line beside it, as `recipes.ingredients` already is.
+- **`recipes.ingredients_read_by`** (PR 2): `ai` once a recipe's lines have been read, so one whose lines hold no ingredients isn't read again.
 - **Shops** (PR 3): which shop each recipe was bought for, and the shopping list's ticks, designed when PR 3 is planned.
 
 ### PRs
@@ -351,9 +353,21 @@ Cleared recipes are kept, but not shown.
 
 *Done when:* I can add recipes to the plan from the library, see what's left to cook, mark them cooked (with a verdict, or "Cooked again"), clear the cooked ones, and the tests pass.
 
-**Then, in outline,** each planned in detail before it starts:
+**2. Reading ingredients**, in commits:
+1. **This plan.**
+2. **The tables:** `ingredients`, `recipe_ingredients` and `recipes.ingredients_read_by`, with their migration, and a `storage/ingredients.py` module: the recipes not read yet, the names used so far, and saving what a recipe's lines were read as. Saving never replaces a row set by hand.
+3. **Asking Claude:** a `read_ingredients` request in `ai.py`, like the other two: Claude Haiku 5.5 with a JSON schema, given one recipe's lines (numbered, notes marked) and the ingredient names used so far, to reuse one when it's the same thing to buy. Each ingredient comes back with its line, amount, maximum, unit and whether it's optional. Code then drops what the schema can't rule out: a line number the recipe doesn't have, and an amount whose number isn't in the line.
+4. **Reading at build:** `recipes build` reads the lines of every recipe not read yet, one at a time, after splitting and details, so new recipes are read as they arrive and the first build reads the library. It prints how many it read and what it cost.
+5. **A check on a sample** before the library is read: 25 recipes, chosen to include Swedish, German, ranges, tins and lines with two ingredients, read on the test copy. The answers are checked by hand, the prompt changed until they're right, and the cost measured. This is scratch work, left out of the PR.
 
-2. **Reading ingredients:** the ingredients and the lines read into them, for new recipes at build and once for the library. The cost is checked on a sample first.
+**Units** are a fixed list in the schema, so Claude can't make one up: g, kg, ml, l, tsp, tbsp, cup, fl oz, oz, lb, and counted ones (clove, head, bunch, sprig, stick, slice, tin, pack, pinch, handful). A plain count ("2 onions") has no unit. When a line gives a size, the size is the amount: "1 x 400 g tin of lentils" is 400 g, and "½ 19oz can" is 9.5 oz, so they add up with "200 g lentils". Converting between units is PR 3's, in a small table in code: Python's `pint` uses US measures (a 14.8 ml tablespoon) and has no cloves or tins.
+
+**Names stay consistent** by reading one recipe at a time with the names so far, the same way for the whole library and for each new recipe. Rejected: reading every recipe at once (in parallel, or as a half-price batch) and then asking Claude to merge the 800–1,500 names it gave. It's faster, but new recipes would still need the one-at-a-time way, and one request mapping that many names can miss some. Fixing names in code (lowercase, singular) can't tell that cilantro is coriander, or read Swedish. Names Claude gets wrong are fixed from the shopping list in PR 3.
+
+*Done when:* `recipes build` reads every recipe's ingredient lines into ingredients, amounts and units, the sample reads right, and the tests pass.
+
+**Then, in outline,** planned in detail before it starts:
+
 3. **Shopping:** the recipes not yet shopped for, merged into one list, with ticks for what I already have and what I've bought, "Done shopping", and renaming or merging an ingredient.
 
 *The phase is done when:* I can plan what to cook, shop from one merged list, and the tests pass.
