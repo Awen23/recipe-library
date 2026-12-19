@@ -1,21 +1,25 @@
 """What recipes' ingredient lines were read as, in `ingredients` and
 `recipe_ingredients`."""
 
+from datetime import datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, insert, select
+from sqlalchemy import Engine, insert, select, update
 from sqlalchemy.exc import IntegrityError
 
 from recipes.models import IngredientReading, Line
 from recipes.storage import (
     ingredients,
     recipe_ingredients,
+    recipes,
     recipes_to_read,
     save_reading,
+    videos,
 )
 
 GARLIC = IngredientReading(line=0, name="Garlic", amount=3, unit="clove")
+FRIDAY = datetime(2026, 12, 18, 18, 0)
 
 
 def rows(engine: Engine) -> list[dict[str, Any]]:
@@ -86,11 +90,16 @@ def test_reading_again_keeps_rows_set_by_hand(filled: Engine) -> None:
         del hand["name"]
         connection.execute(insert(recipe_ingredients).values(**hand))
 
-    save_reading(filled, recipe.id, [IngredientReading(line=0, name="Onion")])
+    save_reading(
+        filled,
+        recipe.id,
+        [IngredientReading(line=0, name="Onions"), IngredientReading(5, "Leeks")],
+    )
 
-    assert [(r["name"], r["set_by"]) for r in rows(filled)] == [
-        ("Garlic", "hand"),
-        ("Onion", "ai"),
+    # Line 5 was set by hand, so its reading isn't added beside it.
+    assert [(r["name"], r["line"], r["set_by"]) for r in rows(filled)] == [
+        ("Garlic", 5, "hand"),
+        ("Onions", 0, "ai"),
     ]
 
 
@@ -103,3 +112,16 @@ def test_a_unit_must_be_one_of_the_list(filled: Engine) -> None:
             recipe.id,
             [IngredientReading(line=0, name="Oil", amount=1, unit="glug")],  # type: ignore[arg-type]
         )
+
+
+def test_a_recipe_whose_video_has_left_the_playlist_isnt_read(filled: Engine) -> None:
+    first = recipes_to_read(filled)[0]
+    with filled.begin() as connection:
+        video_id = connection.scalar(
+            select(recipes.c.video_id).where(recipes.c.id == first.id)
+        )
+        connection.execute(
+            update(videos).where(videos.c.id == video_id).values(removed_at=FRIDAY)
+        )
+
+    assert first.id not in [recipe.id for recipe in recipes_to_read(filled)]
