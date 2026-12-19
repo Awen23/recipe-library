@@ -27,6 +27,8 @@ TABLES = {
     "recipe_links",
     "recipe_ratings",
     "plan_recipes",
+    "ingredients",
+    "recipe_ingredients",
 }
 
 

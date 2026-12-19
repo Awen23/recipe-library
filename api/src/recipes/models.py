@@ -23,6 +23,16 @@ type Verdict = Literal[
 # Where a recipe's ingredients and method were found.
 type Source = Literal["link", "description", "comment"]
 
+# The units an ingredient's amount can be in. Counted ones last. A plain count
+# ("2 onions") has none.
+type Unit = Literal[
+    "g", "kg", "ml", "l", "tsp", "tbsp", "cup", "fl oz", "oz", "lb",
+    "clove", "head", "bunch", "sprig", "stick", "slice", "tin", "jar", "pack",
+    "pinch", "handful",
+]  # fmt: skip
+# The units a tin's or pack's size can be in.
+type SizeUnit = Literal["g", "kg", "ml", "l", "oz", "lb", "fl oz"]
+
 # What a list of recipes can be sorted by.
 type Sort = Literal["added", "name", "interest", "verdict"]
 
@@ -205,3 +215,27 @@ class Details:
     ingredients: list[Line] | None = None  # None for a page that's a place to look
     method: list[Line] | None = None
     confidence: int | None = None  # 0-100, when AI decided
+
+
+@dataclass(frozen=True)
+class IngredientReading:
+    """One ingredient a recipe's ingredient line was read as. A line can hold
+    several ("salt + pepper"), or none (a heading)."""
+
+    line: int  # its place in the recipe's `ingredients`
+    name: str  # in UK English, as it's bought: "Garlic", not "minced garlic"
+    amount: float | None = None
+    max_amount: float | None = None  # the top of a range: "2-3 tbsp"
+    unit: Unit | None = None
+    size: float | None = None  # a tin's or pack's: "1 x 400 g tin"
+    size_unit: SizeUnit | None = None
+    optional: bool = False  # "to serve", "for garnish"
+
+
+@dataclass(frozen=True)
+class RecipeToRead:
+    """A recipe whose ingredient lines haven't been read yet."""
+
+    id: int
+    name: str
+    lines: list[Line]
