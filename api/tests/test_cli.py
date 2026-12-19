@@ -89,7 +89,9 @@ def test_build_asks_claude_about_each_video_and_saves_the_recipes(
 
     with engine.connect() as connection:
         assert connection.scalar(select(func.count()).select_from(recipes)) == 14
-    assert "Built 14 recipes from 5 new videos" in capsys.readouterr().out
+    out = capsys.readouterr().out
+    assert "Built 14 recipes from 5 new videos" in out
+    assert "Read the ingredients of" in out
 
 
 def test_build_without_an_api_key_says_how_to_set_one(

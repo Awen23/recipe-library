@@ -1,17 +1,20 @@
 """Work out the recipes in fetched videos: ask Claude, split, store. Then find each
-recipe's written recipe, in a linked page, the description or a creator comment.
+recipe's written recipe, in a linked page, the description or a creator comment, and
+read its ingredient lines into what to buy.
 
 Only videos fetched since the last build are split, and each recipe's written recipe
-is only looked for once, so recipes already in use are never changed.
+is only looked for, and read, once, so recipes already in use are never changed.
 """
 
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 from sqlalchemy import Engine
 
 from recipes import storage
-from recipes.ai import AIError, AIKeyError, Claude
+from recipes.ai import AIError, AIKeyError, AILine, Claude
 from recipes.details import from_answer, links_for_claude, plain_details, readable_pages
+from recipes.models import IngredientReading, RecipeToRead
 from recipes.splitting import split_video
 
 
@@ -76,3 +79,50 @@ def fill_details(engine: Engine, claude: Claude) -> dict[str, str]:
             found = from_answer(video, pages, reply.answer)
         storage.save_details(engine, found)
     return failed
+
+
+@dataclass
+class ReadSummary:
+    """What reading ingredient lines did."""
+
+    recipes: int = 0  # recipes whose lines were read
+    failed: dict[int, str] = field(default_factory=dict)  # recipe ID: why
+    input_tokens: int = 0
+    output_tokens: int = 0
+
+
+def read_ingredients(
+    engine: Engine,
+    claude: Claude,
+    on_recipe: Callable[[RecipeToRead], None] | None = None,
+) -> ReadSummary:
+    """Read the ingredient lines of each recipe that hasn't been read, one recipe at a
+    time, and store what they say to buy. `on_recipe` is called with each recipe once
+    it's stored.
+
+    A recipe Claude can't answer about, or declines to, is left for the next build to
+    try again. A rejected API key stops the build.
+    """
+    summary = ReadSummary()
+    for recipe in storage.recipes_to_read(engine):
+        lines = [AILine(text=line.text, note=line.note) for line in recipe.lines]
+        try:
+            reply = claude.read_ingredients(recipe.name, lines)
+        except AIKeyError:
+            raise
+        except AIError as error:
+            summary.failed[recipe.id] = str(error)
+            continue
+        summary.input_tokens += reply.input_tokens
+        summary.output_tokens += reply.output_tokens
+        if reply.answer is None:
+            summary.failed[recipe.id] = "Claude declined to read it"
+            continue
+        readings = [
+            IngredientReading(**i.model_dump()) for i in reply.answer.ingredients
+        ]
+        storage.save_reading(engine, recipe.id, readings)
+        summary.recipes += 1
+        if on_recipe:
+            on_recipe(recipe)
+    return summary
