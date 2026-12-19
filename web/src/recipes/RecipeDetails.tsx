@@ -14,6 +14,7 @@ import { WatchLink } from './WatchLink'
 
 const libraryRecipe = getRouteApi('/_library/recipes/$id')
 const planRecipe = getRouteApi('/plan/recipes/$id')
+const statsRecipe = getRouteApi('/stats/recipes/$id')
 
 /** A recipe opened over the library. */
 export function LibraryRecipe() {
@@ -25,10 +26,15 @@ export function PlanRecipe() {
   return <RecipeDetails id={planRecipe.useParams().id} over="/plan" />
 }
 
+/** A recipe opened over the stats. */
+export function StatsRecipe() {
+  return <RecipeDetails id={statsRecipe.useParams().id} over="/stats" />
+}
+
 interface Props {
   id: number
   /** The page it's opened over, kept behind it. */
-  over: '/' | '/plan'
+  over: '/' | '/plan' | '/stats'
 }
 
 /** A recipe's ingredients and method, in a dialog over a page. */

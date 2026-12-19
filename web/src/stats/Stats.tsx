@@ -1,4 +1,4 @@
-import { getRouteApi } from '@tanstack/react-router'
+import { getRouteApi, Outlet } from '@tanstack/react-router'
 import type { ReactNode } from 'react'
 
 import type { Interest, StatsResponse } from '../api/generated'
@@ -74,6 +74,7 @@ export function Stats() {
           </div>
         )}
       </main>
+      <Outlet />
     </>
   )
 }

@@ -17,7 +17,7 @@ import {
 import { parsePlanParams, type PlanParams } from './plan/params'
 import { Plan } from './plan/Plan'
 import { parseQuery, stringifyQuery } from './urlQuery'
-import { LibraryRecipe, PlanRecipe } from './recipes/RecipeDetails'
+import { LibraryRecipe, PlanRecipe, StatsRecipe } from './recipes/RecipeDetails'
 import {
   parseStatsParams,
   STATS_DEFAULTS,
@@ -66,6 +66,14 @@ const statsRoute = createRoute({
   component: lazyRouteComponent(() => import('./stats/Stats'), 'Stats'),
 })
 
+/** A recipe, opened over the stats. */
+const statsRecipeRoute = createRoute({
+  getParentRoute: () => statsRoute,
+  path: 'recipes/$id',
+  params: recipeParams,
+  component: StatsRecipe,
+})
+
 /** What I'm going to cook. */
 const planRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -85,7 +93,7 @@ const planRecipeRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
   planRoute.addChildren([planRecipeRoute]),
-  statsRoute,
+  statsRoute.addChildren([statsRecipeRoute]),
 ])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */

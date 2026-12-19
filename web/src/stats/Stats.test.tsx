@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeAll, expect, test } from 'vitest'
@@ -304,11 +304,39 @@ test('the videos with the most to cook list their recipes and verdicts', async (
     })[0],
   ).toHaveAttribute('href', expect.stringMatching(/^https:\/\/youtu\.be\//))
   const enchiladas = videos.getByRole('link', { name: 'Tofu enchiladas' })
-  expect(enchiladas).toHaveAttribute('href', '/recipes/7')
+  expect(enchiladas).toHaveAttribute('href', '/stats/recipes/7')
   expect(enchiladas.closest('li')).toHaveTextContent('Again, with changes')
   expect(
     videos.getByRole('link', { name: 'Tofu burger patties' }).closest('li'),
   ).toHaveTextContent('Not cooked yet')
+})
+
+test('a recipe opens over the stats, not the library, and closes back to them', async () => {
+  renderApp('/stats')
+  const videos = await section('Videos with the most to cook')
+  await userEvent.click(videos.getByText(/1 of 6 cooked/))
+
+  await userEvent.click(
+    videos.getByRole('link', { name: 'Tofu burger patties' }),
+  )
+
+  expect(
+    await screen.findByRole('dialog', { name: 'Tofu burger patties' }),
+  ).toBeInTheDocument()
+  expect(
+    screen.getByRole('heading', { level: 1, name: 'Stats' }),
+  ).toBeInTheDocument()
+  expect(screen.queryByRole('heading', { name: 'Library' })).toBeNull()
+
+  await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  // Still open where I left it.
+  expect(
+    (await section('Videos with the most to cook')).getByRole('link', {
+      name: 'Tofu burger patties',
+    }),
+  ).toBeVisible()
 })
 
 test('untried channels are the ones I save from but haven’t cooked from', async () => {
