@@ -17,7 +17,7 @@ import {
 import { parsePlanParams, type PlanParams } from './plan/params'
 import { Plan } from './plan/Plan'
 import { parseQuery, stringifyQuery } from './urlQuery'
-import { RecipeDetails } from './recipes/RecipeDetails'
+import { LibraryRecipe, PlanRecipe } from './recipes/RecipeDetails'
 import {
   parseStatsParams,
   STATS_DEFAULTS,
@@ -43,15 +43,17 @@ const listRoute = createRoute({
   path: '/',
 })
 
+const recipeParams = {
+  parse: ({ id }: { id: string }) => ({ id: Number(id) }),
+  stringify: ({ id }: { id: number }) => ({ id: String(id) }),
+}
+
 /** A recipe, opened over the library. */
 const recipeRoute = createRoute({
   getParentRoute: () => libraryRoute,
   path: 'recipes/$id',
-  params: {
-    parse: ({ id }) => ({ id: Number(id) }),
-    stringify: ({ id }) => ({ id: String(id) }),
-  },
-  component: RecipeDetails,
+  params: recipeParams,
+  component: LibraryRecipe,
 })
 
 /** What the library adds up to. Loaded when first opened, with its charts. */
@@ -72,9 +74,17 @@ const planRoute = createRoute({
   component: Plan,
 })
 
+/** A recipe, opened over the plan. */
+const planRecipeRoute = createRoute({
+  getParentRoute: () => planRoute,
+  path: 'recipes/$id',
+  params: recipeParams,
+  component: PlanRecipe,
+})
+
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
-  planRoute,
+  planRoute.addChildren([planRecipeRoute]),
   statsRoute,
 ])
 

@@ -51,8 +51,10 @@ export function AddRecipes({ search, onSearch }: Props) {
               <div className={styles.text}>
                 <Link
                   className={styles.name}
-                  to="/recipes/$id"
+                  to="/plan/recipes/$id"
                   params={{ id: recipe.id }}
+                  search
+                  resetScroll={false}
                 >
                   {recipe.name}
                 </Link>

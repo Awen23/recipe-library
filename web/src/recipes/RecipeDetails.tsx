@@ -12,11 +12,27 @@ import { ExternalLink } from './ExternalLink'
 import { VideoPlayer } from './VideoPlayer'
 import { WatchLink } from './WatchLink'
 
-const route = getRouteApi('/_library/recipes/$id')
+const libraryRecipe = getRouteApi('/_library/recipes/$id')
+const planRecipe = getRouteApi('/plan/recipes/$id')
 
-/** A recipe's ingredients and method, in a dialog over the library. */
-export function RecipeDetails() {
-  const { id } = route.useParams()
+/** A recipe opened over the library. */
+export function LibraryRecipe() {
+  return <RecipeDetails id={libraryRecipe.useParams().id} over="/" />
+}
+
+/** A recipe opened over the plan. */
+export function PlanRecipe() {
+  return <RecipeDetails id={planRecipe.useParams().id} over="/plan" />
+}
+
+interface Props {
+  id: number
+  /** The page it's opened over, kept behind it. */
+  over: '/' | '/plan'
+}
+
+/** A recipe's ingredients and method, in a dialog over a page. */
+function RecipeDetails({ id, over }: Props) {
   const recipe = useRecipe(id)
   const dialog = useRef<HTMLDialogElement>(null)
   const title = useId()
@@ -38,13 +54,13 @@ export function RecipeDetails() {
   }, [name])
 
   // Closed first, so focus goes back to the link that opened it. Opened from
-  // the library, it then goes back there, so Back won't reopen it.
+  // its page, it then goes back there, so Back won't reopen it.
   const close = () => {
     dialog.current?.close()
     if (router.history.canGoBack()) router.history.back()
     else
       router.navigate({
-        to: '/',
+        to: over,
         search: true,
         replace: true,
         resetScroll: false,

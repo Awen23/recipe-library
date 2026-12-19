@@ -28,6 +28,31 @@ const cookedAgain = (name: string) =>
   )
 
 describe('the plan', () => {
+  it('opens a recipe over itself, not the library, and closes back to it', async () => {
+    fakePlan()
+    renderApp('/plan')
+    const oatsCard = await card('Overnight oats')
+
+    await userEvent.click(
+      oatsCard.getByRole('link', { name: 'Overnight oats' }),
+    )
+
+    expect(
+      await screen.findByRole('dialog', { name: 'Overnight oats' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Plan' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Library' })).toBeNull()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Plan' }),
+    ).toBeInTheDocument()
+  })
+
   it('is in the header, with how many are left to cook', async () => {
     fakePlan()
     renderApp()

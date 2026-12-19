@@ -1,4 +1,4 @@
-import { getRouteApi, Link } from '@tanstack/react-router'
+import { getRouteApi, Link, Outlet } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { Header } from '../Header'
@@ -71,6 +71,7 @@ export function Plan() {
       {recipes.map((recipe) => (
         <li key={recipe.id}>
           <RecipeCard
+            over="/plan"
             recipe={recipe}
             headingLevel={3}
             showNotes={againIds.has(recipe.id)}
@@ -168,6 +169,7 @@ export function Plan() {
           </section>
         )}
       </main>
+      <Outlet />
     </>
   )
 }

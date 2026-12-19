@@ -195,6 +195,13 @@ describe('adding recipes from the plan', () => {
         await findPanel()
       ).findByRole('link', { name: 'Overnight focaccia' }),
     )
+    // Over the plan, with the panel still there behind it.
+    expect(
+      await screen.findByRole('dialog', { name: 'Overnight focaccia' }),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('searchbox', { name: 'Search recipes to add' }),
+    ).toBeInTheDocument()
     await userEvent.click(await screen.findByRole('button', { name: 'Close' }))
 
     expect(

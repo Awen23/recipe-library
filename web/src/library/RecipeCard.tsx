@@ -21,6 +21,8 @@ interface Props {
   children?: ReactNode
   /** 3 under a page's own section headings. */
   headingLevel?: 2 | 3
+  /** The page its details open over. */
+  over?: '/' | '/plan'
 }
 
 export function RecipeCard({
@@ -29,13 +31,14 @@ export function RecipeCard({
   onCooked,
   children,
   headingLevel = 2,
+  over = '/',
 }: Props) {
   const Heading = `h${headingLevel}` as const
   // Notes come up once I say I've cooked it, and stay while the card is shown.
   const [cooked, setCooked] = useState(false)
-  // Opened over the list, keeping its search and the place scrolled to.
+  // Opened over the page, keeping its search and the place scrolled to.
   const details = linkOptions({
-    to: '/recipes/$id',
+    to: over === '/plan' ? '/plan/recipes/$id' : '/recipes/$id',
     params: { id: recipe.id },
     search: true,
     resetScroll: false,
