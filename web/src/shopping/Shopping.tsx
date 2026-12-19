@@ -98,8 +98,11 @@ export function Shopping() {
         {list.data && list.data.without_ingredients.length > 0 && (
           <p className={styles.note}>
             No ingredients were found for{' '}
-            {list.data.without_ingredients.map((r) => r.name).join(', ')}: check
-            its recipe.
+            {list.data.without_ingredients.map((r) => r.name).join(', ')}: check{' '}
+            {list.data.without_ingredients.length === 1
+              ? 'its recipe'
+              : 'their recipes'}
+            .
           </p>
         )}
         {toBuy.length > 0 && rows(toBuy, 'to-buy')}
