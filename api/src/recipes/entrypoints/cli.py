@@ -104,19 +104,22 @@ def _build(_args: argparse.Namespace) -> int:
         with Claude(api_key) as claude:
             summary = build_recipes(engine, claude)
             details_failed = fill_details(engine, claude)
+            print(
+                f"Built {summary.recipes} recipes from {summary.videos} new videos "
+                f"({summary.input_tokens} input and {summary.output_tokens} output "
+                "tokens)."
+            )
             read = read_ingredients(engine, claude, on_recipe=_print_read)
     except AIKeyError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
     print(
-        f"Built {summary.recipes} recipes from {summary.videos} new videos "
-        f"({summary.input_tokens} input and {summary.output_tokens} output tokens)."
-    )
-    print(
         f"Read the ingredients of {read.recipes} recipes "
         f"({read.input_tokens} input and {read.output_tokens} output tokens)."
     )
+    for recipe in read.declined:
+        print(f"Claude declined to read recipe {recipe.id} ({recipe.name}).")
     failed = summary.failed | details_failed | read.failed
     for failed_id, reason in failed.items():
         print(

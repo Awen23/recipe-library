@@ -12,7 +12,7 @@ from dataclasses import dataclass, field
 from sqlalchemy import Engine
 
 from recipes import storage
-from recipes.ai import AIError, AIKeyError, AILine, Claude
+from recipes.ai import AIError, AIKeyError, AILine, AIRateLimitError, Claude
 from recipes.details import from_answer, links_for_claude, plain_details, readable_pages
 from recipes.models import IngredientReading, RecipeToRead
 from recipes.splitting import split_video
@@ -86,7 +86,8 @@ class ReadSummary:
     """What reading ingredient lines did."""
 
     recipes: int = 0  # recipes whose lines were read
-    failed: dict[int, str] = field(default_factory=dict)  # recipe ID: why
+    declined: list[RecipeToRead] = field(default_factory=list)  # marked read, empty
+    failed: dict[str, str] = field(default_factory=dict)  # "recipe 1 (name)": why
     input_tokens: int = 0
     output_tokens: int = 0
 
@@ -100,8 +101,10 @@ def read_ingredients(
     time, and store what they say to buy. `on_recipe` is called with each recipe once
     it's stored.
 
-    A recipe Claude can't answer about, or declines to, is left for the next build to
-    try again. A rejected API key stops the build.
+    A recipe Claude can't answer about is left for the next build to try again. One
+    it declines to read is marked read with no ingredients, as the other steps treat
+    a refusal, so it isn't paid for again. Running into the rate limit stops reading,
+    and a rejected API key stops the build.
     """
     summary = ReadSummary()
     for recipe in storage.recipes_to_read(engine):
@@ -110,19 +113,24 @@ def read_ingredients(
             reply = claude.read_ingredients(recipe.name, lines)
         except AIKeyError:
             raise
+        except AIRateLimitError as error:
+            summary.failed[_named(recipe)] = f"{error}; stopped reading"
+            break
         except AIError as error:
-            summary.failed[recipe.id] = str(error)
+            summary.failed[_named(recipe)] = str(error)
             continue
         summary.input_tokens += reply.input_tokens
         summary.output_tokens += reply.output_tokens
+        answer = reply.answer.ingredients if reply.answer else []
         if reply.answer is None:
-            summary.failed[recipe.id] = "Claude declined to read it"
-            continue
-        readings = [
-            IngredientReading(**i.model_dump()) for i in reply.answer.ingredients
-        ]
+            summary.declined.append(recipe)
+        readings = [IngredientReading(**i.model_dump()) for i in answer]
         storage.save_reading(engine, recipe.id, readings)
-        summary.recipes += 1
+        summary.recipes += reply.answer is not None
         if on_recipe:
             on_recipe(recipe)
     return summary
+
+
+def _named(recipe: RecipeToRead) -> str:
+    return f"recipe {recipe.id} ({recipe.name})"

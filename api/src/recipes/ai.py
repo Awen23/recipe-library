@@ -234,6 +234,10 @@ class AIKeyError(AIError):
     """The API key was rejected, so no later request will work either."""
 
 
+class AIRateLimitError(AIError):
+    """Too many requests, even after the SDK's retries: later ones would fail too."""
+
+
 # The JSON schemas the answers must follow, in the form the API expects.
 ANSWER_FORMAT: JSONOutputFormatParam = {
     "type": "json_schema",
@@ -321,6 +325,8 @@ class Claude:
             )
         except anthropic.AuthenticationError as error:
             raise AIKeyError(str(error)) from error
+        except anthropic.RateLimitError as error:
+            raise AIRateLimitError(str(error)) from error
         except anthropic.APIError as error:
             raise AIError(str(error)) from error
 

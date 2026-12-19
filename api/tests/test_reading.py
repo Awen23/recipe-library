@@ -69,11 +69,11 @@ def test_a_recipe_claude_couldnt_answer_about_is_left_for_the_next_build(
 
     summary = read(filled, fake_claude)
 
-    assert list(summary.failed) == [first.id]
+    assert list(summary.failed) == [f"recipe {first.id} ({first.name})"]
     assert [recipe.id for recipe in recipes_to_read(filled)] == [first.id]
 
 
-def test_a_recipe_claude_declined_is_left_for_the_next_build(
+def test_a_recipe_claude_declined_is_marked_read_with_nothing_to_buy(
     filled: Engine, fake_claude: FakeClaudeApi
 ) -> None:
     """Not from the data: no recipe has been refused, so this reply is made up."""
@@ -84,7 +84,8 @@ def test_a_recipe_claude_declined_is_left_for_the_next_build(
 
     summary = read(filled, fake_claude)
 
-    assert summary.failed == {first.id: "Claude declined to read it"}
+    assert (summary.declined, summary.failed) == ([first], {})
+    assert first.id not in [recipe.id for recipe in recipes_to_read(filled)]
     with filled.connect() as connection:
         stored = connection.scalar(
             select(func.count())
@@ -105,3 +106,18 @@ def test_a_rejected_api_key_stops_reading(
 
     with pytest.raises(AIKeyError):
         read(filled, fake_claude)
+
+
+def test_the_rate_limit_stops_reading(
+    filled: Engine, fake_claude: FakeClaudeApi
+) -> None:
+    """Not from the data: the error follows the shape in Anthropic's error docs. The
+    SDK tries three times before giving up."""
+    error = {"type": "error", "error": {"type": "rate_limit_error", "message": "x"}}
+    limited = httpx2.Response(429, json=error, headers={"retry-after": "0"})
+    fake_claude.queue.extend([limited, limited, limited])
+
+    summary = read(filled, fake_claude)
+
+    assert summary.recipes == 0 and len(summary.failed) == 1
+    assert len(recipes_to_read(filled)) == 13
