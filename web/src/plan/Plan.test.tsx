@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest'
 import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
 import { card, renderApp } from '../test/render'
-import { recipeNamed, server } from '../test/server'
+import { plan, recipeNamed, server } from '../test/server'
 
 const oats = recipeNamed('Overnight oats').id
 const bars = recipeNamed('Raspberry oat bars').id
@@ -51,6 +51,27 @@ describe('the plan', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: 'Plan' }),
     ).toBeInTheDocument()
+  })
+
+  it('keeps a recipe open when it’s the last one taken off', async () => {
+    const [first] = plan
+    fakePlan([first])
+    renderApp('/plan')
+
+    await userEvent.click(
+      (await card(first.name)).getByRole('link', { name: first.name }),
+    )
+    const dialog = within(
+      await screen.findByRole('dialog', { name: first.name }),
+    )
+    await userEvent.click(
+      dialog.getByRole('button', { name: /^On the plan: .*Take it off$/ }),
+    )
+
+    expect(
+      await dialog.findByRole('button', { name: `Add to plan: ${first.name}` }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('dialog', { name: first.name })).toBeInTheDocument()
   })
 
   it('is in the header, with how many are left to cook', async () => {

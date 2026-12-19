@@ -1,4 +1,4 @@
-import { getRouteApi, Link, Outlet } from '@tanstack/react-router'
+import { getRouteApi, Link, Outlet, useMatch } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 
 import { Header } from '../Header'
@@ -54,14 +54,19 @@ export function Plan() {
   // Open while nothing's planned, and kept open as the first are added.
   const addingOpen = params.add ?? data.length === 0
   const empty = plan.data?.length === 0
+  // Navigating goes to /plan, which would close a recipe open over the page.
+  const recipeOpen = !!useMatch({
+    from: '/plan/recipes/$id',
+    shouldThrow: false,
+  })
   useEffect(() => {
-    if (empty && params.add === undefined) {
+    if (empty && params.add === undefined && !recipeOpen) {
       void navigate({
         search: (previous) => ({ ...previous, add: true }),
         replace: true,
       })
     }
-  }, [empty, params.add, navigate])
+  }, [empty, params.add, recipeOpen, navigate])
   const left = data.filter((r) => !r.cooked_at).length
   const anyCooked = data.length > left
   const firstToCook = data.filter((r) => placed.get(r.id) === false)
