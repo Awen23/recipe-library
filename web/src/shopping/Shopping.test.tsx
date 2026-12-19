@@ -50,6 +50,10 @@ describe('the shopping list', () => {
 
     expect(await screen.findByText('Ticked (3)')).toBeInTheDocument()
     expect(await row('Olive oil')).toHaveAttribute('aria-pressed', 'true')
+    // Focus stays where the row was, on the row after it.
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAccessibleName(/^Onions/),
+    )
     await userEvent.click(await row('Olive oil'))
     await waitFor(() => expect(sent).toEqual([`bought ${id}`, `untick ${id}`]))
   })
@@ -74,7 +78,7 @@ describe('the shopping list', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Rename Passata' }),
     )
-    const box = screen.getByRole('textbox', { name: 'Show Passata as' })
+    const box = screen.getByRole('combobox', { name: 'Show Passata as' })
     await userEvent.clear(box)
     await userEvent.type(box, 'Tomato passata{Enter}')
 
@@ -83,6 +87,7 @@ describe('the shopping list', () => {
       screen.getAllByRole('button', { name: 'Rename Tomato passata' })[0],
     )
     await userEvent.click(screen.getByRole('button', { name: 'Show apart' }))
+    expect(await row('Passata')).toBeInTheDocument()
     await waitFor(() =>
       expect(sent).toEqual([`rename ${id} Tomato passata`, `unmerge ${id}`]),
     )

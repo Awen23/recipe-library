@@ -75,6 +75,9 @@ export function useChangeShopping() {
 export function useDoneShopping() {
   const queryClient = useQueryClient()
   return useMutation({
+    mutationKey: ['shopping'],
+    // After any tick still saving, whose answer would bring the list back.
+    scope: { id: 'shopping' },
     mutationFn: () => doneShopping(),
     onSuccess: (plan) => {
       queryClient.setQueryData(recipeKeys.plan(), plan)

@@ -52,6 +52,11 @@ export function fakeShopping(
     }),
     http.delete('/api/ingredients/:id/merge', ({ params }) => {
       sent.push(`unmerge ${params.id}`)
+      // Shown under its first name again (the others aren't kept here).
+      withItem(Number(params.id), (item) => ({
+        name: item.merged[0] ?? item.name,
+        merged: [],
+      }))
       return answer()
     }),
     http.post('/api/shopping/done', () => {

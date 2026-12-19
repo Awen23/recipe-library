@@ -365,13 +365,13 @@ Cleared recipes are kept, but not shown.
 6. **The shopping list in the API:**
    - `GET /api/shopping`: the list, each ingredient with its amounts, the recipes that use it, and its tick; then the recipes with no ingredient list, to check in their video.
    - `PUT` and `DELETE /api/shopping/ticks/{ingredient_id}` (`{"state": "have"}` or `"bought"`): tick and untick.
-   - `POST /api/shopping/done`: "Done shopping", which marks the recipes shopped for and empties the ticks.
+   - `POST /api/shopping/done`: "Done shopping", which marks the planned recipes shopped for (cooked ones too, so one marked not cooked after all doesn't come back) and empties the ticks.
    - `PUT /api/ingredients/{id}/merge` (`{"name": ...}`): show an ingredient as another, by its name, made if it's new; `DELETE` undoes it.
 
-   Each change answers with the list.
+   Each change answers with the list, and "Done shopping" with the plan, whose marks it changes.
 7. **The "Shopping" page** at `/shopping`, opened from the Plan page: the list, made for a phone in a shop. Tapping a row ticks it bought, and a smaller "Have it" button ticks it had; ticked rows move to a folded group at the bottom. Optional ones ("for garnish") are in their own group. "Done shopping" asks first if some rows aren't ticked. The Plan page marks each recipe "to shop for" or "shopped".
 8. **Renaming and merging,** from a row's name on the Shopping page: type a new name, or pick one that's on the list to merge them, and undo it.
-9. **A check on a sample** before the library is read: 25 recipes, chosen to include Swedish, German, ranges, tins and lines with two ingredients, read on the test copy. The answers are checked by hand, the prompt changed until they're right, and the cost measured. This is scratch work, left out of the PR.
+9. **A check on a sample** before the library is read: 25 recipes, chosen to include Swedish, German, ranges, tins and lines with two ingredients, read on the test copy. The answers are checked by hand, the prompt changed until they're right, and the cost measured. This is scratch work, left out of the PR. It read 6 of the 25 without a mistake at first, and 17 after two rounds of changes (Swedish dl, pinches, water, names kept the same across recipes); most of the rest name one thing two ways, which merging on the list is for.
 
 **Units** are a fixed list in the schema, so Claude can't make one up: g, kg, ml, dl (Swedish recipes use it), l, tsp, tbsp, cup, fl oz, oz, lb, and counted ones (clove, head, bunch, sprig, stick, slice, tin, jar, pack, pinch, handful). A plain count ("2 onions") has no unit.
 
