@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Any
 
 import pytest
-from sqlalchemy import Engine, insert, select, update
+from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import IntegrityError
 
 from recipes.models import IngredientReading, Line
@@ -82,25 +82,18 @@ def test_recipes_share_an_ingredient_by_its_name(filled: Engine) -> None:
     assert stored[0]["ingredient_id"] == stored[1]["ingredient_id"]
 
 
-def test_reading_again_keeps_rows_set_by_hand(filled: Engine) -> None:
+def test_a_recipe_marked_unread_is_read_again_and_replaced(filled: Engine) -> None:
+    """As a migration shipped with a better prompt would mark it."""
     recipe = recipes_to_read(filled)[0]
     save_reading(filled, recipe.id, [GARLIC])
     with filled.begin() as connection:
-        hand = {**rows(filled)[0], "id": None, "line": 5, "set_by": "hand"}
-        del hand["name"]
-        connection.execute(insert(recipe_ingredients).values(**hand))
+        connection.execute(update(recipes).values(ingredients_read_by=None))
 
-    save_reading(
-        filled,
-        recipe.id,
-        [IngredientReading(line=0, name="Onions"), IngredientReading(5, "Leeks")],
-    )
+    assert recipe in recipes_to_read(filled)
+    assert [r["name"] for r in rows(filled)] == ["Garlic"]  # kept until then
+    save_reading(filled, recipe.id, [IngredientReading(line=0, name="Onions")])
 
-    # Line 5 was set by hand, so its reading isn't added beside it.
-    assert [(r["name"], r["line"], r["set_by"]) for r in rows(filled)] == [
-        ("Garlic", 5, "hand"),
-        ("Onions", 0, "ai"),
-    ]
+    assert [r["name"] for r in rows(filled)] == ["Onions"]
 
 
 def test_a_unit_must_be_one_of_the_list(filled: Engine) -> None:

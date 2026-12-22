@@ -35,24 +35,13 @@ def save_reading(
     engine: Engine, recipe_id: int, readings: Sequence[IngredientReading]
 ) -> None:
     """Store what a recipe's lines were read as, by AI, and mark it read. Names are
-    stored as given, so they should already be tidied. Rows set by hand are kept,
-    and a line with one gets no reading from AI: only the AI's earlier rows are
+    stored as given, so they should already be tidied. Any earlier reading is
     replaced."""
     with engine.begin() as connection:
-        by_hand = set(
-            connection.scalars(
-                select(recipe_ingredients.c.line).where(
-                    recipe_ingredients.c.recipe_id == recipe_id,
-                    recipe_ingredients.c.set_by == "hand",
-                )
-            )
-        )
-        readings = [r for r in readings if r.line not in by_hand]
         ids = _ingredient_ids(connection, {reading.name for reading in readings})
         connection.execute(
             delete(recipe_ingredients).where(
-                recipe_ingredients.c.recipe_id == recipe_id,
-                recipe_ingredients.c.set_by == "ai",
+                recipe_ingredients.c.recipe_id == recipe_id
             )
         )
         rows = [
