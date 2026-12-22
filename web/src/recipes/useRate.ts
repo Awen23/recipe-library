@@ -75,11 +75,15 @@ export function useRate(id: number) {
     },
     // Not the plan: it's kept up to date here, and fetching it again could
     // undo a plan change still saving.
-    onSettled: () =>
-      queryClient.invalidateQueries({
+    onSettled: async (_saved, _error, change) => {
+      await queryClient.invalidateQueries({
         queryKey: recipeKeys.all,
         predicate: ({ queryKey }) => queryKey[1] !== 'plan',
         refetchType: 'none',
-      }),
+      })
+      // A cooked recipe leaves the shopping list, which may be open behind it.
+      if ('verdict' in change)
+        void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
+    },
   })
 }

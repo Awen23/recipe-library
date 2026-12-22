@@ -17,7 +17,12 @@ import {
 import { parsePlanParams, type PlanParams } from './plan/params'
 import { Plan } from './plan/Plan'
 import { parseQuery, stringifyQuery } from './urlQuery'
-import { LibraryRecipe, PlanRecipe, StatsRecipe } from './recipes/RecipeDetails'
+import {
+  LibraryRecipe,
+  PlanRecipe,
+  ShoppingRecipe,
+  StatsRecipe,
+} from './recipes/RecipeDetails'
 import { Shopping } from './shopping/Shopping'
 import {
   parseStatsParams,
@@ -98,11 +103,19 @@ const shoppingRoute = createRoute({
   component: Shopping,
 })
 
+/** A recipe, opened over the shopping list. */
+const shoppingRecipeRoute = createRoute({
+  getParentRoute: () => shoppingRoute,
+  path: 'recipes/$id',
+  params: recipeParams,
+  component: ShoppingRecipe,
+})
+
 const routeTree = rootRoute.addChildren([
   libraryRoute.addChildren([listRoute, recipeRoute]),
   planRoute.addChildren([planRecipeRoute]),
   statsRoute.addChildren([statsRecipeRoute]),
-  shoppingRoute,
+  shoppingRoute.addChildren([shoppingRecipeRoute]),
 ])
 
 /** The app's routes. Tests pass a memory history instead of the browser's. */

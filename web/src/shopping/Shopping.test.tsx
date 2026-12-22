@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 
 import { fakePlan } from '../test/plan'
+import { fakeRatings } from '../test/ratings'
 import { card, renderApp } from '../test/render'
 import { plan, shopping } from '../test/server'
 import { fakeShopping } from '../test/shopping'
@@ -21,9 +22,53 @@ describe('the shopping list', () => {
     expect(oil).toHaveTextContent(
       'Peanut sweet potato stew: 1 tbsp · Hearty vegan lasagne: 1 tbsp',
     )
-    expect(
-      screen.getByText(/No ingredients were found for Spicy seitan sausage/),
-    ).toBeInTheDocument()
+  })
+
+  it('opens a recipe without ingredients over the list, and closes back to it', async () => {
+    fakeShopping()
+    const user = userEvent.setup()
+    const { router } = renderApp('/shopping')
+    const link = await screen.findByRole('link', {
+      name: 'Spicy seitan sausage',
+    })
+    expect(link.parentElement).toHaveTextContent(
+      'No ingredients were found for Spicy seitan sausage: check its recipe.',
+    )
+
+    await user.click(link)
+
+    const dialog = await screen.findByRole('dialog')
+    expect(router.state.location.pathname).toBe(link.getAttribute('href'))
+    await user.click(within(dialog).getByRole('button', { name: 'Close' }))
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/shopping'),
+    )
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('drops a recipe given a verdict in its dialog', async () => {
+    fakeRatings()
+    fakeShopping()
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    await user.click(
+      await screen.findByRole('link', { name: 'Spicy seitan sausage' }),
+    )
+    const dialog = within(await screen.findByRole('dialog'))
+    const verdict = await dialog.findByRole('combobox', { name: /^Verdict/ })
+    // The API leaves out a cooked recipe.
+    fakeShopping({
+      ...shopping,
+      recipes: shopping.recipes.filter((r) => r.id !== 2),
+      without_ingredients: [],
+    })
+
+    await user.selectOptions(verdict, 'regularly')
+    await user.click(dialog.getByRole('button', { name: 'Close' }))
+
+    await waitFor(() =>
+      expect(screen.queryByText(/No ingredients were found/)).toBeNull(),
+    )
   })
 
   it('keeps optional ones apart, and ticked ones folded at the bottom', async () => {

@@ -1,5 +1,5 @@
-import { Link } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { Link, Outlet } from '@tanstack/react-router'
+import { Fragment, useEffect, useRef, useState } from 'react'
 
 import type { ShoppingItemResponse } from '../api/generated'
 import { Header } from '../Header'
@@ -98,7 +98,19 @@ export function Shopping() {
         {list.data && list.data.without_ingredients.length > 0 && (
           <p className={styles.note}>
             No ingredients were found for{' '}
-            {list.data.without_ingredients.map((r) => r.name).join(', ')}: check{' '}
+            {list.data.without_ingredients.map((recipe, index) => (
+              <Fragment key={recipe.id}>
+                {index > 0 && ', '}
+                <Link
+                  to="/shopping/recipes/$id"
+                  params={{ id: recipe.id }}
+                  resetScroll={false}
+                >
+                  {recipe.name}
+                </Link>
+              </Fragment>
+            ))}
+            : check{' '}
             {list.data.without_ingredients.length === 1
               ? 'its recipe'
               : 'their recipes'}
@@ -159,6 +171,7 @@ export function Shopping() {
           </div>
         )}
       </main>
+      <Outlet />
     </>
   )
 }
