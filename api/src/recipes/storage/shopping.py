@@ -187,16 +187,23 @@ def done_shopping(
     left: Sequence[tuple[str, str]] | None,
     *,
     now: datetime | None = None,
-) -> None:
+) -> datetime:
     """Mark the planned recipes as shopped for, cooked ones too so they don't come
-    back if they're marked not cooked, and what I added as done. `left` keeps what
+    back if they're marked not cooked, and what I added as done. One with no
+    ingredients stays to shop for, since nothing of it was on the list. Returns when,
+    to undo it by. `left` keeps what
     isn't ticked for next time: the recipes' ingredients in it, by name and amount,
     and what I added. None drops it all."""
     now = now or utc_now()
+    has_any = exists().where(recipe_ingredients.c.recipe_id == plan_recipes.c.recipe_id)
     with engine.begin() as connection:
         connection.execute(
             update(plan_recipes)
-            .where(ON_PLAN, plan_recipes.c.shopped_at.is_(None))
+            .where(
+                ON_PLAN,
+                plan_recipes.c.shopped_at.is_(None),
+                or_(plan_recipes.c.cooked_at.is_not(None), has_any),
+            )
             .values(shopped_at=now)
         )
         finished = [_ON_LIST]
@@ -216,26 +223,18 @@ def done_shopping(
                     for name, amount in left
                 ],
             )
+    return now
 
 
-def undo_done_shopping(engine: Engine) -> None:
-    """Bring back the list the last "Done shopping" finished. Its ticks come back
-    with it, since `get_ticks` counts those since the one before."""
+def undo_done_shopping(engine: Engine, done_at: datetime) -> None:
+    """Bring back the list that "Done shopping" finished at `done_at`, if it hasn't
+    been already. Its ticks come back with it, since `get_ticks` counts those since
+    the one before."""
     with engine.begin() as connection:
-        times = [
-            connection.scalar(select(func.max(column)))
-            for column in (
-                plan_recipes.c.shopped_at,
-                shopping_items.c.done_at,
-                shopping_items.c.kept_at,
-            )
-        ]
-        last = max((time for time in times if time is not None), default=None)
-        if last is None:
-            return
         connection.execute(
             delete(shopping_items).where(
-                shopping_items.c.added_at == last, shopping_items.c.kept_at == last
+                shopping_items.c.added_at == done_at,
+                shopping_items.c.kept_at == done_at,
             )
         )
         for column in (
@@ -244,7 +243,7 @@ def undo_done_shopping(engine: Engine) -> None:
             shopping_items.c.kept_at,
         ):
             connection.execute(
-                update(column.table).where(column == last).values({column: None})
+                update(column.table).where(column == done_at).values({column: None})
             )
 
 

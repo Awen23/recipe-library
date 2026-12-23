@@ -8,7 +8,8 @@ from sqlalchemy import Engine, select
 
 from recipes.ai import Claude
 from recipes.building import read_ingredients
-from recipes.models import ShoppingItem, ShoppingLine
+from recipes.hand_written import read_lines
+from recipes.models import Line, ShoppingItem, ShoppingLine
 from recipes.shopping import (
     added_up,
     current_list,
@@ -31,6 +32,7 @@ from recipes.storage import (
     tick_own_item,
     undo_done_shopping,
     unmerge_ingredients,
+    write_ingredients,
 )
 from recipes.units import SizeUnit, Unit
 
@@ -61,6 +63,11 @@ def recipe_id(engine: Engine, name: str) -> int:
 def plan(engine: Engine, *names: str, now: datetime = FRIDAY) -> None:
     for name in names:
         add_to_plan(engine, recipe_id(engine, name), now=now)
+
+
+def write(engine: Engine, recipe: int, *texts: str) -> None:
+    lines = [Line(text) for text in texts]
+    write_ingredients(engine, recipe, lines, read_lines(lines))
 
 
 def item(engine: Engine, name: str) -> ShoppingItem:
@@ -320,29 +327,60 @@ def test_undoing_done_shopping_brings_back_the_list_and_its_ticks(
     tick_own_item(read, current_list(read).own_items[0].id, True, now=SATURDAY)
     before = current_list(read)
 
-    done_shopping(read, keep=keep, now=SUNDAY)
-    undo_done_shopping(read)
+    undo_done_shopping(read, done_shopping(read, keep=keep, now=SUNDAY))
 
     assert current_list(read) == before
 
 
-def test_undoing_done_shopping_leaves_the_shop_before_it(read: Engine) -> None:
+@pytest.mark.parametrize("plan_more", [True, False])
+def test_undoing_done_shopping_leaves_the_shop_before_it(
+    read: Engine, plan_more: bool
+) -> None:
+    """Sent twice too, and with nothing on the list but what was kept before."""
     plan(read, STEW)
     done_shopping(read, keep=True, now=FRIDAY)
-    kept = own(read)
-    plan(read, LASAGNE, now=SATURDAY)
+    if plan_more:
+        plan(read, LASAGNE, now=SATURDAY)
+    before = current_list(read)
 
-    done_shopping(read, keep=True, now=SUNDAY)
-    undo_done_shopping(read)
+    done_at = done_shopping(read, keep=True, now=SUNDAY)
+    undo_done_shopping(read, done_at)
+    undo_done_shopping(read, done_at)
 
-    assert own(read) == kept
-    assert [r.name for r in current_list(read).recipes] == [LASAGNE]
+    assert current_list(read) == before
 
 
-def test_undoing_with_nothing_done_changes_nothing(read: Engine) -> None:
-    undo_done_shopping(read)
+def test_a_recipe_without_ingredients_stays_to_shop_for(read: Engine) -> None:
+    """Nothing of it was on the list, so its list can still be written."""
+    plan(read, STEW, "Spicy seitan sausage")
 
-    assert current_list(read).recipes == []
+    done_shopping(read, keep=False, now=SATURDAY)
+
+    left = current_list(read).without_ingredients
+    assert [r.name for r in left] == ["Spicy seitan sausage"]
+
+
+def test_writing_ingredients_unticks_only_what_it_changes(read: Engine) -> None:
+    sausage = recipe_id(read, "Spicy seitan sausage")
+    plan(read, STEW, "Spicy seitan sausage")
+    write(read, sausage, "1 garlic clove", "2 leeks")
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
+    set_tick(read, item(read, "Leeks").ingredient_id, now=SATURDAY)
+
+    write(read, sausage, "9 garlic cloves", "2 leeks", "salt")
+
+    assert not item(read, "Garlic").ticked
+    assert item(read, "Leeks").ticked
+
+
+def test_writing_a_singular_uses_the_plural_already_known(read: Engine) -> None:
+    sausage = recipe_id(read, "Spicy seitan sausage")
+    write(read, sausage, "2 leeks")
+
+    write(read, sausage, "1 leek")
+    plan(read, "Spicy seitan sausage")
+
+    assert item(read, "Leeks").amount == "1"
 
 
 def test_an_optional_ingredient_another_recipe_needs_counts_only_the_need() -> None:

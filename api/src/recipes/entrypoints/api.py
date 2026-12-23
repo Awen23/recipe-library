@@ -224,6 +224,11 @@ class DoneShoppingBody(BaseModel):
     keep: bool  # whether what isn't ticked stays on the list for next time
 
 
+class DoneShoppingResponse(BaseModel):
+    done_at: datetime  # UTC
+    plan: list[PlannedRecipeResponse]
+
+
 class IngredientsBody(BaseModel):
     # One ingredient each. Blank lines are dropped.
     lines: Annotated[
@@ -577,18 +582,20 @@ def remove_own_item(item_id: int, engine: DatabaseEngine) -> ShoppingListRespons
 @api.post("/shopping/done")
 def done_shopping(
     body: DoneShoppingBody, engine: DatabaseEngine
-) -> list[PlannedRecipeResponse]:
+) -> DoneShoppingResponse:
     """Finish the shop: mark its recipes as shopped for, and start the next list with
-    what isn't ticked, or empty. Answers with the plan."""
-    shopping.done_shopping(engine, keep=body.keep)
-    return get_plan(engine)
+    what isn't ticked, or empty. Answers with the plan, and when, to undo it by."""
+    done_at = shopping.done_shopping(engine, keep=body.keep)
+    return DoneShoppingResponse(done_at=done_at, plan=get_plan(engine))
 
 
-@api.delete("/shopping/done")
-def undo_done_shopping(engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
-    """Undo the last "Done shopping", bringing back its list and ticks. Answers with
-    the plan."""
-    storage.undo_done_shopping(engine)
+@api.delete("/shopping/done/{done_at}")
+def undo_done_shopping(
+    done_at: datetime, engine: DatabaseEngine
+) -> list[PlannedRecipeResponse]:
+    """Undo the "Done shopping" made then, bringing back its list and ticks. Answers
+    with the plan."""
+    storage.undo_done_shopping(engine, done_at)
     return get_plan(engine)
 
 

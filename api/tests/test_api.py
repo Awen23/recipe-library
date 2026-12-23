@@ -594,11 +594,11 @@ def test_done_shopping_answers_with_the_plan_and_can_be_undone(read: Engine) -> 
         client.put(f"/api/plan/recipes/{recipe_id(read, 'Overnight oats')}")
         before = client.get("/api/shopping").json()
 
-        plan = client.post("/api/shopping/done", json={"keep": True}).json()
+        done = client.post("/api/shopping/done", json={"keep": True}).json()
         after = client.get("/api/shopping").json()
-        undone = client.delete("/api/shopping/done").json()
+        undone = client.delete(f"/api/shopping/done/{done['done_at']}").json()
 
-        assert plan[0]["shopped_at"] is not None
+        assert done["plan"][0]["shopped_at"] is not None
         assert after["items"] == []
         assert all(kept["kept"] for kept in after["own_items"])
         assert undone[0]["shopped_at"] is None

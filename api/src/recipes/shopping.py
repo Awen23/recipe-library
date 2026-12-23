@@ -35,15 +35,17 @@ def current_list(engine: Engine) -> ShoppingList:
     )
 
 
-def done_shopping(engine: Engine, *, keep: bool, now: datetime | None = None) -> None:
+def done_shopping(
+    engine: Engine, *, keep: bool, now: datetime | None = None
+) -> datetime:
     """Finish the shop. With `keep`, what isn't ticked stays for next time, apart from
-    optional ingredients."""
+    optional ingredients. Returns when, to undo it by."""
     left = [
         (item.name, item.amount)
         for item in current_list(engine).items
         if not item.ticked and not item.optional
     ]
-    storage.done_shopping(engine, left if keep else None, now=now)
+    return storage.done_shopping(engine, left if keep else None, now=now)
 
 
 @dataclass

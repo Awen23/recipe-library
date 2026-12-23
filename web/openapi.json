@@ -1013,7 +1013,7 @@
     "/api/shopping/done": {
       "post": {
         "summary": "Done Shopping",
-        "description": "Finish the shop: mark its recipes as shopped for, and start the next list with\nwhat isn't ticked, or empty. Answers with the plan.",
+        "description": "Finish the shop: mark its recipes as shopped for, and start the next list with\nwhat isn't ticked, or empty. Answers with the plan, and when, to undo it by.",
         "operationId": "done_shopping",
         "requestBody": {
           "content": {
@@ -1031,11 +1031,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "items": {
-                    "$ref": "#/components/schemas/PlannedRecipeResponse"
-                  },
-                  "type": "array",
-                  "title": "Response Done Shopping"
+                  "$ref": "#/components/schemas/DoneShoppingResponse"
                 }
               }
             }
@@ -1051,22 +1047,46 @@
             }
           }
         }
-      },
+      }
+    },
+    "/api/shopping/done/{done_at}": {
       "delete": {
         "summary": "Undo Done Shopping",
-        "description": "Undo the last \"Done shopping\", bringing back its list and ticks. Answers with\nthe plan.",
+        "description": "Undo the \"Done shopping\" made then, bringing back its list and ticks. Answers\nwith the plan.",
         "operationId": "undo_done_shopping",
+        "parameters": [
+          {
+            "name": "done_at",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date-time",
+              "title": "Done At"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
+                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/PlannedRecipeResponse"
                   },
-                  "type": "array",
                   "title": "Response Undo Done Shopping"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1248,6 +1268,28 @@
           "keep"
         ],
         "title": "DoneShoppingBody"
+      },
+      "DoneShoppingResponse": {
+        "properties": {
+          "done_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Done At"
+          },
+          "plan": {
+            "items": {
+              "$ref": "#/components/schemas/PlannedRecipeResponse"
+            },
+            "type": "array",
+            "title": "Plan"
+          }
+        },
+        "type": "object",
+        "required": [
+          "done_at",
+          "plan"
+        ],
+        "title": "DoneShoppingResponse"
       },
       "HTTPValidationError": {
         "properties": {

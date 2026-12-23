@@ -208,3 +208,24 @@ def test_a_recipe_says_who_read_its_ingredients(alembic_config: Config) -> None:
 
     with create_engine().begin() as connection, pytest.raises(IntegrityError):
         connection.execute(recipes.update().values(ingredients_read_by="guess"))
+
+
+def test_a_recipe_cooked_before_the_migration_can_be_uncooked_safely(
+    alembic_config: Config,
+) -> None:
+    """Not from the data: its earlier verdict wasn't kept, so the one it has is."""
+    command.upgrade(alembic_config, "aa050194fec7")
+    _store_a_rated_recipe(verdict="regularly")
+    with create_engine().begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO plan_recipes (recipe_id, added_at, cooked_at) "
+                "SELECT id, '2026-12-11 18:00:00', '2026-12-12 18:00:00' FROM recipes"
+            )
+        )
+
+    command.upgrade(alembic_config, "head")
+
+    with create_engine().connect() as connection:
+        before = connection.scalar(text("SELECT verdict_before FROM plan_recipes"))
+    assert before == "regularly"

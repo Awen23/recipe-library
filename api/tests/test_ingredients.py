@@ -8,14 +8,17 @@ import pytest
 from sqlalchemy import Engine, select, update
 from sqlalchemy.exc import IntegrityError
 
-from recipes.models import IngredientReading, Line
+from recipes.models import Details, IngredientReading, Line
 from recipes.storage import (
+    get_recipe,
     ingredients,
     recipe_ingredients,
     recipes,
     recipes_to_read,
+    save_details,
     save_reading,
     videos,
+    write_ingredients,
 )
 
 GARLIC = IngredientReading(line=0, name="Garlic", amount=3, unit="clove")
@@ -118,3 +121,18 @@ def test_a_recipe_whose_video_has_left_the_playlist_isnt_read(filled: Engine) ->
         )
 
     assert first.id not in [recipe.id for recipe in recipes_to_read(filled)]
+
+
+def test_building_leaves_a_list_i_wrote_alone(split: Engine) -> None:
+    """Written before its details were looked for, so a list may yet be found."""
+    with split.connect() as connection:
+        first = connection.scalar(select(recipes.c.id).order_by(recipes.c.id))
+    assert first is not None
+    mine = [Line("3 garlic cloves")]
+    write_ingredients(split, first, mine, [GARLIC])
+
+    save_details(split, {first: Details(by="code", ingredients=[Line("1 egg")])})
+
+    assert get_recipe(split, first).ingredients == mine
+    assert first not in [recipe.id for recipe in recipes_to_read(split)]
+    assert [row["name"] for row in rows(split)] == ["Garlic"]

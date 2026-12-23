@@ -36,6 +36,40 @@ export interface DoneShoppingBody {
   keep: boolean;
 }
 
+export type Interest = typeof Interest[keyof typeof Interest];
+
+
+export const Interest = {
+  want_to_cook: 'want_to_cook',
+  curious: 'curious',
+  not_for_me: 'not_for_me',
+} as const;
+
+export interface PlannedRecipeResponse {
+  id: number;
+  name: string;
+  video_id: string;
+  video_title: string;
+  channel: string;
+  thumbnail_url: string;
+  embeddable: boolean;
+  start_seconds: number | null;
+  recipes_in_video: number;
+  interest: Interest | null;
+  verdict: Verdict | null;
+  starred: boolean;
+  notes: string | null;
+  has_ingredients: boolean;
+  added_at: string;
+  cooked_at: string | null;
+  shopped_at: string | null;
+}
+
+export interface DoneShoppingResponse {
+  done_at: string;
+  plan: PlannedRecipeResponse[];
+}
+
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -57,15 +91,6 @@ export interface IngredientsBody {
      */
   lines: string[];
 }
-
-export type Interest = typeof Interest[keyof typeof Interest];
-
-
-export const Interest = {
-  want_to_cook: 'want_to_cook',
-  curious: 'curious',
-  not_for_me: 'not_for_me',
-} as const;
 
 export interface InterestBody {
   interest: Interest | null;
@@ -118,26 +143,6 @@ export interface OwnItemResponse {
   amount: string;
   ticked: boolean;
   kept: boolean;
-}
-
-export interface PlannedRecipeResponse {
-  id: number;
-  name: string;
-  video_id: string;
-  video_title: string;
-  channel: string;
-  thumbnail_url: string;
-  embeddable: boolean;
-  start_seconds: number | null;
-  recipes_in_video: number;
-  interest: Interest | null;
-  verdict: Verdict | null;
-  starred: boolean;
-  notes: string | null;
-  has_ingredients: boolean;
-  added_at: string;
-  cooked_at: string | null;
-  shopped_at: string | null;
 }
 
 export interface RatingsResponse {
@@ -853,12 +858,12 @@ export const getDoneShoppingUrl = () => {
 
 /**
  * Finish the shop: mark its recipes as shopped for, and start the next list with
- * what isn't ticked, or empty. Answers with the plan.
+ * what isn't ticked, or empty. Answers with the plan, and when, to undo it by.
  * @summary Done Shopping
  */
-export const doneShopping = async (doneShoppingBody: DoneShoppingBody, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+export const doneShopping = async (doneShoppingBody: DoneShoppingBody, options?: Parameters<typeof apiFetch>[1]): Promise<DoneShoppingResponse> => {
 
-  return apiFetch<PlannedRecipeResponse[]>(getDoneShoppingUrl(),
+  return apiFetch<DoneShoppingResponse>(getDoneShoppingUrl(),
   {
     ...options,
     ...jsonRequestOptions('POST', doneShoppingBody, options?.headers)
@@ -867,22 +872,22 @@ export const doneShopping = async (doneShoppingBody: DoneShoppingBody, options?:
 
 
 
-export const getUndoDoneShoppingUrl = () => {
+export const getUndoDoneShoppingUrl = (doneAt: string,) => {
 
 
 
 
-  return `/api/shopping/done`
+  return `/api/shopping/done/${doneAt}`
 }
 
 /**
- * Undo the last "Done shopping", bringing back its list and ticks. Answers with
- * the plan.
+ * Undo the "Done shopping" made then, bringing back its list and ticks. Answers
+ * with the plan.
  * @summary Undo Done Shopping
  */
-export const undoDoneShopping = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+export const undoDoneShopping = async (doneAt: string, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
 
-  return apiFetch<PlannedRecipeResponse[]>(getUndoDoneShoppingUrl(),
+  return apiFetch<PlannedRecipeResponse[]>(getUndoDoneShoppingUrl(doneAt),
   {
     ...options,
     method: 'DELETE'

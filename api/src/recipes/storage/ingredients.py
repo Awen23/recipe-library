@@ -1,17 +1,21 @@
 """What each recipe's ingredient lines were read as: the ingredients, with their
 amounts and units."""
 
+import re
 from collections.abc import Sequence
-from dataclasses import asdict
+from dataclasses import asdict, replace
+from typing import Any
 
 from sqlalchemy import Connection, Engine, delete, insert, select, update
 
 from recipes.models import IngredientReading, Line, RecipeToRead
 from recipes.storage.tables import (
     NoSuchRecipeError,
+    ingredient_merges,
     ingredients,
     recipe_ingredients,
     recipes,
+    shopping_ticks,
     videos,
 )
 
@@ -58,7 +62,8 @@ def write_ingredients(
     readings: Sequence[IngredientReading],
 ) -> None:
     """Store the ingredient list I wrote for a recipe that has none, or changed, with
-    what its lines were read as. No lines clears it. Raises `HasIngredientsError` if
+    what its lines were read as, and untick what it now needs more of or anew. No
+    lines clears it. Raises `HasIngredientsError` if
     the recipe came with its own."""
     with engine.begin() as connection:
         row = connection.execute(
@@ -70,12 +75,61 @@ def write_ingredients(
             raise NoSuchRecipeError(recipe_id)
         if row.ingredients and row.ingredients_read_by != "hand":
             raise HasIngredientsError(recipe_id)
-        _save_reading(connection, recipe_id, readings, "hand" if lines else None)
+        before = _needs(connection, recipe_id)
+        _save_reading(
+            connection,
+            recipe_id,
+            [_as_known(connection, reading) for reading in readings],
+            "hand" if lines else None,
+        )
+        _untick(connection, {row[0] for row in _needs(connection, recipe_id) - before})
         connection.execute(
             update(recipes)
             .where(recipes.c.id == recipe_id)
             .values(ingredients=[asdict(line) for line in lines] or None)
         )
+
+
+def _needs(connection: Connection, recipe_id: int) -> set[tuple[Any, ...]]:
+    """Each ingredient a recipe needs, with how much."""
+    columns = recipe_ingredients.c
+    query = select(
+        columns.ingredient_id,
+        columns.amount,
+        columns.max_amount,
+        columns.unit,
+        columns.size,
+        columns.size_unit,
+    ).where(columns.recipe_id == recipe_id)
+    return {tuple(row) for row in connection.execute(query)}
+
+
+def _untick(connection: Connection, ingredient_ids: set[int]) -> None:
+    """Untick ingredients more may be needed of, as the list shows them."""
+    merged = select(ingredient_merges.c.into_id).where(
+        ingredient_merges.c.ingredient_id.in_(ingredient_ids)
+    )
+    connection.execute(
+        delete(shopping_ticks).where(
+            shopping_ticks.c.ingredient_id.in_(ingredient_ids)
+            | shopping_ticks.c.ingredient_id.in_(merged)
+        )
+    )
+
+
+def _as_known(connection: Connection, reading: IngredientReading) -> IngredientReading:
+    """`reading` under the name already stored, where it differs only by being
+    singular or plural: "Leek" as "Leeks"."""
+    name = reading.name
+    others = [f"{name}s", f"{name}es", re.sub("s$", "", name), re.sub("es$", "", name)]
+    known = set(
+        connection.scalars(
+            select(ingredients.c.name).where(ingredients.c.name.in_([name, *others]))
+        )
+    )
+    if name in known:
+        return reading
+    return replace(reading, name=next((o for o in others if o in known), name))
 
 
 def _save_reading(
