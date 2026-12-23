@@ -65,22 +65,34 @@ export function useRate(id: number) {
       cookIfPlanned(change)
       if (isLatest()) show(change)
     },
-    // What's saved is unknown, so it's fetched, and shown in place.
-    onError: async () => {
-      if (!isLatest()) return
-      void queryClient.invalidateQueries({ queryKey: recipeKeys.plan() })
-      const saved = await queryClient.fetchQuery({
-        queryKey: recipeKeys.detail(id),
-        queryFn: () => getRecipe(id),
-        staleTime: 0,
-      })
-      show({ interest: saved.interest })
-      show({ verdict: saved.verdict })
-      show({ starred: saved.starred })
+    onError: () => void unsure.add(id),
+    onSettled: async (_saved, _error, change) => {
+      await catchUp(queryClient, id)
+      await markOutOfDate(queryClient, 'verdict' in change)
     },
-    onSettled: (_saved, _error, change) =>
-      markOutOfDate(queryClient, 'verdict' in change),
   })
+}
+
+// Recipes that may not show what's saved, since a change failed, or was answered
+// while a newer one was saving.
+const unsure = new Set<number>()
+
+/** Once none of a recipe's changes are saving, show what's saved if it's unsure. */
+async function catchUp(queryClient: QueryClient, id: number) {
+  const saving = queryClient.isMutating({ mutationKey: ['rate', id] })
+  if (saving > 1 || !unsure.delete(id)) return
+  void queryClient.invalidateQueries({ queryKey: recipeKeys.plan() })
+  const saved = await queryClient
+    .fetchQuery({
+      queryKey: recipeKeys.detail(id),
+      queryFn: () => getRecipe(id),
+      staleTime: 0,
+    })
+    .catch(() => null)
+  if (!saved) return
+  showChange(queryClient, id, { interest: saved.interest })
+  showChange(queryClient, id, { verdict: saved.verdict })
+  showChange(queryClient, id, { starred: saved.starred })
 }
 
 /** Say a planned recipe wasn't cooked after all, which puts back the verdict it
@@ -95,7 +107,11 @@ export function useUncook(id: number) {
     mutationFn: () => setCooked(id, { cooked: false }),
     onSuccess: (plan) => {
       const saved = plan.find((r) => r.id === id)
-      if (!saved || queryClient.isMutating({ mutationKey }) > 1) return
+      if (!saved) return
+      if (queryClient.isMutating({ mutationKey }) > 1) {
+        unsure.add(id)
+        return
+      }
       showChange(queryClient, id, { verdict: saved.verdict })
       queryClient.setQueryData<PlannedRecipeResponse[]>(
         recipeKeys.plan(),
@@ -103,7 +119,10 @@ export function useUncook(id: number) {
           shown?.map((r) => (r.id === id ? { ...r, cooked_at: null } : r)),
       )
     },
-    onSettled: () => markOutOfDate(queryClient, true),
+    onSettled: async () => {
+      await catchUp(queryClient, id)
+      await markOutOfDate(queryClient, true)
+    },
   })
 }
 

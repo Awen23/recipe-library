@@ -47,7 +47,7 @@ export function PlanCard({ recipe }: { recipe: PlannedRecipeResponse }) {
             </button>
           </p>
         )}
-        <div className={card.controls}>
+        <div className={styles.controls}>
           <CookMenu recipe={recipe} onCooked={() => setWriting('cooked')} />
         </div>
         {cooked && writing && (
@@ -58,14 +58,17 @@ export function PlanCard({ recipe }: { recipe: PlannedRecipeResponse }) {
   )
 }
 
-/** What I thought when I last cooked it, and what I'd change. */
+/** What I'd change since I last cooked it, or what I thought of it. The menu has
+ * the verdict too, so notes come without it. */
 function LastTime({ recipe }: { recipe: PlannedRecipeResponse }) {
   const { verdict, notes } = recipe
   if (!verdict && !notes) return null
   return (
     <p className={`${styles.line} ${styles.last}`} title={notes ?? undefined}>
-      {verdict && `Last time: ${verdictLabels[verdict].toLowerCase()}. `}
-      {notes && `“${notes}”`}
+      Last time{' '}
+      {notes
+        ? `you noted: “${notes}”`
+        : verdict && `you said: ${verdictLabels[verdict].toLowerCase()}`}
     </p>
   )
 }

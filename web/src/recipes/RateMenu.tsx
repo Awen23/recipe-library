@@ -22,9 +22,11 @@ export function RateMenu({ recipe, disabled }: Props) {
           ? `${interestLabels[i]} (hides it)`
           : interestLabels[i],
       run: () => {
-        // Saying I haven't cooked it takes back a verdict.
-        if (verdict) rate.mutate({ verdict: null })
-        rate.mutate({ interest: i })
+        // Saying I haven't cooked it takes back a verdict, once this is saved: it
+        // hides this, and only the last change says if it failed.
+        const saved = rate.mutateAsync({ interest: i })
+        const thenClear = () => rate.mutate({ verdict: null })
+        saved.then(verdict ? thenClear : undefined, () => {})
       },
     }))
   const verdicts = Object.values(Verdict)
@@ -36,8 +38,11 @@ export function RateMenu({ recipe, disabled }: Props) {
   const clear = {
     label: 'Clear rating',
     run: () => {
-      if (verdict) rate.mutate({ verdict: null })
-      if (interest) rate.mutate({ interest: null })
+      if (!verdict) return rate.mutate({ interest: null })
+      const thenClear = () => rate.mutate({ interest: null })
+      rate
+        .mutateAsync({ verdict: null })
+        .then(interest ? thenClear : undefined, () => {})
     },
   }
   const rated = !!(verdict || interest)

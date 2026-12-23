@@ -1,7 +1,7 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
@@ -127,7 +127,7 @@ describe('the plan', () => {
     const oatsCard = await card('Overnight oats')
 
     expect(oatsCard.getByText(/^Last time/)).toHaveTextContent(
-      'Last time: regularly. “Less sugar”',
+      'Last time you noted: “Less sugar”',
     )
     expect(oatsCard.getByRole('link', { name: 'Write one' })).toHaveAttribute(
       'href',
@@ -154,7 +154,7 @@ describe('the plan', () => {
     await userEvent.selectOptions(cook, 'Regularly')
 
     expect(await planLink(1)).toBeInTheDocument()
-    expect(shows(cook)).toBe('Cooked: Regularly')
+    expect(shows(cook)).toBe('✓ Regularly')
     expect(offers(cook)).not.toContain('Regularly')
     expect(namesUnder('To cook')).toContain('Raspberry oat bars')
     expect(barsCard.getByRole('textbox', { name: 'Notes' })).toBeInTheDocument()
@@ -193,6 +193,32 @@ describe('the plan', () => {
     expect(shows(cook)).toBe('Cooked it?')
     expect(offers(cook)[0]).toBe('Same as last time: Regularly')
     expect(sent).toEqual([`uncook ${oats}`])
+  })
+
+  it('shows it uncooked even if I star it before that’s saved', async () => {
+    fakeRatings({ saveMs: 100 })
+    fakePlan()
+    renderApp(`/plan/recipes/${recipeNamed('Tofu enchiladas').id}`)
+    const dialog = within(await screen.findByRole('dialog'))
+    const cook = await dialog.findByRole<HTMLSelectElement>('combobox')
+
+    await userEvent.selectOptions(cook, 'Not cooked after all')
+    await userEvent.click(dialog.getByRole('button', { name: /Star/ }))
+
+    await waitFor(() => expect(shows(cook)).toBe('Cooked it?'))
+  })
+
+  it('doesn’t pick anything as arrow keys are pressed', async () => {
+    fakePlan()
+    const showPicker = vi.fn()
+    HTMLSelectElement.prototype.showPicker = showPicker
+    renderApp('/plan')
+    const cook = await menu('Overnight oats')
+
+    const allowed = fireEvent.keyDown(cook, { key: 'ArrowDown' })
+
+    expect(allowed).toBe(false)
+    expect(showPicker).toHaveBeenCalled()
   })
 
   it('plans a cooked recipe again, back among those to cook', async () => {
@@ -254,7 +280,7 @@ describe('the plan', () => {
     expect(
       await screen.findByRole('link', { name: 'Plan' }, { timeout: 2000 }),
     ).toBeInTheDocument()
-    expect(shows(await menu('Raspberry oat bars'))).toBe('Cooked: Regularly')
+    expect(shows(await menu('Raspberry oat bars'))).toBe('✓ Regularly')
   })
 
   it('says when taking a recipe off couldn’t be saved, until a change is', async () => {
@@ -288,7 +314,7 @@ describe('the plan', () => {
     )
   })
 
-  it('clears the cooked ones', async () => {
+  it('clears the cooked ones, and puts them back', async () => {
     const sent = fakePlan()
     renderApp('/plan')
     await card('Tofu enchiladas')
@@ -299,5 +325,12 @@ describe('the plan', () => {
     expect(screen.queryByText('Tofu enchiladas is off the plan.')).toBeNull()
     expect(namesUnder('To cook')).toHaveLength(2)
     await waitFor(() => expect(sent).toEqual(['clear cooked']))
+
+    expect(screen.getByText('Cleared 1 cooked recipe.')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: /^Undo/ }))
+
+    expect(await screen.findByText('Cooked (1)')).toBeInTheDocument()
+    expect(screen.queryByText(/^Cleared/)).toBeNull()
+    await waitFor(() => expect(sent).toHaveLength(2))
   })
 })

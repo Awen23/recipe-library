@@ -188,12 +188,9 @@ def done_shopping(
     *,
     now: datetime | None = None,
 ) -> datetime:
-    """Mark the planned recipes as shopped for, cooked ones too so they don't come
-    back if they're marked not cooked, and what I added as done. One with no
-    ingredients stays to shop for, since nothing of it was on the list. Returns when,
-    to undo it by. `left` keeps what
-    isn't ticked for next time: the recipes' ingredients in it, by name and amount,
-    and what I added. None drops it all."""
+    """Mark what I added as done, and the planned recipes as shopped for. `left`, by
+    name and amount, is kept for next time with what I added and didn't tick; None
+    drops it all. Returns when, to undo it by."""
     now = now or utc_now()
     has_any = exists().where(recipe_ingredients.c.recipe_id == plan_recipes.c.recipe_id)
     with engine.begin() as connection:
@@ -202,6 +199,8 @@ def done_shopping(
             .where(
                 ON_PLAN,
                 plan_recipes.c.shopped_at.is_(None),
+                # Cooked ones too, so they don't come back if they weren't after all.
+                # One without ingredients had nothing on the list, so it stays.
                 or_(plan_recipes.c.cooked_at.is_not(None), has_any),
             )
             .values(shopped_at=now)
@@ -272,6 +271,7 @@ def merge_ingredient(engine: Engine, ingredient_id: int, name: str) -> int:
         )
         if followed is not None and followed != ingredient_id:
             into_id = followed
+        both_needed = _is_needed(connection, into_id)
         connection.execute(
             update(ingredient_merges)
             .where(ingredient_merges.c.into_id == ingredient_id)
@@ -288,7 +288,7 @@ def merge_ingredient(engine: Engine, ingredient_id: int, name: str) -> int:
                     ingredient_id=ingredient_id, into_id=into_id
                 )
             )
-            _move_tick(connection, ingredient_id, into_id)
+            _merge_ticks(connection, ingredient_id, into_id, both_needed=both_needed)
         # Those merged into what's now merged into itself are no longer merged.
         connection.execute(
             delete(ingredient_merges).where(
@@ -300,9 +300,26 @@ def merge_ingredient(engine: Engine, ingredient_id: int, name: str) -> int:
 
 def unmerge_ingredients(engine: Engine, ingredient_id: int) -> None:
     """Undo every merge into the ingredient the list shows as `ingredient_id`, and
-    its own, so each shows under the name it was read as."""
+    its own, so each shows under the name it was read as, ticked if it was."""
     with engine.begin() as connection:
         _check_stored(connection, ingredient_id)
+        parts = select(ingredient_merges.c.ingredient_id).where(
+            ingredient_merges.c.into_id == ingredient_id
+        )
+        connection.execute(
+            delete(shopping_ticks).where(shopping_ticks.c.ingredient_id.in_(parts))
+        )
+        connection.execute(
+            shopping_ticks.insert().from_select(
+                ["ingredient_id", "ticked_at"],
+                select(ingredient_merges.c.ingredient_id, shopping_ticks.c.ticked_at)
+                .join(
+                    shopping_ticks,
+                    shopping_ticks.c.ingredient_id == ingredient_merges.c.into_id,
+                )
+                .where(ingredient_merges.c.into_id == ingredient_id),
+            )
+        )
         connection.execute(
             delete(ingredient_merges).where(
                 (ingredient_merges.c.into_id == ingredient_id)
@@ -311,24 +328,47 @@ def unmerge_ingredients(engine: Engine, ingredient_id: int) -> None:
         )
 
 
-def _move_tick(connection: Connection, from_id: int, into_id: int) -> None:
-    """Move a merged ingredient's tick to the one it's merged into, keeping the later
-    of the two."""
-    tick = connection.execute(
-        select(shopping_ticks).where(shopping_ticks.c.ingredient_id == from_id)
-    ).first()
-    connection.execute(
-        delete(shopping_ticks).where(shopping_ticks.c.ingredient_id == from_id)
-    )
-    if tick is not None:
-        connection.execute(
-            sqlite_insert(shopping_ticks)
-            .values(ingredient_id=into_id, ticked_at=tick.ticked_at)
-            .on_conflict_do_update(
-                index_elements=["ingredient_id"],
-                set_={"ticked_at": tick.ticked_at},
-                where=shopping_ticks.c.ticked_at < tick.ticked_at,
+def _is_needed(connection: Connection, ingredient_id: int) -> bool:
+    """Whether the list has an ingredient, under its own name."""
+    query = (
+        select(plan_recipes.c.id)
+        .join(
+            recipe_ingredients,
+            recipe_ingredients.c.recipe_id == plan_recipes.c.recipe_id,
+        )
+        .outerjoin(
+            ingredient_merges,
+            ingredient_merges.c.ingredient_id == recipe_ingredients.c.ingredient_id,
+        )
+        .where(
+            TO_SHOP_FOR,
+            func.coalesce(
+                ingredient_merges.c.into_id, recipe_ingredients.c.ingredient_id
             )
+            == ingredient_id,
+        )
+    )
+    return connection.scalar(query.limit(1)) is not None
+
+
+def _merge_ticks(
+    connection: Connection, from_id: int, into_id: int, *, both_needed: bool
+) -> None:
+    """Give a merged ingredient its tick. If the list has both, only if both are
+    ticked, as of the earlier: one of them may still need buying."""
+    mine = shopping_ticks.c.ingredient_id.in_([from_id, into_id])
+    ticks = {
+        row.ingredient_id: row.ticked_at
+        for row in connection.execute(select(shopping_ticks).where(mine))
+    }
+    connection.execute(delete(shopping_ticks).where(mine))
+    ticked_at = ticks.get(from_id)
+    if both_needed and ticked_at:
+        other = ticks.get(into_id)
+        ticked_at = min(ticked_at, other) if other else None
+    if ticked_at:
+        connection.execute(
+            shopping_ticks.insert().values(ingredient_id=into_id, ticked_at=ticked_at)
         )
 
 

@@ -11,6 +11,8 @@
 
 .notes textarea {
   min-height: 4.5rem;
+  max-height: 20rem;
+  field-sizing: content; /* all of it shown, where browsers can */
   resize: vertical;
   line-height: 1.4;
 }

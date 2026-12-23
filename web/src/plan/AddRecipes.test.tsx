@@ -107,7 +107,7 @@ describe('adding recipes from the plan', () => {
     ).toBeInTheDocument()
   })
 
-  it('puts a recipe taken off and back on where it belongs now', async () => {
+  it('adds a recipe that’s cooked again', async () => {
     fakePlan(plan) // the enchiladas are cooked
     renderApp('/plan?add=true&find=enchiladas')
     const enchiladas = 'Tofu enchiladas'
@@ -115,7 +115,6 @@ describe('adding recipes from the plan', () => {
       userEvent.click(await (await findPanel()).findByRole('button', { name }))
     await screen.findByRole('searchbox', { name: 'Search recipes to add' })
 
-    await toggle(new RegExp(`^On the plan: ${enchiladas}`))
     await toggle(new RegExp(`^Add to plan: ${enchiladas}`))
 
     const toCook = within(

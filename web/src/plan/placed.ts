@@ -31,6 +31,8 @@ export function place(
     }
     // Not cooked after all, or planned again: it's no longer among the cooked.
     if (placed.section === 'cooked' && !recipe.cooked_at) return []
+    // Planned again since I shopped for it, so it's to shop for again.
+    if (placed.section === 'shopped' && !recipe.shopped_at) return []
     return [{ ...placed, recipe, takenOff: false }]
   })
   const shown = new Set(kept.map(({ recipe }) => recipe.id))

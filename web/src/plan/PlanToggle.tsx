@@ -20,7 +20,8 @@ interface Props {
 export function PlanToggle({ recipe, look, showError = true }: Props) {
   const plan = usePlan((plan) => plan.find((r) => r.id === recipe.id) ?? null)
   const change = useChangePlan()
-  const planned = plan.data
+  // In a list to add from, a cooked one can be added again.
+  const planned = look === 'row' && plan.data?.cooked_at ? null : plan.data
   // On its own page, putting it back undoes taking it off, so one I've shopped for
   // isn't to shop for again. Cards stay shown too long for that to be sure.
   const [takenOff, setTakenOff] = useState<PlannedRecipeResponse>()

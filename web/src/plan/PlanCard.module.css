@@ -10,7 +10,13 @@
   display: -webkit-box;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 4;
+}
+
+/* Straight after the text, not at the bottom like the library's: they'd drop as
+   the card beside them grew. */
+.controls {
+  padding-top: 0.3rem;
 }
 
 /* A button that reads as a link, since it's within a sentence. */
@@ -22,4 +28,12 @@
   font-size: inherit;
   text-decoration: underline;
   text-underline-offset: 0.2em;
+}
+
+@media (pointer: coarse) {
+  .line > a,
+  .edit {
+    display: inline-block;
+    padding: 0.7rem 0.4rem;
+  }
 }

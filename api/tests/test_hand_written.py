@@ -65,6 +65,41 @@ from recipes.models import IngredientReading, Line
             {"name": "Skinless, boneless chicken breasts", "amount": 2},
         ),
         ("2 x onions", {"name": "Onions", "amount": 2}),
+        # Words that only end like one that's left out: "can", "feta", "pasta".
+        ("1 can chickpeas", {"name": "Chickpeas", "amount": 1, "unit": "tin"}),
+        ("1 can (400g) lentils", {"name": "Lentils", "amount": 1, "unit": "tin"}),
+        ("200g feta cheese", {"name": "Feta cheese", "amount": 200, "unit": "g"}),
+        ("500g pasta sauce", {"name": "Pasta sauce", "amount": 500, "unit": "g"}),
+        ("2 pita breads", {"name": "Pita breads", "amount": 2}),
+        ("spring onions x3", {"name": "Spring onions", "amount": 3}),
+        ("rice (200g)", {"name": "Rice", "amount": 200, "unit": "g"}),
+        ("about 100 grams tofu", {"name": "Tofu", "amount": 100, "unit": "g"}),
+        ("sesame oil to taste", {"name": "Sesame oil"}),
+        (
+            "1 tsp vanilla extract",
+            {"name": "Vanilla extract", "amount": 1, "unit": "tsp"},
+        ),
+        (
+            "2x400g tins chickpeas",
+            {
+                "name": "Chickpeas",
+                "amount": 2,
+                "unit": "tin",
+                "size": 400,
+                "size_unit": "g",
+            },
+        ),
+        ("1/4 of a cucumber", {"name": "Cucumbers", "amount": 0.25}),
+        ("a couple of onions", {"name": "Onions", "amount": 2}),
+        ("a dozen eggs", {"name": "Eggs", "amount": 12}),
+        ("1 large pepper", {"name": "Peppers", "amount": 1}),
+        ("pepper", {"name": "Black pepper"}),
+        ("pasta, 200g", {"name": "Pasta", "amount": 200, "unit": "g"}),
+        ("chicken thighs (6)", {"name": "Chicken thighs", "amount": 6}),
+        ("onions, 2 large", {"name": "Onions", "amount": 2}),
+        ("chicken (1 inch pieces)", {"name": "Chicken"}),
+        ("2cm ginger", {"name": "Ginger"}),
+        ("1 tbsp + 1 tsp soy sauce", {"name": "1 tbsp + 1 tsp soy sauce"}),
         ("½ a lemon", {"name": "Lemons", "amount": 0.5}),
         ("2 or 3 carrots", {"name": "Carrots", "amount": 2, "max_amount": 3}),
         (
@@ -88,6 +123,12 @@ def test_a_line_is_read(text: str, read: dict[str, Any]) -> None:
 
 def test_water_isnt_bought() -> None:
     assert read_lines([Line("200ml cold water")]) == []
+
+
+def test_salt_and_pepper_are_two_things() -> None:
+    readings = read_lines([Line("Salt & pepper to taste")])
+
+    assert [(r.line, r.name) for r in readings] == [(0, "Salt"), (0, "Black pepper")]
 
 
 def test_headings_are_skipped_and_lines_keep_their_place() -> None:

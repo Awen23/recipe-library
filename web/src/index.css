@@ -54,6 +54,22 @@ body {
   margin: 0;
 }
 
+/* What's scrolled to stops below the header, which stays at the top. */
+html {
+  scroll-padding-top: 5rem;
+}
+
+@media (width < 36rem) {
+  html {
+    scroll-padding-top: 8rem;
+  }
+}
+
+::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+
 /* Layouts change for phones below 36rem, in each module (media queries can't
    use custom properties). */
 

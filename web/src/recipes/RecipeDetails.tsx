@@ -12,6 +12,7 @@ import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
 import { recipeKeys } from './recipeKeys'
 import { useRecipe } from './useRecipe'
+import { draftOf } from './ingredientDrafts'
 import { ExternalLink } from './ExternalLink'
 import { StarButton } from './StarButton'
 import { VideoPlayer } from './VideoPlayer'
@@ -158,7 +159,7 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
           <RateMenu recipe={recipe} disabled={plan.isPending} />
         )}
         <div className={styles.actions}>
-          <PlanToggle recipe={recipe} look="page" />
+          <PlanToggle key={recipe.id} recipe={recipe} look="page" />
           <StarButton recipe={recipe} />
         </div>
         <RecipeNotes key={recipe.id} recipe={recipe} />
@@ -176,7 +177,11 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
 
 /** The ingredients, or where to write them when none came with the video. */
 function Ingredients({ recipe }: { recipe: RecipeDetailsResponse }) {
-  const [editing, setEditing] = useState(false)
+  // One I'd started changing opens where I left it.
+  const [writing, setWriting] = useState<boolean | 'done'>(
+    recipe.ingredients_by_me && draftOf(recipe.id) !== null,
+  )
+  const done = () => setWriting('done')
   if (!recipe.ingredients) {
     return (
       <>
@@ -185,15 +190,15 @@ function Ingredients({ recipe }: { recipe: RecipeDetailsResponse }) {
           No list was found with the video. <Source recipe={recipe} /> Write one
           here for your shopping list.
         </p>
-        <WriteIngredients recipe={recipe} />
+        <WriteIngredients recipe={recipe} onDone={done} />
       </>
     )
   }
   return (
     <>
       <h3>Ingredients</h3>
-      {editing ? (
-        <WriteIngredients recipe={recipe} onClose={() => setEditing(false)} />
+      {writing === true ? (
+        <WriteIngredients recipe={recipe} onDone={done} />
       ) : (
         <>
           <Lines lines={recipe.ingredients} />
@@ -201,7 +206,9 @@ function Ingredients({ recipe }: { recipe: RecipeDetailsResponse }) {
             <button
               type="button"
               className={styles.edit}
-              onClick={() => setEditing(true)}
+              // Takes focus from the button that saved them.
+              autoFocus={writing === 'done'}
+              onClick={() => setWriting(true)}
             >
               Edit ingredients
             </button>

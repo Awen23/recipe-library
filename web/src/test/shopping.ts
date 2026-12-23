@@ -104,8 +104,8 @@ export function fakeShopping(
       }
       return HttpResponse.json({ done_at: '2026-12-13T12:00:00.5', plan })
     }),
-    http.delete('/api/shopping/done/:doneAt', () => {
-      sent.push('undo done')
+    http.delete('/api/shopping/done/:doneAt', ({ params }) => {
+      sent.push(`undo done ${params.doneAt}`)
       stored = before
       return HttpResponse.json(plan)
     }),

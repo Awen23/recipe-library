@@ -65,7 +65,8 @@ export function ActionMenu({ label, text, chosen, groups, disabled }: Props) {
 function openInstead(event: KeyboardEvent<HTMLSelectElement>) {
   const { key, ctrlKey, metaKey, altKey } = event
   const picks = /^(Arrow|Page|Home|End)/.test(key) || /^\S$/.test(key)
-  if (!picks || ctrlKey || metaKey || altKey) return
+  const select = event.currentTarget
+  if (!picks || ctrlKey || metaKey || altKey || !select.showPicker) return
   event.preventDefault()
-  event.currentTarget.showPicker?.()
+  select.showPicker()
 }

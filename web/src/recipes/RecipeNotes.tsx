@@ -47,6 +47,11 @@ export function NotesBox({ recipe, autoFocus }: Props) {
   )
   const box = useRef<HTMLTextAreaElement>(null)
 
+  // To add to what's there.
+  useEffect(() => {
+    if (autoFocus) box.current?.setSelectionRange(-1, -1)
+  }, [autoFocus])
+
   // Notes saved from another box for this recipe (its card's, or its details')
   // replace these, unless I'm writing here or these couldn't be saved.
   const saved = recipe.notes ?? ''

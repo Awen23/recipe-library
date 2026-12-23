@@ -1,6 +1,7 @@
 import { getRouteApi, Link, Outlet, useMatch } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 
+import type { PlannedRecipeResponse } from '../api/generated'
 import { Header } from '../Header'
 import library from '../library/Library.module.css'
 import { AddRecipes } from './AddRecipes'
@@ -31,7 +32,10 @@ export function Plan() {
     setShown({ plan: plan.data, placed: place(shown.placed, plan.data) })
   }
   const { placed } = shown
+  // The cooked ones just cleared, to put back.
+  const [cleared, setCleared] = useState<PlannedRecipeResponse[]>([])
   const main = useRef<HTMLElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   useKeepFocus(main, placed)
 
   const params = route.useSearch()
@@ -73,7 +77,7 @@ export function Plan() {
     <>
       <Header />
       <main className={library.page} ref={main}>
-        <h1 className={styles.heading} tabIndex={-1}>
+        <h1 className={styles.heading} tabIndex={-1} ref={heading}>
           Plan
         </h1>
         {plan.isPending && <p className={styles.status}>Loading the plan…</p>}
@@ -83,8 +87,8 @@ export function Plan() {
         {failed && <p role="alert">A change to the plan couldn’t be saved.</p>}
         {empty && (
           <p className={styles.status}>
-            Nothing’s planned yet. Add your starred recipes below, search for
-            any other, or add them from the <Link to="/">library</Link>.
+            Nothing’s planned yet. Add recipes below, or from the{' '}
+            <Link to="/">library</Link>.
           </p>
         )}
         {plan.data && (
@@ -130,11 +134,36 @@ export function Plan() {
             <button
               type="button"
               className={styles.clear}
-              onClick={() => change.mutate({ clearCooked: true })}
+              onClick={() => {
+                setCleared(
+                  placed.map((p) => p.recipe).filter((r) => r.cooked_at),
+                )
+                change.mutate({ clearCooked: true })
+              }}
             >
               Clear cooked
             </button>
           </details>
+        )}
+        {cleared.length > 0 && (
+          <div className={`${styles.section} ${styles.takenOff}`}>
+            <p role="status">
+              Cleared {cleared.length} cooked{' '}
+              {cleared.length === 1 ? 'recipe' : 'recipes'}.
+            </p>
+            <button
+              type="button"
+              aria-label="Undo clearing the cooked recipes"
+              autoFocus
+              onClick={() => {
+                cleared.forEach((restore) => change.mutate({ restore }))
+                setCleared([])
+                heading.current?.focus({ preventScroll: true })
+              }}
+            >
+              Undo
+            </button>
+          </div>
         )}
       </main>
       <Outlet />
@@ -195,26 +224,29 @@ function useKeepFocus(
   page: React.RefObject<HTMLElement | null>,
   placed: Placed[],
 ) {
-  const last = useRef<string>(undefined)
+  const last = useRef<{ focused: HTMLElement; recipe?: string }>(undefined)
   useEffect(() => {
     const main = page.current
     if (!main) return
     const remember = (event: FocusEvent) => {
-      const at = (event.target as HTMLElement).closest<HTMLElement>(
-        '[data-recipe]',
-      )
-      last.current = at?.dataset.recipe
+      const focused = event.target as HTMLElement
+      const card = focused.closest<HTMLElement>('[data-recipe]')
+      last.current = { focused, recipe: card?.dataset.recipe }
     }
     main.addEventListener('focusin', remember)
     return () => main.removeEventListener('focusin', remember)
   }, [page])
   useEffect(() => {
-    // Only when focus was lost, not while it's elsewhere, such as in a dialog.
-    if (!last.current || document.activeElement !== document.body) return
-    page.current
-      ?.querySelector<HTMLElement>(
-        `[data-recipe="${last.current}"] :is(select, [data-undo])`,
-      )
-      ?.focus()
+    // Only when what had it went, not while it's elsewhere, such as in a dialog.
+    if (document.activeElement !== document.body) return
+    if (!last.current?.recipe || last.current.focused.isConnected) return
+    const card = page.current?.querySelector(
+      `[data-recipe="${last.current.recipe}"]`,
+    )
+    card
+      ?.querySelector<HTMLElement>(':is(select, [data-undo])')
+      ?.focus({ preventScroll: true })
+    // The whole card, not only its menu.
+    card?.scrollIntoView?.({ block: 'nearest' })
   }, [page, placed])
 }

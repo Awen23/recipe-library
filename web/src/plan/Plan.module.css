@@ -63,4 +63,8 @@ summary.subheading {
   .clear {
     min-height: 2.75rem;
   }
+
+  summary.subheading {
+    padding-block: 0.5rem;
+  }
 }

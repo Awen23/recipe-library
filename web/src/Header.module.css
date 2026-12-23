@@ -105,3 +105,9 @@
     padding-inline: 0.45rem;
   }
 }
+
+@media (pointer: coarse) {
+  .link {
+    min-height: 2.5rem;
+  }
+}

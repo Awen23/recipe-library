@@ -45,7 +45,25 @@ _PACKED = re.compile(
 )
 _RANGE = re.compile(r"\s*(?:-|–|to\s|or\s)\s*(?=[\d¼-¾])", re.IGNORECASE)
 # What can follow a number and says nothing: "2 x onions", "½ a lemon".
-_FILLER = re.compile(r"(?:[x×]|an?|of)\s+", re.IGNORECASE)
+_FILLER = re.compile(r"(?:[x×]\s*(?=\d)|(?:[x×]|an?|of)\s+)+", re.IGNORECASE)
+# "about 100g tofu", "a dozen eggs".
+_ROUGHLY = re.compile(
+    r"(?:(?:about|around|roughly|approx\.?)\s+"
+    r"|an?\s+(?=(?:couple|dozen|half|quarter)\b))+",
+    re.IGNORECASE,
+)
+# An amount written last: "spring onions x3", "rice (200g)", "onions, 2 large".
+_LAST = (
+    r"[\d¼-¾][\d¼-¾.,/ –-]*"
+    rf"(?:(?:{'|'.join(sorted(_UNITS, key=len, reverse=True))}|large|medium|small)\b)?"
+)
+_AFTER = re.compile(
+    rf"(.*[^\s,])(?:\s+[x×]\s?(\d+)|\s*\(({_LAST})\)|\s*,\s*({_LAST}))", re.IGNORECASE
+)
+_TO_TASTE = re.compile(r",?\s*\bto taste\b", re.IGNORECASE)
+_SALT_AND_PEPPER = re.compile(
+    r"salt\s*(?:and|&|\+)\s*(?:black\s+)?pepper", re.IGNORECASE
+)
 _SIZES = re.compile(
     r"(?:(?:large|medium|small|big|heaped|level|generous)\s+)+", re.IGNORECASE
 )
@@ -53,7 +71,7 @@ _SIZES = re.compile(
 _OTHER_AMOUNT = re.compile(r"(?:\([^)]*\)|/\s*[\d.]+\s*[a-z]+)\s*", re.IGNORECASE)
 _VAGUE = re.compile(
     r"(?:some|(?:a )?(?:few|little|bit of|splash of|drizzle of|knob of|thumb of)"
-    r"|[\d.]+\s*cm (?:piece|knob|stick) of)\s+",
+    r"|[\d.]+\s*cm(?: (?:piece|knob|stick))?(?: of)?)\s+",
     re.IGNORECASE,
 )
 _OPTIONAL = re.compile(r"\(?\boptional\b\)?|,?\s*\bto serve\b", re.IGNORECASE)
@@ -63,6 +81,7 @@ _DESCRIBES = {
     "skinless", "boneless", "ripe", "fresh", "dried", "frozen", "raw", "cooked",
     "peeled", "firm", "soft", "thick", "thin", "large", "small", "medium",
 }  # fmt: skip
+_HEADING = re.compile(r".*:|for the [^:]*", re.IGNORECASE)
 _NOT_BOUGHT = {"Water", "Ice", "Ice cubes"}
 
 
@@ -70,9 +89,14 @@ def read_lines(lines: Sequence[Line]) -> list[IngredientReading]:
     """What each line says to buy. A heading ("For the sauce:") says nothing, and
     water isn't bought."""
     readings = [
-        read_line(line.text, n)
+        read_line(text, n)
         for n, line in enumerate(lines)
-        if not line.text.endswith(":")
+        if not _HEADING.fullmatch(line.text)
+        for text in (
+            ("salt", "black pepper")
+            if _SALT_AND_PEPPER.match(line.text)
+            else (line.text,)
+        )
     ]
     return [reading for reading in readings if reading.name not in _NOT_BOUGHT]
 
@@ -81,8 +105,11 @@ def read_line(text: str, line: int = 0) -> IngredientReading:
     """A line as an amount, a unit and a name: "2 tbsp soy sauce". One it can't make
     sense of is all name."""
     optional = _OPTIONAL.search(text) is not None
-    plain = _OPTIONAL.sub("", text).strip(" ,:-•*")
-    rest = _VAGUE.sub("", plain, count=1) if _VAGUE.match(plain) else plain
+    plain = _TO_TASTE.sub("", _OPTIONAL.sub("", text)).strip(" ,:-•*")
+    rest = _without_start(_VAGUE, _without_start(_ROUGHLY, plain))
+    after = _AFTER.fullmatch(rest)
+    if after and first_number(rest) is None:
+        rest = f"{after[2] or after[3] or after[4]} {after[1]}"
     amount = max_amount = size = None
     unit: Unit | None = None
     size_unit: SizeUnit | None = None
@@ -95,7 +122,7 @@ def read_line(text: str, line: int = 0) -> IngredientReading:
     elif number:
         amount, rest = number
         max_amount, rest = _top_of_range(amount, rest)
-        rest = _SIZES.sub("", _FILLER.sub("", rest, count=1), count=1)
+        rest = _without_start(_SIZES, _without_start(_FILLER, rest))
         packed = _PACKED.match(rest)
     if packed:
         size, size_unit = float(packed[1]), _SIZE_UNITS[packed[2].lower()]
@@ -107,20 +134,28 @@ def read_line(text: str, line: int = 0) -> IngredientReading:
         amount = amount or 1.0  # "pinch of salt"
         rest = rest[found.end() :]
         if max_amount is None:  # "200g-250g"
-            max_amount, after = _top_of_range(amount, rest)
-            rest = _UNIT.sub("", after, count=1) if after != rest else rest
-        rest = _OTHER_AMOUNT.sub("", rest, count=1) if rest[:1] in ("(", "/") else rest
+            max_amount, beyond = _top_of_range(amount, rest)
+            rest = _without_start(_UNIT, beyond) if beyond != rest else rest
+        rest = _without_start(_OTHER_AMOUNT, rest)
 
-    name = _without_preparation(_SIZES.sub("", rest, count=1))
+    name = _without_preparation(_without_start(_SIZES, rest))
     if amount is not None and unit is None:
         garlic = re.fullmatch(r"(.*garlic) cloves?", name, re.IGNORECASE)
         if garlic:
             unit, name = "clove", garlic[1]
-    if not name or re.match(r"pints?\b", name, re.IGNORECASE):
+        elif name.lower() == "pepper":
+            name = "peppers"  # counted, so not the spice
+    if not name or re.match(r"pints?\b|\+", name, re.IGNORECASE):
         return IngredientReading(line, tidy_name(plain) or text, optional=optional)
     return IngredientReading(
         line, tidy_name(name), amount, max_amount, unit, size, size_unit, optional
     )
+
+
+def _without_start(pattern: re.Pattern[str], text: str) -> str:
+    """`text` without what it starts with, if that's what `pattern` matches."""
+    match = pattern.match(text)
+    return text[match.end() :] if match else text
 
 
 def _top_of_range(amount: float, rest: str) -> tuple[float | None, str]:

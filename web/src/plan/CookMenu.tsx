@@ -71,7 +71,7 @@ export function CookMenu({ recipe, onCooked, canTakeOff = true }: Props) {
           !cooked
             ? 'Cooked it?'
             : verdict
-              ? `Cooked: ${verdictLabels[verdict]}`
+              ? `✓ ${verdictLabels[verdict]}`
               : 'Cooked'
         }
         chosen={!!cooked}

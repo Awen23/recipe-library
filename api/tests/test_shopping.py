@@ -241,16 +241,20 @@ def test_renaming_back_to_a_name_merged_into_it_swaps_them(read: Engine) -> None
     assert "Garlic cloves" not in names(read)
 
 
-def test_a_merge_keeps_the_later_tick(read: Engine) -> None:
+@pytest.mark.parametrize("both", [True, False])
+def test_a_merge_is_ticked_only_if_both_were(read: Engine, both: bool) -> None:
     plan(read, STEW, LASAGNE)
     fire_roasted = item(read, "Fire roasted tomatoes").ingredient_id
-    crushed = item(read, "Crushed tomatoes").ingredient_id
-    set_tick(read, crushed, now=SATURDAY)
     set_tick(read, fire_roasted, now=SUNDAY)
+    if both:
+        set_tick(read, item(read, "Crushed tomatoes").ingredient_id, now=SATURDAY)
 
-    merge_ingredient(read, fire_roasted, "Crushed tomatoes")
+    shown = merge_ingredient(read, fire_roasted, "Crushed tomatoes")
+    assert item(read, "Crushed tomatoes").ticked is both
 
-    assert item(read, "Crushed tomatoes").ticked
+    unmerge_ingredients(read, shown)
+    assert item(read, "Crushed tomatoes").ticked is both
+    assert item(read, "Fire roasted tomatoes").ticked is both
 
 
 def test_done_shopping_includes_a_cooked_recipe(read: Engine) -> None:
@@ -371,6 +375,28 @@ def test_writing_ingredients_unticks_only_what_it_changes(read: Engine) -> None:
 
     assert not item(read, "Garlic").ticked
     assert item(read, "Leeks").ticked
+
+
+def test_writing_ingredients_unticks_what_they_are_merged_into(read: Engine) -> None:
+    sausage = recipe_id(read, "Spicy seitan sausage")
+    plan(read, STEW, "Spicy seitan sausage")
+    shown = merge_ingredient(read, item(read, "Garlic").ingredient_id, "Garlic cloves")
+    set_tick(read, shown, now=SATURDAY)
+
+    write(read, sausage, "1 garlic clove")
+
+    assert not item(read, "Garlic cloves").ticked
+
+
+def test_writing_ingredients_unticks_nothing_for_an_unplanned_recipe(
+    read: Engine,
+) -> None:
+    plan(read, STEW)
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
+
+    write(read, recipe_id(read, "Spicy seitan sausage"), "1 garlic clove")
+
+    assert item(read, "Garlic").ticked
 
 
 def test_writing_a_singular_uses_the_plural_already_known(read: Engine) -> None:

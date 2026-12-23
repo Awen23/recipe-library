@@ -2,6 +2,7 @@
 amounts and units."""
 
 import re
+from collections import Counter
 from collections.abc import Sequence
 from dataclasses import asdict, replace
 from typing import Any
@@ -10,9 +11,11 @@ from sqlalchemy import Connection, Engine, delete, insert, select, update
 
 from recipes.models import IngredientReading, Line, RecipeToRead
 from recipes.storage.tables import (
+    TO_SHOP_FOR,
     NoSuchRecipeError,
     ingredient_merges,
     ingredients,
+    plan_recipes,
     recipe_ingredients,
     recipes,
     shopping_ticks,
@@ -61,10 +64,9 @@ def write_ingredients(
     lines: Sequence[Line],
     readings: Sequence[IngredientReading],
 ) -> None:
-    """Store the ingredient list I wrote for a recipe that has none, or changed, with
-    what its lines were read as, and untick what it now needs more of or anew. No
-    lines clears it. Raises `HasIngredientsError` if
-    the recipe came with its own."""
+    """Store the ingredient list I wrote for a recipe, with what its lines were read
+    as, and untick what's new or changed in it. No lines clears it. Raises
+    `HasIngredientsError` if the recipe came with its own."""
     with engine.begin() as connection:
         row = connection.execute(
             select(recipes.c.ingredients, recipes.c.ingredients_read_by).where(
@@ -82,7 +84,13 @@ def write_ingredients(
             [_as_known(connection, reading) for reading in readings],
             "hand" if lines else None,
         )
-        _untick(connection, {row[0] for row in _needs(connection, recipe_id) - before})
+        changed = _needs(connection, recipe_id) - before
+        if connection.scalar(
+            select(plan_recipes.c.id).where(
+                plan_recipes.c.recipe_id == recipe_id, TO_SHOP_FOR
+            )
+        ):
+            _untick(connection, {row[0] for row in changed})
         connection.execute(
             update(recipes)
             .where(recipes.c.id == recipe_id)
@@ -90,8 +98,8 @@ def write_ingredients(
         )
 
 
-def _needs(connection: Connection, recipe_id: int) -> set[tuple[Any, ...]]:
-    """Each ingredient a recipe needs, with how much."""
+def _needs(connection: Connection, recipe_id: int) -> Counter[tuple[Any, ...]]:
+    """Each ingredient a recipe needs, with how much, and on how many lines."""
     columns = recipe_ingredients.c
     query = select(
         columns.ingredient_id,
@@ -101,7 +109,7 @@ def _needs(connection: Connection, recipe_id: int) -> set[tuple[Any, ...]]:
         columns.size,
         columns.size_unit,
     ).where(columns.recipe_id == recipe_id)
-    return {tuple(row) for row in connection.execute(query)}
+    return Counter(tuple(row) for row in connection.execute(query))
 
 
 def _untick(connection: Connection, ingredient_ids: set[int]) -> None:

@@ -105,11 +105,11 @@ describe('a recipe’s details', () => {
 
     await userEvent.selectOptions(rate, 'Curious')
 
-    expect(rate).toHaveDisplayValue('Curious')
+    await waitFor(() => expect(rate).toHaveDisplayValue('Curious'))
     await waitFor(() =>
       expect(sent).toEqual([
-        { id, verdict: null },
         { id, interest: 'curious' },
+        { id, verdict: null },
       ]),
     )
   })
@@ -181,7 +181,9 @@ describe('a recipe’s details', () => {
       await user.click(save)
 
       expect(await screen.findByText('2 cucumbers')).toHaveRole('listitem')
-      await user.click(screen.getByRole('button', { name: 'Edit ingredients' }))
+      const edit = screen.getByRole('button', { name: 'Edit ingredients' })
+      expect(edit).toHaveFocus()
+      await user.click(edit)
       const box = screen.getByRole('textbox', { name: 'Ingredients' })
       expect(box).toHaveValue('2 cucumbers\nsalt')
       expect(box).toHaveFocus()
@@ -197,6 +199,7 @@ describe('a recipe’s details', () => {
     it('keep what I typed when it can’t be saved, even if I close it', async () => {
       fakeWriting({ fail: true })
       const user = userEvent.setup()
+      sessionStorage.clear()
       const { router } = renderApp(`/recipes/${sausage.id}`)
       await user.type(
         await screen.findByRole('textbox', { name: 'Ingredients' }),
@@ -217,6 +220,8 @@ describe('a recipe’s details', () => {
       expect(
         await screen.findByRole('textbox', { name: 'Ingredients' }),
       ).toHaveValue('2 cucumbers')
+      expect(screen.getByText(/Not saved yet/)).toBeInTheDocument()
+      sessionStorage.clear()
     })
   })
 })

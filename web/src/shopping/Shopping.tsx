@@ -28,6 +28,8 @@ export function Shopping() {
   const change = useChangeShopping()
   const done = useDoneShopping()
   const undo = useUndoShopping()
+  // The hooks only say whether their latest change failed.
+  const [failed, setFailed] = useState(false)
   const [editing, setEditing] = useState(false)
   const [doneAt, setDoneAt] = useState<string>()
   const main = useRef<HTMLElement>(null)
@@ -47,7 +49,8 @@ export function Shopping() {
     if (!refocus || !main.current) return
     const target = refocusTarget(main.current, refocus)
     if (!target) return
-    target.focus({ preventScroll: target === heading.current })
+    // Only a renamed row is scrolled to: I may be further on after a tick.
+    target.focus({ preventScroll: !('renamed' in refocus) })
     setRefocus(undefined)
   }, [refocus, list.data])
 
@@ -65,9 +68,13 @@ export function Shopping() {
   const ticked = inGroup('ticked')
   const left = rows.filter((row) => !row.ticked && row.group !== 'optional')
 
-  const save = (c: ShoppingChange, options?: { onError?: () => void }) => {
+  const save = (c: ShoppingChange, onError?: () => void) => {
     setDoneAt(undefined) // moved on, so there's no undoing the last shop
-    change.mutate(c, options)
+    setFailed(false)
+    change.mutateAsync(c).catch(() => {
+      setFailed(true)
+      onError?.()
+    })
   }
   const showRows = (shown: ShoppingRow[], group: string) => (
     <ul className={styles.list} data-group={group}>
@@ -99,11 +106,6 @@ export function Shopping() {
       )}
     </ul>
   )
-  const stopEditing = (
-    <button type="button" onClick={() => setEditing(false)}>
-      Stop editing
-    </button>
-  )
 
   return (
     <>
@@ -113,44 +115,48 @@ export function Shopping() {
           <h1 className={styles.heading} tabIndex={-1} ref={heading}>
             Shopping
           </h1>
-          {editing
-            ? stopEditing
-            : rows.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setHeld(new Map())
-                    setEditing(true)
-                  }}
-                >
-                  Edit
-                </button>
-              )}
+          {editing ? (
+            <button type="button" onClick={() => setEditing(false)}>
+              Stop editing
+            </button>
+          ) : (
+            rows.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  setHeld(new Map())
+                  setEditing(true)
+                }}
+              >
+                Edit
+              </button>
+            )
+          )}
         </div>
         {list.isPending && <p className={styles.status}>Loading the list…</p>}
         {list.isError && (
           <p role="alert">The list couldn’t be loaded. Is the API running?</p>
         )}
-        {(change.isError || done.isError || undo.isError) && (
-          <p role="alert">A change to the list couldn’t be saved.</p>
-        )}
+        {failed && <p role="alert">A change to the list couldn’t be saved.</p>}
         {doneAt && (
           <ShoppingDone
             undoing={undo.isPending}
-            onUndo={() =>
+            onUndo={() => {
+              setFailed(false)
               undo.mutate(doneAt, {
+                onError: () => setFailed(true),
                 onSuccess: () => {
                   setDoneAt(undefined)
                   heading.current?.focus()
                 },
               })
-            }
+            }}
           />
         )}
         {list.data && !editing && (
           <AddItem
             rows={rows}
-            onAdd={(name, onError) => save({ add: name }, { onError })}
+            onAdd={(name, onError) => save({ add: name }, onError)}
           />
         )}
         {list.data && list.data.without_ingredients.length > 0 && (
@@ -199,23 +205,37 @@ export function Shopping() {
             {showRows(ticked, 'ticked')}
           </details>
         )}
-        {editing && <div className={styles.stop}>{stopEditing}</div>}
+        {editing && (
+          <div className={styles.stop}>
+            <button
+              type="button"
+              onClick={() => {
+                setEditing(false)
+                heading.current?.focus({ preventScroll: true })
+              }}
+            >
+              Stop editing
+            </button>
+          </div>
+        )}
         {/* What's only left from last time isn't a shop to finish yet. */}
         {!editing && rows.some((row) => row.group !== 'kept' || row.ticked) && (
           <Finish
             left={left}
             saving={done.isPending}
-            onFinish={(keep) =>
+            onFinish={(keep) => {
+              setFailed(false)
               done.mutate(
                 { keep },
                 {
+                  onError: () => setFailed(true),
                   onSuccess: ({ done_at }) => {
                     setHeld(new Map())
                     setDoneAt(done_at)
                   },
                 },
               )
-            }
+            }}
           />
         )}
       </main>
@@ -274,6 +294,11 @@ function AddItem({
   const [name, setName] = useState('')
   // It may land further down than the screen shows.
   const [said, setSaid] = useState('')
+  useEffect(() => {
+    if (!said) return
+    const timer = setTimeout(() => setSaid(''), 5000)
+    return () => clearTimeout(timer)
+  }, [said])
   return (
     <form
       className={styles.add}

@@ -62,6 +62,7 @@ export function fakePlan(planned: PlannedRecipeResponse[] = plan) {
     }),
     http.delete('/api/plan/cooked', () => {
       sent.push('clear cooked')
+      off = [...off, ...stored.filter((r) => r.cooked_at)]
       stored = stored.filter((r) => !r.cooked_at)
       return answer()
     }),

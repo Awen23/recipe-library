@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { fakeRatings } from '../test/ratings'
 import { renderApp } from '../test/render'
-import { emptyList, plan, server, shopping } from '../test/server'
+import { emptyList, plan, recipeNamed, server, shopping } from '../test/server'
 import { fakeShopping } from '../test/shopping'
 
 const row = (name: string) =>
@@ -44,6 +44,67 @@ describe('the shopping list', () => {
       expect(router.state.location.pathname).toBe('/shopping'),
     )
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
+  it('shows what a list I write needs, once it’s saved', async () => {
+    fakeShopping()
+    const sausage = recipeNamed('Spicy seitan sausage')
+    server.use(
+      http.get('/api/recipes/:id', () => HttpResponse.json(sausage)),
+      http.put('/api/recipes/:id/ingredients', () => {
+        const [first] = shopping.items
+        fakeShopping({
+          ...shopping,
+          items: [{ ...first, ingredient_id: 999, name: 'Smoked paprika' }],
+          without_ingredients: [],
+        })
+        return HttpResponse.json({
+          ...sausage,
+          ingredients: [{ text: 'smoked paprika', note: false }],
+          ingredients_by_me: true,
+        })
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    await user.click(await screen.findByRole('link', { name: sausage.name }))
+    const dialog = within(await screen.findByRole('dialog'))
+
+    await user.type(
+      await dialog.findByRole('textbox', { name: 'Ingredients' }),
+      'smoked paprika',
+    )
+    await user.click(dialog.getByRole('button', { name: 'Save ingredients' }))
+    await dialog.findByText('smoked paprika')
+    await user.click(dialog.getByRole('button', { name: 'Close' }))
+
+    expect(await row('Smoked paprika')).toBeInTheDocument()
+    expect(screen.queryByText(/No ingredient list for/)).toBeNull()
+  })
+
+  it('gives back what I typed if it can’t be added, whatever I tap next', async () => {
+    // It fails only once something else has been tapped.
+    let failNow = () => {}
+    const tapped = new Promise<void>((resolve) => (failNow = resolve))
+    fakeShopping()
+    server.use(
+      http.post('/api/shopping/items', async () => {
+        await tapped
+        return HttpResponse.json({}, { status: 500 })
+      }),
+    )
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    const oil = await row('Olive oil')
+
+    await user.type(screen.getByRole('textbox'), 'bread{Enter}')
+    await user.click(oil)
+    failNow()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'A change to the list couldn’t be saved.',
+    )
+    expect(screen.getByRole('textbox')).toHaveValue('bread')
   })
 
   it('drops a recipe given a verdict in its dialog', async () => {
@@ -230,7 +291,7 @@ describe('the shopping list', () => {
     await user.click(screen.getByRole('button', { name: 'Undo' }))
     expect(await screen.findByText('Ticked (2)')).toBeInTheDocument()
     expect(screen.queryByText('Shopping done')).toBeNull()
-    expect(sent).toEqual(['done, keeping', 'undo done'])
+    expect(sent).toEqual(['done, keeping', 'undo done 2026-12-13T12:00:00.5'])
   })
 
   it('stops asking once the rest is ticked', async () => {
