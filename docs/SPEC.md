@@ -314,7 +314,7 @@ A page that tells me something about my playlist from what I've added to it, and
 
 ### Goal
 I don't plan what I eat each day, or even each week: I pick what to cook next, shop for it, and eat from the freezer and other prep around it. I often plan on a Friday for a weekend shop while still cooking from the last one. The plan:
-- **lists what I'm going to cook,** one tap from the header, with what's left to cook. A recipe without a verdict is cooked once I give it one, with the same "Cooked it?" menu as in the library; one I've cooked before has a "Cooked again" button.
+- **lists what I'm going to cook,** one tap from the header, with what's left to cook. A recipe without a verdict is cooked once I give it one, with the same "Cooked it?" menu as in the library.
 - **merges the ingredients of what I haven't shopped for yet into one shopping list** ("Garlic: 7 cloves", with the recipes that use it), where I tick what I already have and what I've bought.
 
 Pantry items, swaps, leftovers, translations and how many meals the plan covers are left for later (Section 3).
@@ -373,12 +373,12 @@ Cleared recipes are kept, but not shown.
    - `GET /api/shopping`: the list, each ingredient with its amounts, the recipes that use it, and its tick; then the recipes with no ingredient list, to check in their video.
    - `PUT` and `DELETE /api/shopping/ticks/{ingredient_id}`: tick and untick.
    - `POST /api/shopping/items` (`{"name": ...}`), `PATCH` (`{"ticked": ...}`) and `DELETE /api/shopping/items/{id}`: what I add myself.
-   - `POST /api/shopping/done` (`{"keep": true}`): "Done shopping", which marks the planned recipes shopped for (cooked ones too, so one marked not cooked after all doesn't come back). What isn't ticked is kept for next time, or dropped. `DELETE` undoes the last one.
+   - `POST /api/shopping/done` (`{"keep": true}`): "Done shopping", which marks the planned recipes shopped for (cooked ones too, so one marked not cooked after all doesn't come back). What isn't ticked is kept for next time, or dropped. A recipe without ingredients stays to shop for. It answers with when it was done, and `DELETE /api/shopping/done/{done_at}` undoes that one, so it can't reach an older shop.
    - `PUT /api/ingredients/{id}/merge` (`{"name": ...}`): show an ingredient as another, by its name, made if it's new; `DELETE` undoes it.
 
    Each change answers with the list, and "Done shopping" with the plan, whose marks it changes.
 7. **The "Shopping" page** at `/shopping`, in the header's nav: the list, made for a phone in a shop. Tapping a row ticks it, and that's its only control; ticked rows move to a folded group at the bottom. A box at the top adds anything. Optional ones ("for garnish") are in their own group. "Edit" shows what fixes a row: its name, its recipes' links, and removing what I added. "Done shopping" asks what to do with what isn't ticked, and can be undone.
-8. **Renaming and merging,** in "Edit": type a new name, or pick one that's on the list to merge them, and undo it.
+8. **Renaming and merging,** in "Edit": type a new name, or pick one that's on the list to merge them, and undo it. Merged ones are ticked only if both were.
 9. **A check on a sample** before the library is read: 25 recipes, chosen to include Swedish, German, ranges, tins and lines with two ingredients, read on the test copy. The answers are checked by hand, the prompt changed until they're right, and the cost measured. This is scratch work, left out of the PR. It read 6 of the 25 without a mistake at first, and 17 after two rounds of changes (Swedish dl, pinches, water, names kept the same across recipes); most of the rest name one thing two ways, which merging on the list is for.
 
 **Units** are a fixed list in the schema, so Claude can't make one up: g, kg, ml, dl (Swedish recipes use it), l, tsp, tbsp, cup, fl oz, oz, lb, and counted ones (clove, head, bunch, sprig, stick, slice, tin, jar, pack, pinch, handful). A plain count ("2 onions") has no unit.
@@ -392,8 +392,8 @@ Cleared recipes are kept, but not shown.
 **Names are merged only a little, for everyone:** the same name, and the common synonyms. Rejected: giving Claude the names used so far, to reuse one when it's the same thing to buy, or asking it to merge every name afterwards. Both build one person's idea of "the same thing" into everyone's readings. Keeping names exactly as written leaves "garlic cloves", "Garlic" and "minced garlic" as three lines.
 
 10. **Fewer buttons, from trying it.** Every card had 8 or 9 controls, a planned recipe without ingredients was a dead end, and "Done shopping" forgot what the shop didn't have.
-   - **Plan cards** play the video, open the recipe, and say it's cooked. One "Cooked it?" menu covers cooking it, cooking it again, undoing that, planning it again and taking it off, with an Undo in the card's place. Headings split "Shopped for" from "Still to shop for" only when there are both. Cooked recipes fold away.
-   - **The recipe's page** uses words, not icons, with one menu for the rating. A recipe without an ingredient list has a box to write one (`PUT /api/recipes/{id}/ingredients`).
+   - **Plan cards** play the video, open the recipe, and say it's cooked. One "Cooked it?" menu covers cooking it, cooking it again, undoing that, planning it again and taking it off, with an Undo in the card's place. Headings split "Shopped for" from "Still to shop for" only when there are both. Cooked recipes fold away, and clearing them can be undone.
+   - **The recipe's page** uses words, not icons, with one menu for the rating. A recipe without an ingredient list has a box to write one (`PUT /api/recipes/{id}/ingredients`), read by simple rules in code; a line they can't read is listed as typed.
    - `PUT /api/plan/recipes/{id}` plans a cooked recipe again, and `POST /api/plan/recipes/{id}/restore` undoes taking one off.
    - Rejected: a "Have it" tick beside "bought", since nothing used the difference; adding items to one planned recipe, since they'd be typed again next time; asking Claude to read what I write, which would wait for a build.
 

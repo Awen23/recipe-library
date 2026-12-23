@@ -24,6 +24,14 @@ describe('the shopping list', () => {
     )
   })
 
+  it('leaves out the recipe’s name when only one has a list', async () => {
+    const [stew, , sausage] = shopping.recipes
+    fakeShopping({ ...shopping, recipes: [stew, sausage] })
+    renderApp('/shopping')
+
+    expect(await row('Olive oil')).not.toHaveTextContent('Peanut sweet potato')
+  })
+
   it('opens a recipe without ingredients over the list, and closes back to it', async () => {
     fakeShopping()
     const user = userEvent.setup()

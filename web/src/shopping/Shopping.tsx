@@ -56,6 +56,7 @@ export function Shopping() {
 
   const rows = list.data ? rowsOf(list.data) : []
   const recipes = list.data?.recipes ?? []
+  const unlisted = list.data?.without_ingredients ?? []
   const names = list.data?.items.map((item) => item.name) ?? []
   const inGroup = (group: ShoppingRow['group'] | 'ticked') =>
     rows.filter(
@@ -95,8 +96,8 @@ export function Shopping() {
           <Row
             key={row.key}
             row={row}
-            // With one recipe, it would say the same on every row.
-            showRecipes={recipes.length > 1}
+            // With one to buy for, it would say the same on every row.
+            showRecipes={recipes.length - unlisted.length > 1}
             onTick={() => {
               setHeld((were) => new Map(were).set(row.key, group))
               save(row.tick)
@@ -159,9 +160,7 @@ export function Shopping() {
             onAdd={(name, onError) => save({ add: name }, onError)}
           />
         )}
-        {list.data && list.data.without_ingredients.length > 0 && (
-          <WithoutIngredients recipes={list.data.without_ingredients} />
-        )}
+        {unlisted.length > 0 && <WithoutIngredients recipes={unlisted} />}
         {list.data && rows.length === 0 && recipes.length === 0 && (
           <p className={styles.status}>
             Nothing to buy.
