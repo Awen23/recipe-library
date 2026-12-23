@@ -21,6 +21,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     Engine,
+    Float,
     ForeignKey,
     ForeignKeyConstraint,
     Index,
@@ -30,11 +31,13 @@ from sqlalchemy import (
     Table,
     Text,
     UniqueConstraint,
+    and_,
     event,
     false,
 )
 
 from recipes.models import Interest, Source, Verdict
+from recipes.units import SizeUnit, Unit
 
 DEFAULT_DATABASE_URL = "sqlite:///data/recipes.db"  # relative to the folder it runs in
 PYPROJECT = Path(__file__).parents[3] / "pyproject.toml"  # holds Alembic's settings
@@ -179,6 +182,10 @@ recipes = Table(
     Column("source_url", String, nullable=True),  # the page, when it's from a link
     Column("details_by", String, nullable=True),
     Column("details_confidence", Integer, nullable=True),  # 0-100, how sure
+    # Set once its ingredient lines have been read into `recipe_ingredients`, so a
+    # recipe whose lines hold no ingredients isn't read again. "hand" when I wrote the
+    # lines myself, which building leaves alone.
+    Column("ingredients_read_by", String, nullable=True),
     UniqueConstraint("video_id", "position"),
     ForeignKeyConstraint(
         ["video_id", "chapter_position"], ["chapters.video_id", "chapters.position"]
@@ -186,8 +193,48 @@ recipes = Table(
     _set_by("name_by"),
     _set_by("start_by"),
     _set_by("details_by"),
+    _set_by("ingredients_read_by"),
     _one_of("source", SOURCES),
     sqlite_autoincrement=True,  # what keeps `id`s from being reused
+)
+
+UNITS = get_args(Unit.__value__)
+SIZE_UNITS = get_args(SizeUnit.__value__)
+
+# Each thing to buy, named in UK English as it's bought ("Garlic").
+ingredients = Table(
+    "ingredients",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False, unique=True),
+)
+
+# What each of a recipe's ingredient lines was read as: one row per ingredient a line
+# holds, so "salt + pepper" has two rows and a heading has none. `line` is the line's
+# place in `recipes.ingredients`, which keeps the line as written.
+recipe_ingredients = Table(
+    "recipe_ingredients",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("recipe_id", Integer, ForeignKey("recipes.id"), nullable=False, index=True),
+    Column("line", Integer, nullable=False),
+    Column(
+        "ingredient_id",
+        Integer,
+        ForeignKey("ingredients.id"),
+        nullable=False,
+        index=True,
+    ),
+    Column("amount", Float, nullable=True),  # null when the line gives none
+    Column("max_amount", Float, nullable=True),  # the top of a range
+    Column("unit", String, nullable=True),  # one of UNITS, or null for a plain count
+    Column("size", Float, nullable=True),  # a tin's or pack's size
+    Column("size_unit", String, nullable=True),  # one of SIZE_UNITS
+    Column("optional", Boolean, nullable=False),
+    Column("set_by", String, nullable=False),
+    _one_of("unit", UNITS),
+    _one_of("size_unit", SIZE_UNITS),
+    _set_by("set_by"),
 )
 
 # The levels of each rating, from the types in `models`.
@@ -226,6 +273,12 @@ plan_recipes = Table(
     Column("added_at", DateTime, nullable=False),
     Column("cooked_at", DateTime, nullable=True),  # null until I've cooked it
     Column("cleared_at", DateTime, nullable=True),  # null while it's on the plan
+    # When "Done shopping" was tapped with it on the shopping list; null while it's
+    # to shop for.
+    Column("shopped_at", DateTime, nullable=True),
+    # The verdict it had when it was marked cooked, to put back if it wasn't.
+    Column("verdict_before", String, nullable=True),
+    _one_of("verdict_before", VERDICTS),
 )
 
 # A recipe is on the plan once at a time: unique among the rows not cleared. SQLite and
@@ -237,6 +290,45 @@ Index(
     unique=True,
     sqlite_where=ON_PLAN,
     postgresql_where=ON_PLAN,
+)
+
+
+# What's on the shopping list now: the planned recipes not shopped for or cooked.
+TO_SHOP_FOR = and_(
+    ON_PLAN, plan_recipes.c.shopped_at.is_(None), plan_recipes.c.cooked_at.is_(None)
+)
+
+# What I don't need to buy, by the ingredient the list shows. A tick from before the
+# last "Done shopping", or older than a recipe that uses its ingredient, doesn't count.
+shopping_ticks = Table(
+    "shopping_ticks",
+    metadata,
+    Column("ingredient_id", Integer, ForeignKey("ingredients.id"), primary_key=True),
+    Column("ticked_at", DateTime, nullable=False),
+)
+
+# What's on the shopping list besides its recipes' ingredients: what I add myself, and
+# what "Done shopping" kept for next time.
+shopping_items = Table(
+    "shopping_items",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),  # as typed, or as the list showed it
+    Column("amount", String, nullable=False),  # as the list showed it, or blank
+    Column("added_at", DateTime, nullable=False),
+    Column("ticked_at", DateTime, nullable=True),  # null while it's to buy
+    Column("kept_at", DateTime, nullable=True),  # when "Done shopping" first kept it
+    Column("done_at", DateTime, nullable=True),  # null while it's on the list
+)
+
+# An ingredient I've chosen to see as another on the shopping list: merged into it,
+# or renamed, which merges it into an ingredient with the new name. What Claude read
+# is left as it was, so the choice can be undone, or one day be one person's.
+ingredient_merges = Table(
+    "ingredient_merges",
+    metadata,
+    Column("ingredient_id", Integer, ForeignKey("ingredients.id"), primary_key=True),
+    Column("into_id", Integer, ForeignKey("ingredients.id"), nullable=False),
 )
 
 

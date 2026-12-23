@@ -3,7 +3,17 @@ import json
 import httpx2
 import pytest
 
-from recipes.ai import MODEL, SYSTEM_PROMPT, AIError, AIKeyError, Claude, VideoText
+from recipes.ai import (
+    INGREDIENTS_PROMPT,
+    MODEL,
+    SYSTEM_PROMPT,
+    AIError,
+    AIKeyError,
+    AILine,
+    Claude,
+    VideoText,
+)
+from recipes.amounts import numbers_in
 from recipes.chapters import parse_chapters
 
 from fakes import FakeClaudeApi, read_fixture
@@ -124,3 +134,160 @@ def test_a_rejected_api_key_raises_an_ai_key_error(fake_claude: FakeClaudeApi) -
 
     with pytest.raises(AIKeyError):
         find_recipes(fake_claude, meal_prep_video())
+
+
+def ingredients_reply(*ingredients: dict[str, object]) -> httpx2.Response:
+    """A made-up reply to a request to read ingredient lines, in the shape of a real
+    one."""
+    reply = {**read_fixture("claude_replies.json")[MEAL_PREP_ID]}
+    blank = {
+        "amount": None,
+        "max_amount": None,
+        "unit": None,
+        "size": None,
+        "size_unit": None,
+        "optional": False,
+    }
+    answer = {"ingredients": [blank | i for i in ingredients], "note": ""}
+    reply["content"] = [{"type": "text", "text": json.dumps(answer)}]
+    return httpx2.Response(200, json=reply)
+
+
+LINES = [
+    AILine(text="For the sauce", note=False),
+    AILine(text="3 cloves garlic, minced", note=False),
+    AILine(text="1 x 400 g tin chickpeas", note=False),
+    AILine(text="*soaked overnight", note=True),
+]
+
+
+def read(fake: FakeClaudeApi, lines: list[AILine] = LINES):  # type: ignore[no-untyped-def]
+    with Claude("test-key", transport=fake.transport) as claude:
+        return claude.read_ingredients("Hummus", lines)
+
+
+def test_sends_the_recipes_lines_numbered(fake_claude: FakeClaudeApi) -> None:
+    fake_claude.queue.append(ingredients_reply())
+
+    read(fake_claude)
+
+    body = json.loads(fake_claude.requests[0].content)
+    assert body["system"] == INGREDIENTS_PROMPT
+    assert body["messages"][0]["content"] == (
+        "<recipe>Hummus</recipe>\n<lines>\n0. For the sauce\n"
+        "1. 3 cloves garlic, minced\n2. 1 x 400 g tin chickpeas\n"
+        "3. *soaked overnight (note)\n</lines>"
+    )
+
+
+def test_reads_each_ingredient(fake_claude: FakeClaudeApi) -> None:
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 1, "name": "Garlic", "amount": 3, "unit": "clove"},
+            {"line": 2, "name": "Chickpeas", "amount": 1, "unit": "tin"}
+            | {"size": 400, "size_unit": "g"},
+        )
+    )
+
+    answer = read(fake_claude).answer
+
+    assert answer is not None
+    garlic, chickpeas = answer.ingredients
+    assert (garlic.name, garlic.amount, garlic.unit) == ("Garlic", 3, "clove")
+    assert (chickpeas.size, chickpeas.size_unit) == (400, "g")
+
+
+def test_names_are_tidied_into_uk_names(fake_claude: FakeClaudeApi) -> None:
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 1, "name": " cilantro "}, {"line": 2, "name": "garbanzo  BEANS"}
+        )
+    )
+
+    answer = read(fake_claude).answer
+
+    assert answer is not None
+    assert [i.name for i in answer.ingredients] == ["Coriander", "Chickpeas"]
+
+
+def test_what_the_schema_cant_rule_out_is_dropped(
+    fake_claude: FakeClaudeApi,
+) -> None:
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 9, "name": "Salt"},  # a line the recipe doesn't have
+            {"line": 1, "name": " "},
+            # 4 isn't in the line, so neither is its unit; the size of 200 isn't either
+            {"line": 2, "name": "Chickpeas", "amount": 4, "unit": "tin"}
+            | {"size": 200, "size_unit": "g"},
+        )
+    )
+
+    answer = read(fake_claude).answer
+
+    assert answer is not None
+    (chickpeas,) = answer.ingredients
+    assert (chickpeas.amount, chickpeas.unit, chickpeas.size) == (None, None, None)
+
+
+@pytest.mark.parametrize(
+    ("text", "numbers"),
+    [
+        ("1/2 teaspoon salt", {0.5}),
+        ("1 1/2 cups oats", {1, 0.5, 1.5}),
+        ("1½ tbsp oyster sauce", {1, 0.5, 1.5}),
+        ("⅓ tsp salt", {1 / 3}),
+        ("1,5 dl mjölk", {1.5}),
+        ("100g glass noodles (3.5oz)", {100, 3.5}),
+        ("2-3 tbsp olive oil", {2, 3}),
+        ("a bunch of coriander", {1}),
+        ("1-1/2 cups flour", {1, 0.5, 1.5}),
+        ("1\u20442 cup milk", {0.5}),
+        ("1,000g flour", {1000}),
+        (".5 tsp salt", {0.5}),
+        ("1 (15.5 oz) can butter beans", {1, 15.5}),
+        ("½ 19oz can chickpeas", {0.5, 19}),
+        ("salt to taste", set()),
+    ],
+)
+def test_finds_the_numbers_a_line_gives(text: str, numbers: set[float]) -> None:
+    assert numbers_in(text) == numbers
+
+
+def test_a_range_top_not_above_its_amount_is_dropped(
+    fake_claude: FakeClaudeApi,
+) -> None:
+    lines = [AILine(text="2-3 tbsp olive oil", note=False)]
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 0, "name": "Olive oil", "amount": 3, "max_amount": 2}
+            | {"unit": "tbsp"}
+        )
+    )
+
+    answer = read(fake_claude, lines).answer
+
+    assert answer is not None
+    assert answer.ingredients[0].max_amount is None
+
+
+def test_one_of_a_counted_unit_is_kept_without_a_number(
+    fake_claude: FakeClaudeApi,
+) -> None:
+    lines = [
+        AILine(text="Pinch of salt", note=False),
+        AILine(text="Splash of soy sauce", note=False),
+    ]
+    fake_claude.queue.append(
+        ingredients_reply(
+            {"line": 0, "name": "Salt", "amount": 1, "unit": "pinch"},
+            {"line": 1, "name": "Soy sauce", "amount": 1, "unit": "tbsp"},
+        )
+    )
+
+    answer = read(fake_claude, lines).answer
+
+    assert answer is not None
+    salt, soy = answer.ingredients
+    assert (salt.amount, salt.unit) == (1, "pinch")
+    assert (soy.amount, soy.unit) == (None, None)

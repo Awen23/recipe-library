@@ -17,7 +17,8 @@
     "ingredients": null,
     "method": null,
     "source": null,
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 1,
@@ -87,7 +88,8 @@
       }
     ],
     "source": "link",
-    "source_url": "https://www.theedgyveg.com/2023/04/24/3-ingredient-vegan-brownies/"
+    "source_url": "https://www.theedgyveg.com/2023/04/24/3-ingredient-vegan-brownies/",
+    "ingredients_by_me": false
   },
   {
     "id": 10,
@@ -136,7 +138,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 11,
@@ -237,7 +240,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 12,
@@ -298,7 +302,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 13,
@@ -419,7 +424,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 14,
@@ -488,7 +494,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 3,
@@ -566,7 +573,8 @@
       }
     ],
     "source": "link",
-    "source_url": "https://goodfoodbaddie.com/blueberry-baked-oatmeal/"
+    "source_url": "https://goodfoodbaddie.com/blueberry-baked-oatmeal/",
+    "ingredients_by_me": false
   },
   {
     "id": 4,
@@ -704,7 +712,8 @@
       }
     ],
     "source": "link",
-    "source_url": "https://makeitdairyfree.com/one-pot-west-african-peanut-stew-vegan/"
+    "source_url": "https://makeitdairyfree.com/one-pot-west-african-peanut-stew-vegan/",
+    "ingredients_by_me": false
   },
   {
     "id": 5,
@@ -765,7 +774,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 6,
@@ -846,7 +856,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 7,
@@ -947,7 +958,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 8,
@@ -1000,7 +1012,8 @@
     ],
     "method": null,
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   },
   {
     "id": 9,
@@ -1062,6 +1075,7 @@
       }
     ],
     "source": "description",
-    "source_url": null
+    "source_url": null,
+    "ingredients_by_me": false
   }
 ]

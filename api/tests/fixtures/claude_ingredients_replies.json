@@ -1,0 +1,496 @@
+{
+  "Vegan brownies made with black beans": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTsH9LtasgNv1G2kNnk",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Coffee\",\"amount\":0.75,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Black beans\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":15,\"size_unit\":\"oz\",\"optional\":false},{\"line\":2,\"name\":\"Brownie mix\",\"amount\":1,\"max_amount\":null,\"unit\":\"pack\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Chocolate chips\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":true}],\"note\":\"Line 1 reads '1-15 oz can' and was taken as one 15 oz tin.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2556,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 741,
+      "output_tokens_details": {
+        "thinking_tokens": 471
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Blueberry baked oatmeal": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTsZ3ZTYFMwFUu4UiBG",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Rolled oats\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Ground flaxseed\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Ground cinnamon\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Baking powder\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Apple sauce\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Vanilla extract\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Sea salt\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Maple syrup\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Non-dairy milk\",\"amount\":1.75,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Blueberries\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Pecans\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Lines 7, 9 and 10 give alternatives; the first option is listed, and the non-dairy milk type is unspecified.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2700,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1458,
+      "output_tokens_details": {
+        "thinking_tokens": 762
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Peanut sweet potato stew": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTswtzQiJzdAHCMMs49",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Onions\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Red peppers\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Garlic\",\"amount\":6,\"max_amount\":null,\"unit\":\"clove\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Ginger\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Ground cumin\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Ground coriander\",\"amount\":1.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Ground cinnamon\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Ground cardamom\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Cayenne pepper\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Salt\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":11,\"name\":\"Black pepper\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":12,\"name\":\"Sweet potatoes\",\"amount\":2,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":13,\"name\":\"Chickpeas\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":14,\"size_unit\":\"oz\",\"optional\":false},{\"line\":14,\"name\":\"Fire-roasted tomatoes\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":14,\"size_unit\":\"oz\",\"optional\":false},{\"line\":15,\"name\":\"Unsalted peanuts\",\"amount\":0.75,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":16,\"name\":\"Serrano peppers\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":17,\"name\":\"Low-sodium vegetable stock\",\"amount\":3.5,\"max_amount\":4,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":18,\"name\":\"Peanut butter\",\"amount\":0.75,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":19,\"name\":\"Tomato purée\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":20,\"name\":\"Collard greens\",\"amount\":4,\"max_amount\":5,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":21,\"name\":\"Lemon juice\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":22,\"name\":\"Sriracha\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":true},{\"line\":23,\"name\":\"Coriander\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2938,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 2740,
+      "output_tokens_details": {
+        "thinking_tokens": 1346
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Tofu burger patties": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTtcN27jUYQyCGAUnv5",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Firm tofu\",\"amount\":400,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Onions\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Garlic\",\"amount\":1,\"max_amount\":2,\"unit\":\"clove\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Quick oats\",\"amount\":45,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Yellow mustard\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Soy sauce\",\"amount\":1,\"max_amount\":2,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"White wine vinegar\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Salt\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Black pepper\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Cornflour\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Vegetable oil\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Line 9 says 'a few tbsp', so no amount was recorded; line 3 gives both cups and grams, and grams were used.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2633,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1440,
+      "output_tokens_details": {
+        "thinking_tokens": 771
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Berry breakfast crumble bars": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTu2aYr6oXgQKpjgzvF",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Quick oats\",\"amount\":180,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Ground flaxseed\",\"amount\":1.5,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Plain flour\",\"amount\":60,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Baking powder\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Salt\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Ground cinnamon\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Coconut oil\",\"amount\":50,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Applesauce\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Vanilla extract\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Maple syrup\",\"amount\":3,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"White wine vinegar\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":11,\"name\":\"Frozen raspberries\",\"amount\":210,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":12,\"name\":\"Lemon juice\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":13,\"name\":\"Maple syrup\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":14,\"name\":\"Cornflour\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Line 10 is marked as a creator note, but it names an ingredient, so it is included; the recipe may not actually use it.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2769,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1962,
+      "output_tokens_details": {
+        "thinking_tokens": 1046
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Tofu enchiladas": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTuXPuAVdPVvaryTMyt",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Olive oil\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Chilli powder\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Garlic powder\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Black pepper\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Ground cumin\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Ground coriander\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Tomato purée\",\"amount\":80,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Syrup\",\"amount\":1,\"max_amount\":2,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Plain flour\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Vegetable stock\",\"amount\":330,\"max_amount\":null,\"unit\":\"ml\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Onions\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":11,\"name\":\"Leeks\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":12,\"name\":\"Smoked tofu\",\"amount\":300,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":13,\"name\":\"Oil\",\"amount\":1,\"max_amount\":2,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":14,\"name\":\"White wine\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":15,\"name\":\"Soy sauce\",\"amount\":1,\"max_amount\":2,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":16,\"name\":\"Tortillas\",\"amount\":6,\"max_amount\":8,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":17,\"name\":\"Vegan cheese\",\"amount\":150,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":18,\"name\":\"Black beans\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":400,\"size_unit\":\"g\",\"optional\":false}],\"note\":\"Syrup or sugar is given as a choice, so only the first, syrup, is listed; the white wine line was also given as a choice and only the first is listed.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2844,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 2386,
+      "output_tokens_details": {
+        "thinking_tokens": 1254
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Whipped bean cookie dough": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTvCshS8nRrXW85LojU",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Oats\",\"amount\":90,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Agave syrup\",\"amount\":60,\"max_amount\":null,\"unit\":\"ml\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Vanilla extract\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Salt\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"White beans\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":400,\"size_unit\":\"g\",\"optional\":false},{\"line\":5,\"name\":\"Vegan butter\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Non-dairy milk\",\"amount\":2,\"max_amount\":3,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Chocolate chips\",\"amount\":40,\"max_amount\":50,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Line 1's extra 1-2 tsp of syrup is not counted separately; the 60 ml agave is the amount given.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2646,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1513,
+      "output_tokens_details": {
+        "thinking_tokens": 1006
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Overnight focaccia": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTvepQoefWnkB3GVgC1",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":1,\"name\":\"Agave syrup\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Olive oil\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Active dry yeast\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Plain flour\",\"amount\":630,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Salt\",\"amount\":3,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Olive oil\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Olive oil\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Flaky sea salt\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2657,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1252,
+      "output_tokens_details": {
+        "thinking_tokens": 782
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Overnight oats": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTw3391F7eEs5AtU4To",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Oats\",\"amount\":1.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Chia seeds\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Vegan vanilla protein powder\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Soy milk\",\"amount\":2,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Soy yoghurt\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Maple syrup\",\"amount\":3,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Vanilla extract\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2588,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 855,
+      "output_tokens_details": {
+        "thinking_tokens": 432
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Mexican inspired salad": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTwJZnDyChY1cantLpW",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "CAQS0xYKEAgkGAI4AUIIdGhpbmtpbmcSDM9RSKU87U6CcIIjKBoMRb2PFlcHEUmFS37gIjAyI1KvlWu10NliexGkbRgI9H1on+6VkcbxUUeUWA//G3uL/ef4t209xiukUMspwuMq8BXq8SAbltc2g2EJDWZ4T1K1lV/WNHwsco0VcT/eEio+KZACl1bD22sCqxw8GtQgU7y/0H866X8dpCk4vU8h9Gq3hFPKBga3+VNBZo+BDXXMciCW/lBvub135MmiGYgOAV6ajsxTr3LoZe6X0oJ2pgv2eJ3DEmibyfvl7dYRvydc9oDv76Aiif4eqd4NpqO9erKVUA9ICPjyscQtOe/KuX1UZ8tAPwZOb7SZxU9yvynmb0iq3nqh5WmYruSQ6V7zYD5H6/Dxsz4u29eEpsr02vv0Lg2XnYDUWp6sG8+CexhHAQMP++AXyWkNBRzSPtYkgwupthpAbvapxZhkA17ylqsWFfHAv9bAlM0wQLVLvny+lg0cEpUk26a5aHMvEUUycEs1QVCsICZrlUDSpRbjkAlI/ur/SJpQd+nozzyWzS4cCXEq7tIVg1oyHssxCbqx8gEYXzTfRCdvIgOekaPa4Sn5WJY4dnPqeH4icEuNlFuUjEwIiezPx1ezNqXhvVF5qnY36JPrvNQWIpEj1pXQ9ZbFDjyysIIpQ60apM7UFvuv6x06xwJnucpyBBk8SnJcCn9SBGih1dmGjY3fQrxB9xtmMAx3LnPtBObcvaAhh5+8Wu+jK11sX5+lsoIKEcZb1QZ00UO8Wyoy+v4Cs4FVS2qtpnSPa6sInNrMFUbnNza+sCO4iVCiR6FfSkDDiLgxoY8sKIYX5R6QUCn7p0/+mlggDQ5H27qsP9PWDei1BNkr3veUbV+mRekO7H3scG1Es9/4q08N6FgCJJRzfRRuVbK5eDRLUaaAV8xcjuD58u1qhE2oC0k6mZK8xmsaE2piYZWmRtiLnGwOpN3evUk+xkZV+tlQhSrl9qJgacCKCachphO43zsTkNTTTWX5MgDZkMPBiauUcvzFzsHhL+uz/ZzkNBJYVsqZ9YSzOtAfw5qE1E14LRSWV3jr/10BE0jtQsrKChxbB6gNthtgbg0C9riJ/AWD4Up3pa9zhy91Zv6ulI02Rh2UWYTUFZKK/SsfTMvWJXen3J1DuqogeLInQGE/QzazipObx+I0TGOriCFRXWvrW+gSer6c1FetMzBNj8+SCRetuutZyKeHnTfNGfoufGItrPs2JqFuDOS5yDG+AhCpyt3MOoAOimUgYvP5CdJesTeB1sM4YPJhSakAJCFfJuQKgyPgjWuwIV3AHLl2nmrTLo6cDldIRvH0b0k6UvkEa7ff/z/B4W/r8D59eMwZJXymZOw/L6mB7FX+HT9g5VsoL2LPCHNbOyYWHripNc/rp5yyosU9GzaExQxLZBAFp7duh1iPX0fQ2wnV2fvIjmfAUigN7HjHclgMx26Y4ofYtX/qtxuiNb+M+9YvfU4BBIxTh7sunzA6ZSJse7+5/a6dmkWmW+hJkxLHBoppg8JCZ8bqdAhCnrCC03LDWM4XVf1NwyClmDapegnAXdk4lLbFdetIWm0PcUhq2u8xm8Q9vFxuHy+AF6wssa8Hiyaq5BdkKU0B5RjfrR4c5SopcvR5xAOMrNnxNC1YqEjXJ/cbixb+3EwYBHv6Z6BG2i7/NkbJ4gOI4/IMU9FlZfTWdQlTg7I06bIga4C3s34y7d2JNROa6nXJrn3iLtxxQ2/GEoBLHcdvKjYwbxeK0u4Beb1rv1mwsSvZZ+jAvtsIK25+3LTbA+NOv0+3WK0+R5N19ExWaUOw8hT+bOHmedrR0wUlEQ53bfbnxD6zL22HTDUlt+jDU6WzW/BcXvQI8xg1fkPGHfPpbPj5arDD7UZQKGbrry6O80Ax9kuBJU1HUMdq4cD5nNMMZ0qdRtOIMD26Mn8Y6VZlB9ufYVLe8uM0gpKkXlLNBaTs2CM+DFrr2IuFSlXDzOGKkHwBd1Ima71C9HwCaM6Y1OrgixpRdEQU0TS+0tCIlFiVx4zOV6rWLe3CO9z8j4im2rfHdCLyBHnZzcJL82qDT8w5O2MEwYniHqf5wCs237Tso1iYjpguqqA3F149v3pl2a7JMdsgVaGU8/VYE6y7fVeMUVHMFNOf3eu55W9alHQMfic67v/mWJqKh54oX08C+CUiYFSMJt0P9IZ1ncBQDeLangg+MfFYjXGou50qTAoshWkGpMwZCjBceEpzHh9UuDjjkx4FpQZipn5KMg4KaW8D5GYB8aU0HT3K7/0/YVRdPX12WsJkPsNk7znoXuDmdLj7C5jxm0aA8Vb9/Dp7TPskGqgqjCPCt6fPyXAjYM/iZqdn3i7bTTpF+HTEarxTBx2wrmH4QXbBYuNxGFUX4ssZflUCDrA/aQNaYt+2JOBCcWfDtC9gQuD1ZCXX4K6pevUiWsYcqvcGrfI6kcELYru6WqwiGWiTko8xpI37uWCqYEymwHMWet1GXfQYWFLI0p4tp6zFfQbM9iq0PFVn+JzYi3q2EC2yQRX07+PpbXk6oVLinEZqYxSshKNI8fpkVr1mOS76vWP3FLyM2zXi1nfUhyEXUCy+qcNDfNILaCaqMYgnIl1TPxwAiBac01/pq8fEnYcUN+WVBBE93tsVGmhMpmMQZ4R+FSbBjYpWDezi9E6wqXAEoEdlWpgsCCZR5vjktRdZknA7Bp7rutLTxjLCAJG7FTBatfDsYkU1g6wzeL1sPvCLWoBDYhnK6awtqQBidpDsPKDC8FmRyHBI1Aa2GDVPrcfxY2vXzsdkO5ry+ZGEd3WlbNQY5y1yeBDS3Pr6OBVzqEIpjEqoTn2Png16ie+UeD08OxKFraocKR7KgoBkdw2bwoHKMDtzS6Lkucr8rdnbn3r8m8J1c+Gv/N+1JMAi1TXsyvjNwDvWG1Gy4iZm5qoKWGr+9dZwQlpbFZUI8LPKInYz69U8/Zrs8wagkkqo39DbbhREl8/1NQQDzd66H76maESVboD7hp24Xfs61mtHRqXuOQLq7mGfUTbrNnb2onqnl1tzDyZcaMuYrn/dbw5Ee7cDozwzqyHJ3Dryc0R6zRXt6Odm4Pm8MnUY4w7UHTBtkk33HUWPys/ksDti9SZXu9b9CE5y4e1TmuOyyq6/NJKSXGlY5pqxJEN453+fjh5Q7zyTMVS89KAhVJ3rMpUiRfr1dL+qrEycjjyA477OMK4Lq2epdpga8v8b322UIfuyZSh+X5teK/0GSRhNGEklEdGigI3IHoOfpcxL9N/sAowXleSh5nC8ESTA4soXnqJaotLMJySHpTnT/4x7hynkpn09WNOvc6FQrYUpbDtlANrI5KJr9c4riWJ/ATo95VMxStrqHo/hLCX7HCsHdPUsNbIt+U/7ABaQhWgFAIyNLf/v7QrIMQpF9MF6Bp143sdSTsXr0sMrCGQROHuYcXEYxMW/Sfjcy0l8zIKCQ7JN0G6wZpbLKKkOqDYl6PLpiNrY3YZRXjm1X/V1w4QxFdwLYLEd9MQkCS4S31DeIexfMAZQp4/hlD1kqF5NzM2iggukzAZZPMA7XQZ0lH2WgI/YBXpcBYGGNNqCc+GM0PoY605rCRT4sWFvb1wGypnatisqPZBCQOllVl3E+p8nEimkvSve56dakV3bc7TeKm+th8bQAi6e9GOiTGH94kMMomWgEp1xOFUG+IIYI9GIqTYzs5ch654a8Gnyd7nsOfsbCCb0/hvsh6CgIxrgIVx0Itt0n4zU7eBpuEYT+FhR0It/hducRqQJw1uLO/DcA1V4NsDNR/Xb/RFZ4LOU0Fn4mV5K4dgrbLV/fkn24i5EhUOAN9xHhUctK+F67qIuya9pdRqYGAE="
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Cashews\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Vegetable stock powder\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Smoked paprika\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Ground cumin\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Nutritional yeast\",\"amount\":3,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Sriracha\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Lemon juice\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Cucumbers\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Tomatoes\",\"amount\":2,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Salt\",\"amount\":1,\"max_amount\":null,\"unit\":\"pinch\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Black pepper\",\"amount\":1,\"max_amount\":null,\"unit\":\"pinch\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":11,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":12,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":13,\"name\":\"Black beans\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":400,\"size_unit\":\"g\",\"optional\":false},{\"line\":14,\"name\":\"Sweetcorn\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":400,\"size_unit\":\"g\",\"optional\":false},{\"line\":15,\"name\":\"Smoked paprika\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":16,\"name\":\"Ground cumin\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":17,\"name\":\"Salt\",\"amount\":1,\"max_amount\":null,\"unit\":\"pinch\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":17,\"name\":\"Black pepper\",\"amount\":1,\"max_amount\":null,\"unit\":\"pinch\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":18,\"name\":\"Pickled onions\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":19,\"name\":\"Cos lettuce\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Lines 11 and 12 both list olive oil, and lines 2 and 15 both list smoked paprika; all are kept as written.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2791,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 2281,
+      "output_tokens_details": {
+        "thinking_tokens": 1040
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Sticky lemon & garlic tofu": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTwutoQPTHrgWX9y9XK",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Firm tofu\",\"amount\":500,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Cornflour\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Broccoli\",\"amount\":1,\"max_amount\":null,\"unit\":\"head\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Green beans\",\"amount\":2,\"max_amount\":null,\"unit\":\"handful\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Sesame seeds\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":true},{\"line\":6,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Soy sauce\",\"amount\":0.3333,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Lemon juice\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"Garlic\",\"amount\":4,\"max_amount\":null,\"unit\":\"clove\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2643,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1181,
+      "output_tokens_details": {
+        "thinking_tokens": 604
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Hearty vegan lasagne": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTxGEQzTQZ73eAMDzQR",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Textured vegetable protein\",\"amount\":200,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Vegan beef stock powder\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Smoked paprika\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Dried oregano\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Chilli powder\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Olive oil\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Onions\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Garlic\",\"amount\":3,\"max_amount\":null,\"unit\":\"clove\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Crushed tomatoes\",\"amount\":1,\"max_amount\":null,\"unit\":\"tin\",\"size\":400,\"size_unit\":\"g\",\"optional\":false},{\"line\":11,\"name\":\"Passata\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":13,\"name\":\"Vegetable stock powder\",\"amount\":2,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":14,\"name\":\"Sugar\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":15,\"name\":\"Salt\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":15,\"name\":\"Black pepper\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":16,\"name\":\"Vegan butter\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":17,\"name\":\"Plain flour\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":18,\"name\":\"Soy milk\",\"amount\":2.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":19,\"name\":\"Nutritional yeast\",\"amount\":0.25,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":20,\"name\":\"White miso paste\",\"amount\":1,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":21,\"name\":\"Salt\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":21,\"name\":\"Black pepper\",\"amount\":null,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":22,\"name\":\"Courgettes\",\"amount\":1,\"max_amount\":null,\"unit\":null,\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":23,\"name\":\"Spinach\",\"amount\":200,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":24,\"name\":\"Lasagne sheets\",\"amount\":250,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"Line 9 ('all of the mince') is made from the earlier lines, so it has no separate ingredient.\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2838,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 2772,
+      "output_tokens_details": {
+        "thinking_tokens": 1374
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  },
+  "Raspberry oat bars": {
+    "model": "claude-haiku-5-5",
+    "id": "msg_011CiBTxwESkH6sRENFsoR8m",
+    "type": "message",
+    "role": "assistant",
+    "content": [
+      {
+        "type": "thinking",
+        "thinking": "",
+        "signature": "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"
+      },
+      {
+        "type": "text",
+        "text": "{\"ingredients\":[{\"line\":0,\"name\":\"Oats\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":1,\"name\":\"Plain flour\",\"amount\":1,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":2,\"name\":\"Brown sugar\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":3,\"name\":\"Bicarbonate of soda\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":4,\"name\":\"Vegan butter\",\"amount\":0.67,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":5,\"name\":\"Salt\",\"amount\":1,\"max_amount\":null,\"unit\":\"pinch\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":6,\"name\":\"Frozen raspberries\",\"amount\":250,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":7,\"name\":\"Lemon juice\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":8,\"name\":\"Vanilla extract\",\"amount\":1,\"max_amount\":null,\"unit\":\"tsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":9,\"name\":\"White sugar\",\"amount\":0.5,\"max_amount\":null,\"unit\":\"cup\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":10,\"name\":\"Cornflour\",\"amount\":2,\"max_amount\":null,\"unit\":\"tbsp\",\"size\":null,\"size_unit\":null,\"optional\":false},{\"line\":11,\"name\":\"Dark chocolate\",\"amount\":100,\"max_amount\":null,\"unit\":\"g\",\"size\":null,\"size_unit\":null,\"optional\":false}],\"note\":\"\"}"
+      }
+    ],
+    "container": null,
+    "stop_reason": "end_turn",
+    "stop_sequence": null,
+    "stop_details": null,
+    "usage": {
+      "input_tokens": 2644,
+      "cache_creation_input_tokens": 0,
+      "cache_read_input_tokens": 0,
+      "cache_creation": {
+        "ephemeral_5m_input_tokens": 0,
+        "ephemeral_1h_input_tokens": 0
+      },
+      "output_tokens": 1384,
+      "output_tokens_details": {
+        "thinking_tokens": 686
+      },
+      "service_tier": "standard",
+      "inference_geo": "global",
+      "speed": "standard"
+    },
+    "diagnostics": null
+  }
+}

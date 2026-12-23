@@ -10,8 +10,9 @@ from sqlalchemy import Engine
 
 from recipes import storage
 from recipes.ai import AIKeyError, Claude
-from recipes.building import build_recipes, fill_details
+from recipes.building import build_recipes, fill_details, read_ingredients
 from recipes.fetching import fetch_linked_pages
+from recipes.models import RecipeToRead
 from recipes.pages import Page, PageFetcher
 from recipes.playlist import fetch_playlist
 from recipes.youtube import YouTubeClient, YouTubeError
@@ -103,20 +104,32 @@ def _build(_args: argparse.Namespace) -> int:
         with Claude(api_key) as claude:
             summary = build_recipes(engine, claude)
             details_failed = fill_details(engine, claude)
+            print(
+                f"Built {summary.recipes} recipes from {summary.videos} new videos "
+                f"({summary.input_tokens} input and {summary.output_tokens} output "
+                "tokens)."
+            )
+            read = read_ingredients(engine, claude, on_recipe=_print_read)
     except AIKeyError as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
 
     print(
-        f"Built {summary.recipes} recipes from {summary.videos} new videos "
-        f"({summary.input_tokens} input and {summary.output_tokens} output tokens)."
+        f"Read the ingredients of {read.recipes} recipes "
+        f"({read.input_tokens} input and {read.output_tokens} output tokens)."
     )
-    failed = summary.failed | details_failed
-    for video_id, reason in failed.items():
+    for recipe in read.declined:
+        print(f"Claude declined to read recipe {recipe.id} ({recipe.name}).")
+    failed = summary.failed | details_failed | read.failed
+    for failed_id, reason in failed.items():
         print(
-            f"error: {video_id}: {reason}. Run `recipes build` again.", file=sys.stderr
+            f"error: {failed_id}: {reason}. Run `recipes build` again.", file=sys.stderr
         )
     return 1 if failed else 0
+
+
+def _print_read(recipe: RecipeToRead) -> None:
+    print(f"  read {recipe.id}: {recipe.name}", flush=True)
 
 
 def _secret(name: str) -> str | None:

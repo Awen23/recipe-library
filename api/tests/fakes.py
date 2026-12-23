@@ -7,7 +7,7 @@ from typing import Any
 
 import httpx2
 
-from recipes.ai import DETAILS_PROMPT, DetailsAnswer, VideoAnswer
+from recipes.ai import DETAILS_PROMPT, INGREDIENTS_PROMPT, DetailsAnswer, VideoAnswer
 from recipes.pages import Page, PageFetcher
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -70,8 +70,10 @@ class FakeClaudeApi:
 
     It answers with Claude's real replies, picked by the title in the request: from
     `claude_replies.json` when asked for a video's recipes (all five videos in
-    `videos.json`), and from `claude_details_replies.json` when asked for their
-    details (the two videos plain code can't settle).
+    `videos.json`), from `claude_details_replies.json` when asked for their
+    details (the two videos plain code can't settle), and from
+    `claude_ingredients_replies.json`, by recipe name, when asked to read a recipe's
+    ingredient lines (the 13 recipes with ingredients).
     Responses put in `queue` are served first, in order.
     """
 
@@ -83,6 +85,7 @@ class FakeClaudeApi:
         details = read_fixture("claude_details_replies.json")
         videos = read_fixture("videos.json")["items"]
         self._replies = {v["snippet"]["title"]: replies[v["id"]] for v in videos}
+        self._ingredients = read_fixture("claude_ingredients_replies.json")
         self._details = {
             v["snippet"]["title"]: details[v["id"]]
             for v in videos
@@ -95,6 +98,9 @@ class FakeClaudeApi:
             return self.queue.pop(0)
         body = json.loads(request.content)
         message = body["messages"][0]["content"]
+        if body["system"] == INGREDIENTS_PROMPT:
+            name = message.split("<recipe>", 1)[1].split("</recipe>", 1)[0]
+            return httpx2.Response(200, json=self._ingredients[name])
         title = message.split("<title>", 1)[1].split("</title>", 1)[0]
         replies = self._details if body["system"] == DETAILS_PROMPT else self._replies
         return httpx2.Response(200, json=replies[title])

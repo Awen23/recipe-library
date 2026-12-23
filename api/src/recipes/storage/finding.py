@@ -97,6 +97,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
             recipes.c.method,
             recipes.c.source,
             recipes.c.source_url,
+            recipes.c.ingredients_read_by,
         )
         .where(recipes.c.id == recipe_id)
     )
@@ -110,6 +111,7 @@ def get_recipe(engine: Engine, recipe_id: int) -> RecipeDetails:
         method=_from_lines(row.method),
         source=row.source,
         source_url=row.source_url,
+        ingredients_by_me=row.ingredients_read_by == "hand",
     )
 
 

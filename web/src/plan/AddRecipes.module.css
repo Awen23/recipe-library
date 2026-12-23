@@ -12,6 +12,7 @@
 /* Scrolls on its own, so a long list doesn't push the plan down. */
 .list {
   display: grid;
+  grid-auto-rows: max-content; /* or long names overlap */
   max-height: min(24rem, 50vh);
   margin: 0;
   padding: 0;

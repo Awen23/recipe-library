@@ -9,7 +9,7 @@ import type { AppRouter } from './router'
  * on, and `badge` shows beside its label, such as a count. */
 interface NavItem {
   label: string
-  to: '/' | '/plan' | '/stats'
+  to: '/' | '/plan' | '/shopping' | '/stats'
   routeId: RouteIds<AppRouter['routeTree']>
   badge?: ReactNode
 }
@@ -42,6 +42,7 @@ export function Header({ children }: Props) {
         </>
       ),
     },
+    { label: 'Shopping', to: '/shopping', routeId: '/shopping' },
     { label: 'Stats', to: '/stats', routeId: '/stats' },
   ]
 

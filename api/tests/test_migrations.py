@@ -5,7 +5,7 @@ from datetime import datetime
 import pytest
 from alembic import command
 from alembic.config import Config
-from sqlalchemy import insert, inspect, text
+from sqlalchemy import func, insert, inspect, select, text
 from sqlalchemy.exc import IntegrityError
 
 from recipes.storage import (
@@ -27,6 +27,11 @@ TABLES = {
     "recipe_links",
     "recipe_ratings",
     "plan_recipes",
+    "ingredients",
+    "recipe_ingredients",
+    "shopping_ticks",
+    "shopping_items",
+    "ingredient_merges",
 }
 
 
@@ -174,3 +179,53 @@ VIDEO = {
     "embeddable": True,
     "first_seen_at": datetime(2026, 1, 1),
 }
+
+
+def test_a_rated_and_planned_recipe_is_kept_when_ingredients_arrive(
+    alembic_config: Config,
+) -> None:
+    """Not from the data: one rated, planned recipe, migrated up past ingredients,
+    which adds a column to `recipes` while other tables refer to it."""
+    command.upgrade(alembic_config, "437f83a3905d")
+    _store_a_rated_recipe(verdict="regularly")
+    with create_engine().begin() as connection:
+        connection.execute(
+            insert(plan_recipes).values(recipe_id=1, added_at=datetime(2026, 1, 1))
+        )
+
+    command.upgrade(alembic_config, "head")
+
+    with create_engine().connect() as connection:
+        read_by = connection.scalars(select(recipes.c.ingredients_read_by)).all()
+        planned = connection.scalar(select(func.count()).select_from(plan_recipes))
+    assert (read_by, planned) == ([None], 1)
+
+
+def test_a_recipe_says_who_read_its_ingredients(alembic_config: Config) -> None:
+    """Not from the data: checks the rule on the column added to `recipes`."""
+    command.upgrade(alembic_config, "head")
+    _store_a_rated_recipe(verdict="regularly")
+
+    with create_engine().begin() as connection, pytest.raises(IntegrityError):
+        connection.execute(recipes.update().values(ingredients_read_by="guess"))
+
+
+def test_a_recipe_cooked_before_the_migration_can_be_uncooked_safely(
+    alembic_config: Config,
+) -> None:
+    """Not from the data: its earlier verdict wasn't kept, so the one it has is."""
+    command.upgrade(alembic_config, "aa050194fec7")
+    _store_a_rated_recipe(verdict="regularly")
+    with create_engine().begin() as connection:
+        connection.execute(
+            text(
+                "INSERT INTO plan_recipes (recipe_id, added_at, cooked_at) "
+                "SELECT id, '2026-12-11 18:00:00', '2026-12-12 18:00:00' FROM recipes"
+            )
+        )
+
+    command.upgrade(alembic_config, "head")
+
+    with create_engine().connect() as connection:
+        before = connection.scalar(text("SELECT verdict_before FROM plan_recipes"))
+    assert before == "regularly"

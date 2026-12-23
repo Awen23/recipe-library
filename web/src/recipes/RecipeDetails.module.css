@@ -17,10 +17,11 @@
   font-size: 1rem;
 }
 
-/* Kept in view, so Close is always in reach. */
+/* Kept in view, and over the video, so Close is always in reach. */
 .top {
   position: sticky;
   top: 0;
+  z-index: 1;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -66,13 +67,41 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  margin-bottom: 0.75rem;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
 }
 
 .watch {
-  color: var(--green);
   font-weight: 600;
+}
+
+/* Starred: gold, not filled like a choice among others. */
+.actions > [data-star][aria-pressed='true'] {
+  border-color: var(--star);
+  background: var(--surface);
+  color: var(--star);
+}
+
+.edit {
+  margin-bottom: 0.5rem;
+}
+
+/* The same size as each other, whatever they are elsewhere. */
+.actions button {
+  font-size: 0.9rem;
+}
+
+@media (pointer: coarse) {
+  .top > button,
+  .actions button,
+  .edit {
+    min-height: 2.75rem;
+  }
+
+  .watch {
+    display: inline-block;
+    padding: 0.6rem 0;
+  }
 }
 
 .source {

@@ -14,6 +14,8 @@ const unsaved = new Map<number, string>()
 
 interface Props {
   recipe: Pick<RecipeSummaryResponse, 'id' | 'notes'>
+  /** Start in the box, when it was asked for. */
+  autoFocus?: boolean
 }
 
 /** My notes on a recipe, once I've cooked it or written some. Once shown, the
@@ -31,7 +33,7 @@ export function RecipeNotes({
 }
 
 /** The notes box, saved when I leave it or close the recipe. */
-export function NotesBox({ recipe }: Props) {
+export function NotesBox({ recipe, autoFocus }: Props) {
   const queryClient = useQueryClient()
   const id = useId()
   const { id: recipeId } = recipe
@@ -44,6 +46,11 @@ export function NotesBox({ recipe }: Props) {
     draft === undefined ? (recipe.notes ?? '') : null,
   )
   const box = useRef<HTMLTextAreaElement>(null)
+
+  // To add to what's there.
+  useEffect(() => {
+    if (autoFocus) box.current?.setSelectionRange(-1, -1)
+  }, [autoFocus])
 
   // Notes saved from another box for this recipe (its card's, or its details')
   // replace these, unless I'm writing here or these couldn't be saved.
@@ -87,6 +94,7 @@ export function NotesBox({ recipe }: Props) {
       <textarea
         ref={box}
         id={id}
+        autoFocus={autoFocus}
         defaultValue={shown}
         maxLength={MAX_LENGTH}
         placeholder="What wasn’t great, or what to change next time"

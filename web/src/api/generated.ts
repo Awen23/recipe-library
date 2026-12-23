@@ -32,6 +32,44 @@ export interface CountedRecipeResponse {
   verdict: Verdict | null;
 }
 
+export interface DoneShoppingBody {
+  keep: boolean;
+}
+
+export type Interest = typeof Interest[keyof typeof Interest];
+
+
+export const Interest = {
+  want_to_cook: 'want_to_cook',
+  curious: 'curious',
+  not_for_me: 'not_for_me',
+} as const;
+
+export interface PlannedRecipeResponse {
+  id: number;
+  name: string;
+  video_id: string;
+  video_title: string;
+  channel: string;
+  thumbnail_url: string;
+  embeddable: boolean;
+  start_seconds: number | null;
+  recipes_in_video: number;
+  interest: Interest | null;
+  verdict: Verdict | null;
+  starred: boolean;
+  notes: string | null;
+  has_ingredients: boolean;
+  added_at: string;
+  cooked_at: string | null;
+  shopped_at: string | null;
+}
+
+export interface DoneShoppingResponse {
+  done_at: string;
+  plan: PlannedRecipeResponse[];
+}
+
 export type ValidationErrorCtx = { [key: string]: unknown };
 
 export interface ValidationError {
@@ -46,14 +84,13 @@ export interface HTTPValidationError {
   detail?: ValidationError[];
 }
 
-export type Interest = typeof Interest[keyof typeof Interest];
-
-
-export const Interest = {
-  want_to_cook: 'want_to_cook',
-  curious: 'curious',
-  not_for_me: 'not_for_me',
-} as const;
+export interface IngredientsBody {
+  /**
+     * @maxItems 100
+     * @items.maxLength 200
+     */
+  lines: string[];
+}
 
 export interface InterestBody {
   interest: Interest | null;
@@ -88,27 +125,24 @@ export interface MonthCountResponse {
   videos: number;
 }
 
+export interface NameBody {
+  /**
+     * @minLength 1
+     * @maxLength 100
+     */
+  name: string;
+}
+
 export interface NotesBody {
   notes: string | null;
 }
 
-export interface PlannedRecipeResponse {
+export interface OwnItemResponse {
   id: number;
   name: string;
-  video_id: string;
-  video_title: string;
-  channel: string;
-  thumbnail_url: string;
-  embeddable: boolean;
-  start_seconds: number | null;
-  recipes_in_video: number;
-  interest: Interest | null;
-  verdict: Verdict | null;
-  starred: boolean;
-  notes: string | null;
-  has_ingredients: boolean;
-  added_at: string;
-  cooked_at: string | null;
+  amount: string;
+  ticked: boolean;
+  kept: boolean;
 }
 
 export interface RatingsResponse {
@@ -147,6 +181,12 @@ export interface RecipeDetailsResponse {
   method: LineResponse[] | null;
   source: Source | null;
   source_url: string | null;
+  ingredients_by_me: boolean;
+}
+
+export interface RecipeNameResponse {
+  id: number;
+  name: string;
 }
 
 export interface RecipeSummaryResponse {
@@ -164,6 +204,29 @@ export interface RecipeSummaryResponse {
   starred: boolean;
   notes: string | null;
   has_ingredients: boolean;
+}
+
+export interface RecipeUseResponse {
+  recipe_id: number;
+  name: string;
+  amount: string;
+}
+
+export interface ShoppingItemResponse {
+  ingredient_id: number;
+  name: string;
+  amount: string;
+  optional: boolean;
+  ticked: boolean;
+  recipes: RecipeUseResponse[];
+  merged: string[];
+}
+
+export interface ShoppingListResponse {
+  items: ShoppingItemResponse[];
+  own_items: OwnItemResponse[];
+  recipes: RecipeNameResponse[];
+  without_ingredients: RecipeNameResponse[];
 }
 
 export type Sort = typeof Sort[keyof typeof Sort];
@@ -211,6 +274,10 @@ export interface StatsResponse {
   saved_by_month: MonthCountResponse[];
   kinds: KindStatsResponse[];
   top_videos: TopVideoResponse[];
+}
+
+export interface TickedBody {
+  ticked: boolean;
 }
 
 export interface VerdictBody {
@@ -322,6 +389,31 @@ export const getRecipe = async (recipeId: number, options?: Parameters<typeof ap
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export const getWriteIngredientsUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/recipes/${recipeId}/ingredients`
+}
+
+/**
+ * Write the ingredient list of a recipe that came without one, or change it. No
+ * lines clears it. Answers with the recipe.
+ * @summary Write Ingredients
+ */
+export const writeIngredients = async (recipeId: number,
+    ingredientsBody: IngredientsBody, options?: Parameters<typeof apiFetch>[1]): Promise<RecipeDetailsResponse> => {
+
+  return apiFetch<RecipeDetailsResponse>(getWriteIngredientsUrl(recipeId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', ingredientsBody, options?.headers)
   }
 );}
 
@@ -492,7 +584,8 @@ export const getAddToPlanUrl = (recipeId: number,) => {
 }
 
 /**
- * Put a recipe on the plan, if it isn't on it already. Answers with the plan.
+ * Put a recipe on the plan, if it isn't on it already, or plan a cooked one
+ * again. Answers with the plan.
  * @summary Add To Plan
  */
 export const addToPlan = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
@@ -542,7 +635,8 @@ export const getSetCookedUrl = (recipeId: number,) => {
 }
 
 /**
- * Mark a recipe on the plan cooked, or not. Answers with the plan.
+ * Mark a recipe on the plan cooked, or not after all, which puts back the
+ * verdict it had before. Answers with the plan.
  * @summary Set Cooked
  */
 export const setCooked = async (recipeId: number,
@@ -552,6 +646,31 @@ export const setCooked = async (recipeId: number,
   {
     ...options,
     ...jsonRequestOptions('PATCH', cookedBody, options?.headers)
+  }
+);}
+
+
+
+export const getRestoreToPlanUrl = (recipeId: number,) => {
+
+
+
+
+  return `/api/plan/recipes/${recipeId}/restore`
+}
+
+/**
+ * Undo taking a recipe off the plan. Answers with the plan.
+ * @summary Restore To Plan
+ */
+export const restoreToPlan = async (recipeId: number, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getRestoreToPlanUrl(recipeId),
+  {
+    ...options,
+    method: 'POST'
+
+
   }
 );}
 
@@ -572,6 +691,254 @@ export const getClearCookedUrl = () => {
 export const clearCooked = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
 
   return apiFetch<PlannedRecipeResponse[]>(getClearCookedUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getGetShoppingUrl = () => {
+
+
+
+
+  return `/api/shopping`
+}
+
+/**
+ * What to buy for the planned recipes not shopped for or cooked yet.
+ * @summary Get Shopping
+ */
+export const getShopping = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getGetShoppingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getSetTickUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/shopping/ticks/${ingredientId}`
+}
+
+/**
+ * Tick an ingredient as one I don't need to buy. Answers with the list.
+ * @summary Set Tick
+ */
+export const setTick = async (ingredientId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getSetTickUrl(ingredientId),
+  {
+    ...options,
+    method: 'PUT'
+
+
+  }
+);}
+
+
+
+export const getRemoveTickUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/shopping/ticks/${ingredientId}`
+}
+
+/**
+ * Untick an ingredient. Answers with the list.
+ * @summary Remove Tick
+ */
+export const removeTick = async (ingredientId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getRemoveTickUrl(ingredientId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getAddOwnItemUrl = () => {
+
+
+
+
+  return `/api/shopping/items`
+}
+
+/**
+ * Put something that isn't from a recipe on the list. Answers with the list.
+ * @summary Add Own Item
+ */
+export const addOwnItem = async (nameBody: NameBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getAddOwnItemUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', nameBody, options?.headers)
+  }
+);}
+
+
+
+export const getTickOwnItemUrl = (itemId: number,) => {
+
+
+
+
+  return `/api/shopping/items/${itemId}`
+}
+
+/**
+ * Tick something I added, or untick it. Answers with the list.
+ * @summary Tick Own Item
+ */
+export const tickOwnItem = async (itemId: number,
+    tickedBody: TickedBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getTickOwnItemUrl(itemId),
+  {
+    ...options,
+    ...jsonRequestOptions('PATCH', tickedBody, options?.headers)
+  }
+);}
+
+
+
+export const getRemoveOwnItemUrl = (itemId: number,) => {
+
+
+
+
+  return `/api/shopping/items/${itemId}`
+}
+
+/**
+ * Take something I added off the list. Answers with the list.
+ * @summary Remove Own Item
+ */
+export const removeOwnItem = async (itemId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getRemoveOwnItemUrl(itemId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getDoneShoppingUrl = () => {
+
+
+
+
+  return `/api/shopping/done`
+}
+
+/**
+ * Finish the shop: mark its recipes as shopped for, and start the next list with
+ * what isn't ticked, or empty. Answers with the plan, and when, to undo it by.
+ * @summary Done Shopping
+ */
+export const doneShopping = async (doneShoppingBody: DoneShoppingBody, options?: Parameters<typeof apiFetch>[1]): Promise<DoneShoppingResponse> => {
+
+  return apiFetch<DoneShoppingResponse>(getDoneShoppingUrl(),
+  {
+    ...options,
+    ...jsonRequestOptions('POST', doneShoppingBody, options?.headers)
+  }
+);}
+
+
+
+export const getUndoDoneShoppingUrl = (doneAt: string,) => {
+
+
+
+
+  return `/api/shopping/done/${doneAt}`
+}
+
+/**
+ * Undo the "Done shopping" made then, bringing back its list and ticks. Answers
+ * with the plan.
+ * @summary Undo Done Shopping
+ */
+export const undoDoneShopping = async (doneAt: string, options?: Parameters<typeof apiFetch>[1]): Promise<PlannedRecipeResponse[]> => {
+
+  return apiFetch<PlannedRecipeResponse[]>(getUndoDoneShoppingUrl(doneAt),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getMergeIngredientUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/ingredients/${ingredientId}/merge`
+}
+
+/**
+ * Show an ingredient on the list under another name: merged into the one with
+ * that name, made if there isn't one. Answers with the list.
+ * @summary Merge Ingredient
+ */
+export const mergeIngredient = async (ingredientId: number,
+    nameBody: NameBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getMergeIngredientUrl(ingredientId),
+  {
+    ...options,
+    ...jsonRequestOptions('PUT', nameBody, options?.headers)
+  }
+);}
+
+
+
+export const getUnmergeIngredientsUrl = (ingredientId: number,) => {
+
+
+
+
+  return `/api/ingredients/${ingredientId}/merge`
+}
+
+/**
+ * Undo the merges into an ingredient on the list, so each shows under the name
+ * it was read as. Answers with the list.
+ * @summary Unmerge Ingredients
+ */
+export const unmergeIngredients = async (ingredientId: number, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingListResponse> => {
+
+  return apiFetch<ShoppingListResponse>(getUnmergeIngredientsUrl(ingredientId),
   {
     ...options,
     method: 'DELETE'

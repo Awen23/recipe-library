@@ -13,10 +13,10 @@ from typing import Annotated, Any, TypedDict
 from dotenv import load_dotenv
 from fastapi import APIRouter, Depends, FastAPI, Query, Request
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import Engine
 
-from recipes import storage
+from recipes import hand_written, shopping, storage
 from recipes.models import (
     Interest,
     Line,
@@ -185,6 +185,7 @@ class RecipeSummaryResponse(BaseModel):
 class PlannedRecipeResponse(RecipeSummaryResponse):
     added_at: datetime  # UTC
     cooked_at: datetime | None  # UTC; null until cooked since it was added
+    shopped_at: datetime | None  # UTC; null while it's to shop for
 
     @classmethod
     def all_of(cls, plan: list[PlannedRecipe]) -> list[PlannedRecipeResponse]:
@@ -193,6 +194,7 @@ class PlannedRecipeResponse(RecipeSummaryResponse):
                 **RecipeSummaryResponse.of(planned.summary).model_dump(),
                 added_at=planned.added_at,
                 cooked_at=planned.cooked_at,
+                shopped_at=planned.shopped_at,
             )
             for planned in plan
         ]
@@ -200,6 +202,75 @@ class PlannedRecipeResponse(RecipeSummaryResponse):
 
 class CookedBody(BaseModel):
     cooked: bool
+
+
+class ReadFromModel(BaseModel):
+    """A response read from a dataclass of `models`, its fields named alike."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class NameBody(BaseModel):
+    name: Annotated[
+        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)
+    ]
+
+
+class TickedBody(BaseModel):
+    ticked: bool
+
+
+class DoneShoppingBody(BaseModel):
+    keep: bool  # whether what isn't ticked stays on the list for next time
+
+
+class DoneShoppingResponse(BaseModel):
+    done_at: datetime  # UTC
+    plan: list[PlannedRecipeResponse]
+
+
+class IngredientsBody(BaseModel):
+    # One ingredient each. Blank lines are dropped.
+    lines: Annotated[
+        list[Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)]],
+        Field(max_length=100),
+    ]
+
+
+class RecipeUseResponse(ReadFromModel):
+    recipe_id: int
+    name: str
+    amount: str  # as the list writes it, "3 cloves"; blank when none is given
+
+
+class ShoppingItemResponse(ReadFromModel):
+    ingredient_id: int  # the one the list shows, merged or not
+    name: str
+    amount: str  # "7 cloves", "1 tin (400 g) + 200 g"; blank when none is given
+    optional: bool  # every recipe that uses it says it's optional
+    ticked: bool  # I don't need to buy it
+    recipes: list[RecipeUseResponse]
+    merged: list[str]  # the names merged into it, as they were read
+
+
+class RecipeNameResponse(ReadFromModel):
+    id: int
+    name: str
+
+
+class OwnItemResponse(ReadFromModel):
+    id: int
+    name: str
+    amount: str  # what a kept ingredient's was; blank for what I typed
+    ticked: bool
+    kept: bool  # left from the last shop
+
+
+class ShoppingListResponse(ReadFromModel):
+    items: list[ShoppingItemResponse]  # by name
+    own_items: list[OwnItemResponse]  # not from a recipe on the list, by name
+    recipes: list[RecipeNameResponse]  # the planned recipes it's for
+    without_ingredients: list[RecipeNameResponse]  # those with none read
 
 
 class LineResponse(BaseModel):
@@ -218,6 +289,7 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
     method: list[LineResponse] | None
     source: Source | None
     source_url: str | None  # the page they came from, or the page to look at
+    ingredients_by_me: bool  # whether I wrote the ingredients
 
     @classmethod
     def from_details(cls, details: RecipeDetails) -> RecipeDetailsResponse:
@@ -227,6 +299,7 @@ class RecipeDetailsResponse(RecipeSummaryResponse):
             method=LineResponse.all_of(details.method),
             source=details.source,
             source_url=details.source_url,
+            ingredients_by_me=details.ingredients_by_me,
         )
 
 
@@ -238,12 +311,6 @@ class StatsFilters(BaseModel):
 
     include_curious: bool = False
     include_unrated: bool = True
-
-
-class ReadFromModel(BaseModel):
-    """A response read from a dataclass of `models`, its fields named alike."""
-
-    model_config = ConfigDict(from_attributes=True)
 
 
 class InterestCountResponse(ReadFromModel):
@@ -339,6 +406,21 @@ def get_recipe(recipe_id: int, engine: DatabaseEngine) -> RecipeDetailsResponse:
     return RecipeDetailsResponse.from_details(storage.get_recipe(engine, recipe_id))
 
 
+@api.put(
+    "/recipes/{recipe_id}/ingredients",
+    responses=NOT_FOUND
+    | {409: {"description": "The recipe came with its own ingredient list."}},
+)
+def write_ingredients(
+    recipe_id: int, body: IngredientsBody, engine: DatabaseEngine
+) -> RecipeDetailsResponse:
+    """Write the ingredient list of a recipe that came without one, or change it. No
+    lines clears it. Answers with the recipe."""
+    lines = [Line(line) for line in body.lines if line]
+    storage.write_ingredients(engine, recipe_id, lines, hand_written.read_lines(lines))
+    return get_recipe(recipe_id, engine)
+
+
 @api.get("/stats")
 def get_stats(
     filters: Annotated[StatsFilters, Query()], engine: DatabaseEngine
@@ -395,7 +477,8 @@ def get_plan(engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
 
 @api.put("/plan/recipes/{recipe_id}", responses=NOT_FOUND)
 def add_to_plan(recipe_id: int, engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
-    """Put a recipe on the plan, if it isn't on it already. Answers with the plan."""
+    """Put a recipe on the plan, if it isn't on it already, or plan a cooked one
+    again. Answers with the plan."""
     storage.add_to_plan(engine, recipe_id)
     return get_plan(engine)
 
@@ -409,14 +492,29 @@ def remove_from_plan(
     return get_plan(engine)
 
 
+NOT_PLANNED: dict[int | str, dict[str, Any]] = {
+    404: {"description": "No recipe has this ID, or it isn't planned."}
+}
+
+
+@api.post("/plan/recipes/{recipe_id}/restore", responses=NOT_PLANNED)
+def restore_to_plan(
+    recipe_id: int, engine: DatabaseEngine
+) -> list[PlannedRecipeResponse]:
+    """Undo taking a recipe off the plan. Answers with the plan."""
+    storage.restore_to_plan(engine, recipe_id)
+    return get_plan(engine)
+
+
 @api.patch(
     "/plan/recipes/{recipe_id}",
-    responses={404: {"description": "No recipe has this ID, or it isn't planned."}},
+    responses=NOT_PLANNED,
 )
 def set_cooked(
     recipe_id: int, body: CookedBody, engine: DatabaseEngine
 ) -> list[PlannedRecipeResponse]:
-    """Mark a recipe on the plan cooked, or not. Answers with the plan."""
+    """Mark a recipe on the plan cooked, or not after all, which puts back the
+    verdict it had before. Answers with the plan."""
     storage.set_cooked(engine, recipe_id, body.cooked)
     return get_plan(engine)
 
@@ -426,6 +524,99 @@ def clear_cooked(engine: DatabaseEngine) -> list[PlannedRecipeResponse]:
     """Take the cooked recipes off the plan. Answers with the plan."""
     storage.clear_cooked(engine)
     return get_plan(engine)
+
+
+@api.get("/shopping")
+def get_shopping(engine: DatabaseEngine) -> ShoppingListResponse:
+    """What to buy for the planned recipes not shopped for or cooked yet."""
+    return ShoppingListResponse.model_validate(shopping.current_list(engine))
+
+
+NO_INGREDIENT: dict[int | str, dict[str, Any]] = {
+    404: {"description": "No ingredient has this ID."}
+}
+
+
+@api.put("/shopping/ticks/{ingredient_id}", responses=NO_INGREDIENT)
+def set_tick(ingredient_id: int, engine: DatabaseEngine) -> ShoppingListResponse:
+    """Tick an ingredient as one I don't need to buy. Answers with the list."""
+    storage.set_tick(engine, ingredient_id)
+    return get_shopping(engine)
+
+
+@api.delete("/shopping/ticks/{ingredient_id}", responses=NO_INGREDIENT)
+def remove_tick(ingredient_id: int, engine: DatabaseEngine) -> ShoppingListResponse:
+    """Untick an ingredient. Answers with the list."""
+    storage.remove_tick(engine, ingredient_id)
+    return get_shopping(engine)
+
+
+NO_ITEM: dict[int | str, dict[str, Any]] = {
+    404: {"description": "Nothing I added to the list has this ID."}
+}
+
+
+@api.post("/shopping/items")
+def add_own_item(body: NameBody, engine: DatabaseEngine) -> ShoppingListResponse:
+    """Put something that isn't from a recipe on the list. Answers with the list."""
+    storage.add_own_item(engine, body.name)
+    return get_shopping(engine)
+
+
+@api.patch("/shopping/items/{item_id}", responses=NO_ITEM)
+def tick_own_item(
+    item_id: int, body: TickedBody, engine: DatabaseEngine
+) -> ShoppingListResponse:
+    """Tick something I added, or untick it. Answers with the list."""
+    storage.tick_own_item(engine, item_id, body.ticked)
+    return get_shopping(engine)
+
+
+@api.delete("/shopping/items/{item_id}")
+def remove_own_item(item_id: int, engine: DatabaseEngine) -> ShoppingListResponse:
+    """Take something I added off the list. Answers with the list."""
+    storage.remove_own_item(engine, item_id)
+    return get_shopping(engine)
+
+
+@api.post("/shopping/done")
+def done_shopping(
+    body: DoneShoppingBody, engine: DatabaseEngine
+) -> DoneShoppingResponse:
+    """Finish the shop: mark its recipes as shopped for, and start the next list with
+    what isn't ticked, or empty. Answers with the plan, and when, to undo it by."""
+    done_at = shopping.done_shopping(engine, keep=body.keep)
+    return DoneShoppingResponse(done_at=done_at, plan=get_plan(engine))
+
+
+@api.delete("/shopping/done/{done_at}")
+def undo_done_shopping(
+    done_at: datetime, engine: DatabaseEngine
+) -> list[PlannedRecipeResponse]:
+    """Undo the "Done shopping" made then, bringing back its list and ticks. Answers
+    with the plan."""
+    storage.undo_done_shopping(engine, done_at)
+    return get_plan(engine)
+
+
+@api.put("/ingredients/{ingredient_id}/merge", responses=NO_INGREDIENT)
+def merge_ingredient(
+    ingredient_id: int, body: NameBody, engine: DatabaseEngine
+) -> ShoppingListResponse:
+    """Show an ingredient on the list under another name: merged into the one with
+    that name, made if there isn't one. Answers with the list."""
+    storage.merge_ingredient(engine, ingredient_id, body.name)
+    return get_shopping(engine)
+
+
+@api.delete("/ingredients/{ingredient_id}/merge", responses=NO_INGREDIENT)
+def unmerge_ingredients(
+    ingredient_id: int, engine: DatabaseEngine
+) -> ShoppingListResponse:
+    """Undo the merges into an ingredient on the list, so each shows under the name
+    it was read as. Answers with the list."""
+    storage.unmerge_ingredients(engine, ingredient_id)
+    return get_shopping(engine)
 
 
 @app.exception_handler(storage.NoSuchRecipeError)
@@ -439,6 +630,32 @@ def not_on_plan(_request: Request, error: storage.NotOnPlanError) -> JSONRespons
     return JSONResponse(
         {"detail": f"The recipe with the ID {error} isn't on the plan."},
         status_code=404,
+    )
+
+
+@app.exception_handler(storage.NoSuchIngredientError)
+def no_such_ingredient(
+    _request: Request, error: storage.NoSuchIngredientError
+) -> JSONResponse:
+    return JSONResponse(
+        {"detail": f"No ingredient has the ID {error}."}, status_code=404
+    )
+
+
+@app.exception_handler(storage.NoSuchItemError)
+def no_such_item(_request: Request, error: storage.NoSuchItemError) -> JSONResponse:
+    return JSONResponse(
+        {"detail": f"Nothing on the list has the ID {error}."}, status_code=404
+    )
+
+
+@app.exception_handler(storage.HasIngredientsError)
+def has_ingredients(
+    _request: Request, error: storage.HasIngredientsError
+) -> JSONResponse:
+    return JSONResponse(
+        {"detail": f"The recipe with the ID {error} came with its ingredients."},
+        status_code=409,
     )
 
 

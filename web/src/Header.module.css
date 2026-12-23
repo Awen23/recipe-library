@@ -42,8 +42,10 @@
   font-size: 0.85rem;
 }
 
+/* Wraps on the narrowest phones. */
 .nav {
   display: flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
@@ -94,5 +96,18 @@
 
   .tagline {
     display: none;
+  }
+}
+
+/* So every page fits on one line. */
+@media (width < 22rem) {
+  .link {
+    padding-inline: 0.45rem;
+  }
+}
+
+@media (pointer: coarse) {
+  .link {
+    min-height: 2.5rem;
   }
 }

@@ -8,7 +8,7 @@ import {
   type PlannedRecipeResponse,
   type RecipeSummaryResponse,
   removeFromPlan,
-  setCooked,
+  restoreToPlan,
 } from '../api/generated'
 import { recipeKeys } from '../recipes/recipeKeys'
 
@@ -52,9 +52,9 @@ export function usePlanFailedSince(since: number): boolean {
 
 /** A change to the plan. */
 export type PlanChange =
-  | { add: RecipeSummaryResponse }
+  | { add: RecipeSummaryResponse } // or, if it's cooked, plan it again
   | { remove: number }
-  | { cook: number; cooked: boolean }
+  | { restore: PlannedRecipeResponse } // undo taking it off
   | { clearCooked: true }
 
 /** Change the plan. It shows at once, and the API answers with the plan. */
@@ -74,8 +74,8 @@ export function useChangePlan() {
         ? addToPlan(change.add.id)
         : 'remove' in change
           ? removeFromPlan(change.remove)
-          : 'cook' in change
-            ? setCooked(change.cook, { cooked: change.cooked })
+          : 'restore' in change
+            ? restoreToPlan(change.restore.id)
             : clearCooked(),
     onMutate: async (change) => {
       const madeAt = Date.now()
@@ -89,6 +89,7 @@ export function useChangePlan() {
     onSuccess: (plan, _change, context) => {
       if (failedAt && context && context.madeAt > failedAt) setFailedAt(0)
       if (isLatest()) queryClient.setQueryData(queryKey, plan)
+      void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
     },
     onError: () => {
       setFailedAt(Date.now())
@@ -101,15 +102,17 @@ function changed(plan: Plan, change: PlanChange): Plan {
   const now = new Date().toISOString()
   if ('add' in change) {
     const { add } = change
-    if (plan.some((r) => r.id === add.id)) return plan
-    return [...plan, { ...add, added_at: now, cooked_at: null }]
+    if (plan.some((r) => r.id === add.id && !r.cooked_at)) return plan
+    return [
+      ...plan.filter((r) => r.id !== add.id),
+      { ...add, added_at: now, cooked_at: null, shopped_at: null },
+    ]
   }
   if ('remove' in change) return plan.filter((r) => r.id !== change.remove)
-  if ('cook' in change) {
-    return plan.map((r) =>
-      r.id !== change.cook
-        ? r
-        : { ...r, cooked_at: change.cooked ? (r.cooked_at ?? now) : null },
+  if ('restore' in change) {
+    const { restore } = change
+    return [...plan.filter((r) => r.id !== restore.id), restore].sort((a, b) =>
+      a.added_at.localeCompare(b.added_at),
     )
   }
   return plan.filter((r) => !r.cooked_at)

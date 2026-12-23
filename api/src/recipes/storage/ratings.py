@@ -34,10 +34,9 @@ def set_verdict(
     Returns its ratings. A verdict also marks the recipe cooked if it's on the plan."""
     now = now or utc_now()
     with engine.begin() as connection:
-        ratings = _rate_in(connection, recipe_id, {"verdict": verdict}, now)
         if verdict is not None:
             cook_if_planned(connection, recipe_id, now)
-    return ratings
+        return _rate_in(connection, recipe_id, {"verdict": verdict}, now)
 
 
 def set_notes(

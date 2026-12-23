@@ -74,6 +74,17 @@ While building, occasionally give me a small challenge to write a piece by hand:
 ### Spec first
 Plan every non-trivial step against `docs/SPEC.md` before writing code. Things we discuss and defer go in its "Later" section.
 
+### User flows first
+Before building anything I'll use, have a subagent walk through the user stories step by step, from start to finish and including when things go wrong, to find flows that are missing or dead-end. Show me the important gaps with the plan, before any code.
+
+### UI/UX checks
+After each step that changes the UI, have a fresh subagent use it at phone and desktop width, and review the UI/UX as well as the code. It asks of every button and piece of text:
+- Who needs this here, at this moment? If nobody, it goes.
+- Does it do something different from what's beside it?
+- Does it make sense in every state, including straight after it's tapped?
+
+Fix what it finds before the next step.
+
 ### Branches and PRs
 - One branch and one PR per step in the spec.
 - **I create every PR myself. Never open one.** You can draft the description for me to rework.

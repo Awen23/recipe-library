@@ -1,21 +1,27 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { getRouteApi, useRouter } from '@tanstack/react-router'
-import { useEffect, useId, useRef } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 
 import { ApiError } from '../api/fetch'
 import type { LineResponse, RecipeDetailsResponse } from '../api/generated'
+import { CookMenu } from '../plan/CookMenu'
 import { PlanToggle } from '../plan/PlanToggle'
-import { RatingControls } from './RatingControls'
+import { usePlan } from '../plan/usePlan'
+import { RateMenu } from './RateMenu'
 import { RecipeNotes } from './RecipeNotes'
 import styles from './RecipeDetails.module.css'
 import { recipeKeys } from './recipeKeys'
 import { useRecipe } from './useRecipe'
+import { draftOf } from './ingredientDrafts'
 import { ExternalLink } from './ExternalLink'
+import { StarButton } from './StarButton'
 import { VideoPlayer } from './VideoPlayer'
 import { WatchLink } from './WatchLink'
+import { WriteIngredients } from './WriteIngredients'
 
 const libraryRecipe = getRouteApi('/_library/recipes/$id')
 const planRecipe = getRouteApi('/plan/recipes/$id')
+const shoppingRecipe = getRouteApi('/shopping/recipes/$id')
 const statsRecipe = getRouteApi('/stats/recipes/$id')
 
 /** A recipe opened over the library. */
@@ -26,6 +32,11 @@ export function LibraryRecipe() {
 /** A recipe opened over the plan. */
 export function PlanRecipe() {
   return <RecipeDetails id={planRecipe.useParams().id} over="/plan" />
+}
+
+/** A recipe opened over the shopping list. */
+export function ShoppingRecipe() {
+  return <RecipeDetails id={shoppingRecipe.useParams().id} over="/shopping" />
 }
 
 /** A recipe opened over the stats. */
@@ -48,7 +59,7 @@ export function StatsRecipe() {
 interface Props {
   id: number
   /** The page it's opened over, kept behind it. */
-  over: '/' | '/plan' | '/stats'
+  over: '/' | '/plan' | '/shopping' | '/stats'
 }
 
 /** A recipe's ingredients and method, in a dialog over a page. */
@@ -129,6 +140,7 @@ function errorText(error: Error): string {
 }
 
 function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
+  const plan = usePlan((plan) => plan.find((r) => r.id === recipe.id) ?? null)
   return (
     <>
       {recipe.embeddable ? (
@@ -137,32 +149,72 @@ function Details({ recipe }: { recipe: RecipeDetailsResponse }) {
         <img className={styles.thumbnail} src={recipe.thumbnail_url} alt="" />
       )}
       <p className={styles.muted}>
-        {recipe.channel} · {recipe.video_title}
-      </p>
-      <div className={styles.actions}>
+        {recipe.channel} ·{' '}
         <WatchLink className={styles.watch} recipe={recipe} />
-        <PlanToggle recipe={recipe} />
-      </div>
+      </p>
       <div className={styles.rating}>
-        <RatingControls recipe={recipe} />
+        {plan.data ? (
+          <CookMenu recipe={plan.data} canTakeOff={false} />
+        ) : (
+          <RateMenu recipe={recipe} disabled={plan.isPending} />
+        )}
+        <div className={styles.actions}>
+          <PlanToggle key={recipe.id} recipe={recipe} look="page" />
+          <StarButton recipe={recipe} />
+        </div>
         <RecipeNotes key={recipe.id} recipe={recipe} />
       </div>
-      {recipe.ingredients ? (
-        <>
-          <h3>Ingredients</h3>
-          <Lines lines={recipe.ingredients} />
-          <Source recipe={recipe} />
-        </>
-      ) : (
-        <p className={styles.muted}>
-          No ingredient list was found with the video.{' '}
-          <Source recipe={recipe} />
-        </p>
-      )}
+      <Ingredients key={recipe.id} recipe={recipe} />
       {recipe.method && (
         <>
           <h3>Method</h3>
           <Lines lines={recipe.method} ordered />
+        </>
+      )}
+    </>
+  )
+}
+
+/** The ingredients, or where to write them when none came with the video. */
+function Ingredients({ recipe }: { recipe: RecipeDetailsResponse }) {
+  // One I'd started changing opens where I left it.
+  const [writing, setWriting] = useState<boolean | 'done'>(
+    recipe.ingredients_by_me && draftOf(recipe.id) !== null,
+  )
+  const done = () => setWriting('done')
+  if (!recipe.ingredients) {
+    return (
+      <>
+        <h3>Ingredients</h3>
+        <p className={styles.muted}>
+          No list was found with the video. <Source recipe={recipe} /> Write one
+          here for your shopping list.
+        </p>
+        <WriteIngredients recipe={recipe} onDone={done} />
+      </>
+    )
+  }
+  return (
+    <>
+      <h3>Ingredients</h3>
+      {writing === true ? (
+        <WriteIngredients recipe={recipe} onDone={done} />
+      ) : (
+        <>
+          <Lines lines={recipe.ingredients} />
+          {recipe.ingredients_by_me ? (
+            <button
+              type="button"
+              className={styles.edit}
+              // Takes focus from the button that saved them.
+              autoFocus={writing === 'done'}
+              onClick={() => setWriting(true)}
+            >
+              Edit ingredients
+            </button>
+          ) : (
+            <Source recipe={recipe} />
+          )}
         </>
       )}
     </>

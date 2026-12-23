@@ -15,7 +15,8 @@
     "notes": null,
     "has_ingredients": true,
     "added_at": "2026-12-11T18:00:00",
-    "cooked_at": null
+    "cooked_at": null,
+    "shopped_at": null
   },
   {
     "id": 7,
@@ -33,7 +34,8 @@
     "notes": null,
     "has_ingredients": true,
     "added_at": "2026-12-11T18:01:00",
-    "cooked_at": "2026-12-12T19:30:00"
+    "cooked_at": "2026-12-12T19:30:00",
+    "shopped_at": null
   },
   {
     "id": 14,
@@ -51,6 +53,7 @@
     "notes": null,
     "has_ingredients": true,
     "added_at": "2026-12-11T18:02:00",
-    "cooked_at": null
+    "cooked_at": null,
+    "shopped_at": null
   }
 ]

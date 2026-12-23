@@ -9,6 +9,7 @@ from typing import Literal
 
 from recipes.ai import VideoText
 from recipes.recipe_data import PageRecipe
+from recipes.units import SizeUnit, Unit
 
 # How interested I am in a recipe before I've cooked it. "Not for me" hides it from
 # the library.
@@ -65,6 +66,7 @@ class PlannedRecipe:
     summary: RecipeSummary
     added_at: datetime
     cooked_at: datetime | None  # None until I've cooked it since adding it
+    shopped_at: datetime | None  # None while it's to shop for
 
 
 @dataclass(frozen=True)
@@ -163,6 +165,7 @@ class RecipeDetails:
     method: list[Line] | None
     source: Source | None
     source_url: str | None
+    ingredients_by_me: bool  # whether I wrote `ingredients` myself
 
 
 @dataclass(frozen=True)
@@ -205,3 +208,90 @@ class Details:
     ingredients: list[Line] | None = None  # None for a page that's a place to look
     method: list[Line] | None = None
     confidence: int | None = None  # 0-100, when AI decided
+
+
+@dataclass(frozen=True)
+class IngredientReading:
+    """One ingredient a recipe's ingredient line was read as. A line can hold
+    several ("salt + pepper"), or none (a heading)."""
+
+    line: int  # its place in the recipe's `ingredients`
+    name: str  # in UK English, as it's bought: "Garlic", not "minced garlic"
+    amount: float | None = None
+    max_amount: float | None = None  # the top of a range: "2-3 tbsp"
+    unit: Unit | None = None
+    size: float | None = None  # a tin's or pack's: "1 x 400 g tin"
+    size_unit: SizeUnit | None = None
+    optional: bool = False  # "to serve", "for garnish"
+
+
+@dataclass(frozen=True)
+class RecipeToRead:
+    """A recipe whose ingredient lines haven't been read yet."""
+
+    id: int
+    name: str
+    lines: list[Line]
+
+
+@dataclass(frozen=True)
+class ShoppingLine:
+    """One ingredient of a recipe to shop for, as the shopping list adds it up."""
+
+    recipe_id: int
+    recipe_name: str
+    added_at: datetime  # when the recipe was planned
+    ingredient_id: int  # the one the list shows it as, merged or not
+    name: str  # that one's name
+    read_as: str  # the name it was read as, which differs once it's merged
+    amount: float | None
+    max_amount: float | None
+    unit: Unit | None
+    size: float | None
+    size_unit: SizeUnit | None
+    optional: bool
+
+
+@dataclass(frozen=True)
+class RecipeUse:
+    """How much of an ingredient one recipe needs."""
+
+    recipe_id: int
+    name: str
+    amount: str  # as written on the list, "3 cloves"; blank when the line gives none
+
+
+@dataclass(frozen=True)
+class ShoppingItem:
+    """One line of the shopping list: an ingredient, with every recipe's amount
+    added up."""
+
+    ingredient_id: int
+    name: str
+    amount: str  # "7 cloves", "1 tin (400 g) + 200 g"; blank when none is given
+    optional: bool  # every recipe that uses it says it's optional
+    ticked: bool
+    recipes: list[RecipeUse]
+    merged: list[str]  # the names merged into it, as they were read
+
+
+@dataclass(frozen=True)
+class OwnItem:
+    """Something on the shopping list that isn't from a recipe on it."""
+
+    id: int
+    name: str
+    amount: str  # what a kept ingredient's was; blank for what I typed
+    ticked: bool
+    kept: bool  # left from the last shop
+
+
+@dataclass(frozen=True)
+class ShoppingList:
+    """What to buy: for the planned recipes not shopped for or cooked yet, and what
+    I've added myself."""
+
+    items: list[ShoppingItem]  # by name
+    own_items: list[OwnItem]  # by name
+    recipes: list[RecipeName]  # the recipes it's for
+    without_ingredients: list[RecipeName]  # those with no ingredient lines read
