@@ -1,5 +1,5 @@
 .heading {
-  margin: 0;
+  margin: 0.5rem 0 1rem;
   font-size: 1.6rem;
 }
 
@@ -11,37 +11,9 @@
   margin-top: 2rem;
 }
 
-.top {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
-  margin: 0.5rem 0 1rem;
-}
-
 .subheading {
   margin: 0 0 0.75rem;
   font-size: 1.2rem;
-}
-
-.again {
-  padding: 0.3rem 0.6rem;
-  font-size: 0.8rem;
-  white-space: nowrap;
-}
-
-.again[aria-pressed='true'] {
-  border-color: var(--accent);
-  background: var(--surface);
-  color: var(--accent);
-  font-weight: 600;
-}
-
-@media (pointer: coarse) {
-  .again {
-    min-height: 2.75rem;
-  }
 }
 
 /* Like the library's filters: folded away once there's a plan. */
@@ -62,14 +34,33 @@
   padding: 0.25rem 0.9rem 0.9rem;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
+summary.subheading {
+  font-weight: 700;
+  cursor: pointer;
 }
 
-.shop {
+.clear {
+  margin-top: 0.75rem;
+}
+
+.takenOff {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px dashed var(--border);
+  border-radius: 0.75rem;
   color: var(--muted);
-  font-size: 0.8rem;
-  white-space: nowrap;
+}
+
+.takenOff p {
+  margin: 0;
+}
+
+@media (pointer: coarse) {
+  .takenOff > button,
+  .clear {
+    min-height: 2.75rem;
+  }
 }

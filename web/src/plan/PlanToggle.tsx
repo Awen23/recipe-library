@@ -1,70 +1,69 @@
-import type { RecipeSummaryResponse } from '../api/generated'
+import { useState } from 'react'
+
+import type {
+  PlannedRecipeResponse,
+  RecipeSummaryResponse,
+} from '../api/generated'
 import styles from './PlanToggle.module.css'
 import { useChangePlan, usePlan } from './usePlan'
 
 interface Props {
   recipe: RecipeSummaryResponse
-  className?: string
-  /** A "+" (or "✓" once on the plan) as small as the star, for cards. */
-  compact?: boolean
+  /** How it looks: an icon as small as the star, for the library's cards; short
+   * words, for a row of a list; or words that say what a tap does. */
+  look: 'icon' | 'row' | 'page'
   /** Whether it says itself when a change couldn't be saved, or the page does. */
   showError?: boolean
 }
 
 /** Put a recipe on the plan, or take it off. */
-export function PlanToggle({
-  recipe,
-  className,
-  compact,
-  showError = true,
-}: Props) {
-  const planned = usePlan((plan) => plan.some((r) => r.id === recipe.id))
+export function PlanToggle({ recipe, look, showError = true }: Props) {
+  const plan = usePlan((plan) => plan.find((r) => r.id === recipe.id) ?? null)
   const change = useChangePlan()
-  const onPlan = !!planned.data
+  const planned = plan.data
+  // On its own page, putting it back undoes taking it off, so one I've shopped for
+  // isn't to shop for again. Cards stay shown too long for that to be sure.
+  const [takenOff, setTakenOff] = useState<PlannedRecipeResponse>()
+  const tap = () => {
+    if (planned) {
+      change.mutate({ remove: recipe.id })
+      setTakenOff(look === 'page' ? planned : undefined)
+    } else {
+      change.mutate(takenOff ? { restore: takenOff } : { add: recipe })
+    }
+  }
   return (
-    <span
-      className={[compact ? styles.compact : styles.toggle, className]
-        .filter(Boolean)
-        .join(' ')}
-    >
+    <span className={look === 'icon' ? styles.compact : styles.toggle}>
       {/* Named for what a tap does, which changes, so not a pressed toggle. */}
       <button
         type="button"
-        data-planned={onPlan}
+        data-planned={look !== 'page' && !!planned}
         // An icon alone, so its words show on hover too.
         title={
-          compact
-            ? onPlan
+          look === 'icon'
+            ? planned
               ? 'On the plan (tap to take it off)'
               : 'Add to plan'
             : undefined
         }
         aria-label={
-          onPlan
+          planned
             ? `On the plan: ${recipe.name}. Take it off`
             : `Add to plan: ${recipe.name}`
         }
         // Until the plan has loaded, it isn't known which this is.
-        disabled={planned.isPending}
-        onClick={() =>
-          change.mutate(onPlan ? { remove: recipe.id } : { add: recipe })
-        }
+        disabled={plan.isPending}
+        onClick={tap}
       >
-        {compact ? (
-          <PlanIcon planned={onPlan} />
-        ) : onPlan ? (
-          <>
-            <span aria-hidden>✓ </span>On the plan
-          </>
-        ) : (
-          'Add to plan'
-        )}
+        {look === 'icon' && <PlanIcon planned={!!planned} />}
+        {look === 'row' && (planned ? 'On plan' : 'Add')}
+        {look === 'page' && (planned ? 'Take off plan' : 'Add to plan')}
       </button>
       {/* Said once tapped: the button's new name may not be. */}
       <span className="visually-hidden" role="status">
         {change.isIdle
           ? ''
-          : `${recipe.name} is ${onPlan ? 'on' : 'off'} the plan.`}
+          : `${recipe.name} is ${planned ? 'on' : 'off'} the plan.`}
       </span>
       {showError && change.isError && (
         <span className={styles.error} role="alert">

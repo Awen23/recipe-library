@@ -357,8 +357,8 @@ test('counts again once a recipe rated over them is closed', async () => {
   )
 
   await userEvent.selectOptions(
-    dialog.getByRole('combobox', { name: /^Verdict/ }),
-    'regularly',
+    dialog.getByRole('combobox', { name: /^Rate/ }),
+    'Regularly',
   )
   await userEvent.click(dialog.getByRole('button', { name: 'Close' }))
 

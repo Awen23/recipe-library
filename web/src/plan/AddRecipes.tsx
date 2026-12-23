@@ -61,7 +61,7 @@ export function AddRecipes({ search, onSearch }: Props) {
                 <span className={styles.channel}>{recipe.channel}</span>
               </div>
               {/* Its failures are said by the page, as any change to the plan's are. */}
-              <PlanToggle recipe={recipe} compact showError={false} />
+              <PlanToggle recipe={recipe} look="row" showError={false} />
             </li>
           ))}
         </ul>

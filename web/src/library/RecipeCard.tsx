@@ -1,44 +1,19 @@
 import { Link, linkOptions } from '@tanstack/react-router'
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 
 import type { RecipeSummaryResponse } from '../api/generated'
 import { PlanToggle } from '../plan/PlanToggle'
 import { RatingControls } from '../recipes/RatingControls'
 import { NotesBox } from '../recipes/RecipeNotes'
-import { VideoPlayer } from '../recipes/VideoPlayer'
-import { thumbnailSrcSet } from '../recipes/youtube'
+import { CardVideo } from './CardVideo'
 import styles from './RecipeCard.module.css'
 
-const THUMBNAIL_SIZES = '(width < 36rem) 8rem, 20rem'
-
-interface Props {
-  recipe: RecipeSummaryResponse
-  /** Show the notes box, as if a verdict had just been given here. */
-  showNotes?: boolean
-  /** Called when a verdict is chosen. */
-  onCooked?: () => void
-  /** More buttons, beside the verdict. */
-  children?: ReactNode
-  /** 3 under a page's own section headings. */
-  headingLevel?: 2 | 3
-  /** The page its details open over. */
-  over?: '/' | '/plan'
-}
-
-export function RecipeCard({
-  recipe,
-  showNotes,
-  onCooked,
-  children,
-  headingLevel = 2,
-  over = '/',
-}: Props) {
-  const Heading = `h${headingLevel}` as const
+export function RecipeCard({ recipe }: { recipe: RecipeSummaryResponse }) {
   // Notes come up once I say I've cooked it, and stay while the card is shown.
   const [cooked, setCooked] = useState(false)
   // Opened over the page, keeping its search and the place scrolled to.
   const details = linkOptions({
-    to: over === '/plan' ? '/plan/recipes/$id' : '/recipes/$id',
+    to: '/recipes/$id',
     params: { id: recipe.id },
     search: true,
     resetScroll: false,
@@ -48,30 +23,11 @@ export function RecipeCard({
       className={styles.card}
       data-interest={recipe.interest ?? undefined}
     >
-      {recipe.embeddable ? (
-        <VideoPlayer
-          className={styles.thumbnail}
-          recipe={recipe}
-          sizes={THUMBNAIL_SIZES}
-        />
-      ) : (
-        // A second way to the same recipe, so it's left out of tabbing. Its
-        // details link to YouTube, as the player does once it plays.
-        <Link {...details} className={styles.still} tabIndex={-1} aria-hidden>
-          <img
-            className={styles.thumbnail}
-            src={recipe.thumbnail_url}
-            srcSet={thumbnailSrcSet(recipe.video_id)}
-            sizes={THUMBNAIL_SIZES}
-            alt=""
-            loading="lazy"
-          />
-        </Link>
-      )}
+      <CardVideo recipe={recipe} details={details} />
       <div className={styles.body}>
-        <Heading className={styles.name}>
+        <h2 className={styles.name}>
           <Link {...details}>{recipe.name}</Link>
-        </Heading>
+        </h2>
         <p className={styles.meta} title={recipe.video_title}>
           {recipe.channel} · {recipe.video_title}
         </p>
@@ -86,15 +42,11 @@ export function RecipeCard({
         <RatingControls
           className={styles.controls}
           recipe={recipe}
-          onCooked={() => {
-            setCooked(true)
-            onCooked?.()
-          }}
+          onCooked={() => setCooked(true)}
         >
-          <PlanToggle recipe={recipe} compact />
-          {children}
+          <PlanToggle recipe={recipe} look="icon" />
         </RatingControls>
-        {(cooked || showNotes) && <NotesBox recipe={recipe} />}
+        {cooked && <NotesBox recipe={recipe} />}
       </div>
     </article>
   )

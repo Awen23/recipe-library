@@ -1,15 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import {
+  addOwnItem,
   doneShopping,
   getShopping,
   mergeIngredient,
+  removeOwnItem,
   removeTick,
   setTick,
   type ShoppingListResponse,
-  type Tick,
+  tickOwnItem,
+  undoDoneShopping,
   unmergeIngredients,
 } from '../api/generated'
+import type { Plan } from '../plan/usePlan'
 import { recipeKeys } from '../recipes/recipeKeys'
 
 export type ShoppingList = ShoppingListResponse
@@ -22,11 +26,47 @@ export function useShopping() {
   })
 }
 
-/** A change to the list. */
+/** A change to the list: `own` ones are to what I added myself. */
 export type ShoppingChange =
-  | { tick: number; state: Tick | null }
+  | { tick: number; ticked: boolean }
+  | { tickOwn: number; ticked: boolean }
+  | { add: string }
+  | { removeOwn: number }
   | { rename: number; name: string }
   | { unmerge: number }
+
+function send(change: ShoppingChange) {
+  if ('tick' in change)
+    return change.ticked ? setTick(change.tick) : removeTick(change.tick)
+  if ('tickOwn' in change)
+    return tickOwnItem(change.tickOwn, { ticked: change.ticked })
+  if ('add' in change) return addOwnItem({ name: change.add })
+  if ('removeOwn' in change) return removeOwnItem(change.removeOwn)
+  if ('rename' in change)
+    return mergeIngredient(change.rename, { name: change.name })
+  return unmergeIngredients(change.unmerge)
+}
+
+/** The list with a tick changed, which shows before it's saved. */
+function changed(list: ShoppingList, change: ShoppingChange): ShoppingList {
+  if ('tick' in change)
+    return {
+      ...list,
+      items: list.items.map((item) =>
+        item.ingredient_id === change.tick
+          ? { ...item, ticked: change.ticked }
+          : item,
+      ),
+    }
+  if ('tickOwn' in change)
+    return {
+      ...list,
+      own_items: list.own_items.map((item) =>
+        item.id === change.tickOwn ? { ...item, ticked: change.ticked } : item,
+      ),
+    }
+  return list
+}
 
 /** Change the list. A tick shows at once; the API answers with the list. */
 export function useChangeShopping() {
@@ -38,28 +78,12 @@ export function useChangeShopping() {
   return useMutation({
     mutationKey,
     scope: { id: 'shopping' },
-    mutationFn: (change: ShoppingChange) =>
-      'tick' in change
-        ? change.state
-          ? setTick(change.tick, { state: change.state })
-          : removeTick(change.tick)
-        : 'rename' in change
-          ? mergeIngredient(change.rename, { name: change.name })
-          : unmergeIngredients(change.unmerge),
+    mutationFn: send,
     onMutate: async (change) => {
-      if (!('tick' in change)) return
       await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData<ShoppingList>(
         queryKey,
-        (list) =>
-          list && {
-            ...list,
-            items: list.items.map((item) =>
-              item.ingredient_id === change.tick
-                ? { ...item, tick: change.state }
-                : item,
-            ),
-          },
+        (list) => list && changed(list, change),
       )
     },
     onSuccess: (list) => {
@@ -71,17 +95,36 @@ export function useChangeShopping() {
   })
 }
 
-/** Mark the list's recipes shopped for. The API answers with the plan. */
-export function useDoneShopping() {
+/** What finishing a shop and undoing it share: the API answers with the plan,
+ * whose recipes it marks shopped for. */
+function useShowPlan() {
   const queryClient = useQueryClient()
+  return async (plan: Plan) => {
+    queryClient.setQueryData(recipeKeys.plan(), plan)
+    // Waited for, so what's said about it and the new list show together.
+    await queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
+  }
+}
+
+/** Finish the shop, keeping what isn't ticked for next time or not. */
+export function useDoneShopping() {
+  const showPlan = useShowPlan()
   return useMutation({
     mutationKey: ['shopping'],
     // After any tick still saving, whose answer would bring the list back.
     scope: { id: 'shopping' },
-    mutationFn: () => doneShopping(),
-    onSuccess: (plan) => {
-      queryClient.setQueryData(recipeKeys.plan(), plan)
-      void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
-    },
+    mutationFn: (body: { keep: boolean }) => doneShopping(body),
+    onSuccess: ({ plan }) => showPlan(plan),
+  })
+}
+
+/** Undo the "Done shopping" made at a time the API gave. */
+export function useUndoShopping() {
+  const showPlan = useShowPlan()
+  return useMutation({
+    mutationKey: ['shopping'],
+    scope: { id: 'shopping' },
+    mutationFn: (doneAt: string) => undoDoneShopping(doneAt),
+    onSuccess: showPlan,
   })
 }

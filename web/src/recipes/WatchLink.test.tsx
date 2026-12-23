@@ -12,7 +12,7 @@ describe('a watch link', () => {
   it('goes to where the recipe starts in its video', () => {
     render(<WatchLink recipe={recipe('Hearty vegan lasagne')} />)
 
-    expect(watchLink()).toHaveTextContent('Watch from 14:17')
+    expect(watchLink()).toHaveTextContent('Watch on YouTube from 14:17')
     expect(watchLink()).toHaveAttribute(
       'href',
       'https://youtu.be/whr7iOKRXTA?t=857',
@@ -22,7 +22,7 @@ describe('a watch link', () => {
   it('goes to the start of a video that is just this recipe', () => {
     render(<WatchLink recipe={recipe('Blueberry baked oatmeal')} />)
 
-    expect(watchLink()).toHaveTextContent(/^Watch Blueberry baked oatmeal on/)
+    expect(watchLink()).toHaveTextContent(/^Watch on YouTube \(opens/)
   })
 
   it('says when a shared video doesn’t mark where the recipe starts', () => {
@@ -33,7 +33,7 @@ describe('a watch link', () => {
       />,
     )
 
-    expect(watchLink()).toHaveTextContent('Watch (start not marked)')
+    expect(watchLink()).toHaveTextContent('Watch on YouTube (start not marked)')
     expect(watchLink()).toHaveAttribute('href', 'https://youtu.be/whr7iOKRXTA')
   })
 })

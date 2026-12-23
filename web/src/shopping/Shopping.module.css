@@ -74,7 +74,7 @@
   flex: none;
   width: 1.4rem;
   height: 1.4rem;
-  border: 2px solid var(--border);
+  border: 2px solid var(--muted);
   border-radius: 0.35rem;
   color: var(--accent);
   font-weight: 700;
@@ -99,10 +99,17 @@
   color: var(--muted);
 }
 
-.uses {
+.from {
   display: block;
   color: var(--muted);
   font-size: 0.8rem;
+}
+
+/* A row while editing, lined up with where the ticks were. */
+.editing {
+  flex: 1 1 12rem;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
 }
 
 .small {
@@ -113,7 +120,7 @@
 
 .rename {
   flex: 1 0 100%;
-  padding: 0.25rem 0.5rem 0.5rem 2.5rem;
+  padding: 0.25rem 0.5rem 0.5rem;
 }
 
 .hint {
@@ -122,12 +129,70 @@
   font-size: 0.85rem;
 }
 
-.done {
+/* As wide as the page, to hit with a trolley in the other hand. */
+.finish {
+  width: 100%;
+  min-height: 3rem;
   margin-top: 2rem;
 }
 
-.done p {
-  margin: 0 0 0.5rem;
+.asking {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: 2rem;
+}
+
+.asking p {
+  margin: 0;
+}
+
+.quiet {
+  border-color: transparent;
+  background: none;
+}
+
+.finished {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--green);
+  background: var(--surface);
+}
+
+.finished p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.add > input {
+  flex: 1;
+  min-width: 0;
+  border-color: var(--muted);
+}
+
+.add > p {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.add > p:empty {
+  display: none;
+}
+
+.stop {
+  margin-top: 2rem;
 }
 
 .primary {
@@ -138,7 +203,19 @@
 }
 
 @media (pointer: coarse) {
-  .small {
+  .small,
+  .top > button,
+  .stop > button,
+  .rename :is(input, button),
+  .asking > button,
+  .finished > button,
+  .add > :is(input, button) {
     min-height: 2.75rem;
+  }
+
+  /* Links side by side, spaced to hit one. */
+  .editing a {
+    display: inline-block;
+    padding: 0.6rem 0;
   }
 }

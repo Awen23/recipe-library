@@ -125,7 +125,7 @@ describe('a recipe’s notes', () => {
 describe('the notes box', () => {
   async function findVerdict() {
     return within(await screen.findByRole('dialog')).findByRole('combobox', {
-      name: /Verdict/,
+      name: /^Rate/,
     })
   }
 
@@ -145,7 +145,7 @@ describe('the notes box', () => {
     fakeRatings()
     const verdict = await openRecipe()
 
-    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+    await userEvent.selectOptions(verdict, 'Not again')
 
     expect(await findNotes()).toBeInTheDocument()
   })
@@ -153,10 +153,10 @@ describe('the notes box', () => {
   it('stays when the verdict is cleared', async () => {
     fakeRatings()
     const verdict = await openRecipe()
-    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+    await userEvent.selectOptions(verdict, 'Not again')
     const notes = await findNotes()
 
-    await userEvent.selectOptions(verdict, 'Cooked it?')
+    await userEvent.selectOptions(verdict, 'Clear rating')
 
     expect(notes).toBeInTheDocument()
   })
@@ -167,7 +167,7 @@ describe('the notes box', () => {
     const { id } = recipeNamed('Overnight oats')
     const { router } = renderApp(`/recipes/${id}`)
     const verdict = await findVerdict()
-    await userEvent.selectOptions(verdict, 'Cooked: Not again')
+    await userEvent.selectOptions(verdict, 'Not again')
     await userEvent.type(await findNotes(), 'Needs more cinnamon')
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(router.state.location.pathname).toBe('/'))
@@ -175,7 +175,7 @@ describe('the notes box', () => {
 
     await router.navigate({ to: '/recipes/$id', params: { id } })
 
-    expect(await findVerdict()).toHaveValue('')
+    expect(await findVerdict()).toHaveDisplayValue('Rate it')
     expect(await findNotes()).toHaveValue('Needs more cinnamon')
   })
 

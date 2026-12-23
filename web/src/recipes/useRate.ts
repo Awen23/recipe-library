@@ -1,9 +1,14 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import {
+  type QueryClient,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   getRecipe,
   type Interest,
   type PlannedRecipeResponse,
+  setCooked,
   setInterest,
   setStarred,
   setVerdict,
@@ -73,17 +78,44 @@ export function useRate(id: number) {
       show({ verdict: saved.verdict })
       show({ starred: saved.starred })
     },
-    // Not the plan: it's kept up to date here, and fetching it again could
-    // undo a plan change still saving.
-    onSettled: async (_saved, _error, change) => {
-      await queryClient.invalidateQueries({
-        queryKey: recipeKeys.all,
-        predicate: ({ queryKey }) => queryKey[1] !== 'plan',
-        refetchType: 'none',
-      })
-      // A cooked recipe leaves the shopping list, which may be open behind it.
-      if ('verdict' in change)
-        void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
-    },
+    onSettled: (_saved, _error, change) =>
+      markOutOfDate(queryClient, 'verdict' in change),
   })
+}
+
+/** Say a planned recipe wasn't cooked after all, which puts back the verdict it
+ * had before. Only the API knows that one, so this shows once it's saved. */
+export function useUncook(id: number) {
+  const queryClient = useQueryClient()
+  const mutationKey = ['rate', id]
+  return useMutation({
+    mutationKey,
+    // After any verdict still saving, which would mark it cooked again.
+    scope: { id: `rate-${id}` },
+    mutationFn: () => setCooked(id, { cooked: false }),
+    onSuccess: (plan) => {
+      const saved = plan.find((r) => r.id === id)
+      if (!saved || queryClient.isMutating({ mutationKey }) > 1) return
+      showChange(queryClient, id, { verdict: saved.verdict })
+      queryClient.setQueryData<PlannedRecipeResponse[]>(
+        recipeKeys.plan(),
+        (shown) =>
+          shown?.map((r) => (r.id === id ? { ...r, cooked_at: null } : r)),
+      )
+    },
+    onSettled: () => markOutOfDate(queryClient, true),
+  })
+}
+
+/** Have lists fetched again when next shown. Not the plan: it's kept up to date
+ * here, and fetching it again could undo a plan change still saving. */
+async function markOutOfDate(queryClient: QueryClient, cooking: boolean) {
+  await queryClient.invalidateQueries({
+    queryKey: recipeKeys.all,
+    predicate: ({ queryKey }) => queryKey[1] !== 'plan',
+    refetchType: 'none',
+  })
+  // A cooked recipe leaves the shopping list, which may be open behind it.
+  if (cooking)
+    void queryClient.invalidateQueries({ queryKey: recipeKeys.shopping() })
 }

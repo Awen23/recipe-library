@@ -1,0 +1,23 @@
+.menu {
+  width: 100%;
+  max-width: 22rem;
+  font-size: 0.9rem;
+}
+
+.menu[data-set='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Its options keep the page's own colour and weight. */
+.menu :is(option, optgroup) {
+  color: var(--text);
+  font-weight: 400;
+}
+
+@media (pointer: coarse) {
+  .menu {
+    min-height: 2.75rem;
+  }
+}

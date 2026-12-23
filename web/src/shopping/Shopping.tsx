@@ -1,70 +1,108 @@
 import { Link, Outlet } from '@tanstack/react-router'
 import { Fragment, useEffect, useRef, useState } from 'react'
 
-import type { ShoppingItemResponse } from '../api/generated'
+import type { RecipeNameResponse } from '../api/generated'
 import { Header } from '../Header'
 import library from '../library/Library.module.css'
+import { countToCook, usePlan } from '../plan/usePlan'
+import { EditRow, Row } from './Row'
+import { namesOf, rowsOf, type ShoppingRow } from './rows'
 import styles from './Shopping.module.css'
 import {
   type ShoppingChange,
   useChangeShopping,
   useDoneShopping,
   useShopping,
+  useUndoShopping,
 } from './useShopping'
 
-/** What to buy for the planned recipes: tap a row once it's bought. */
+/** How long a tapped row stays where it is once I stop tapping, so a mistake can
+ * be tapped again and nothing slides under my finger. */
+const HOLD_MS = 2000
+
+/** What to buy, for the planned recipes and anything I add: tap a row when I
+ * don't need to buy it. */
 export function Shopping() {
   const list = useShopping()
+  const toCook = usePlan(countToCook)
   const change = useChangeShopping()
   const done = useDoneShopping()
-  const [confirming, setConfirming] = useState(false)
-  // A ticked row moves to another group, so focus goes to the row now where
-  // it was, in the group it left.
+  const undo = useUndoShopping()
+  const [editing, setEditing] = useState(false)
+  const [doneAt, setDoneAt] = useState<string>()
   const main = useRef<HTMLElement>(null)
-  const [refocus, setRefocus] = useState<{
-    group: string
-    index: number
-    id: number
-  }>()
+  const heading = useRef<HTMLHeadingElement>(null)
+  // The group each row just tapped was in, where it's held for now.
+  const [held, setHeld] = useState<ReadonlyMap<string, string>>(new Map())
+  const [refocus, setRefocus] = useState<Refocus>()
+  useEffect(() => {
+    if (held.size === 0) return
+    const timer = setTimeout(() => {
+      setRefocus(leaving(main.current))
+      setHeld(new Map())
+    }, HOLD_MS)
+    return () => clearTimeout(timer)
+  }, [held])
   useEffect(() => {
     if (!refocus || !main.current) return
-    const group = `[data-group="${refocus.group}"]`
-    // Not until the row has left (the tick shows a moment after the tap).
-    if (main.current.querySelector(`${group} > [data-id="${refocus.id}"]`))
-      return
-    const rows = main.current.querySelectorAll<HTMLElement>(
-      `${group} > li > button:first-child`,
-    )
-    const next = rows[Math.min(refocus.index, rows.length - 1)]
-    ;(next ?? main.current.querySelector<HTMLElement>('h1'))?.focus()
+    const target = refocusTarget(main.current, refocus)
+    if (!target) return
+    target.focus({ preventScroll: target === heading.current })
     setRefocus(undefined)
   }, [refocus, list.data])
 
-  const items = list.data?.items ?? []
-  const toBuy = items.filter((i) => !i.tick && !i.optional)
-  const optional = items.filter((i) => !i.tick && i.optional)
-  const got = items.filter((i) => i.tick)
+  const rows = list.data ? rowsOf(list.data) : []
   const recipes = list.data?.recipes ?? []
-  const finish = () => {
-    setConfirming(false)
-    done.mutate()
+  const names = list.data?.items.map((item) => item.name) ?? []
+  const inGroup = (group: ShoppingRow['group'] | 'ticked') =>
+    rows.filter(
+      (row) =>
+        (held.get(row.key) ?? (row.ticked ? 'ticked' : row.group)) === group,
+    )
+  const toBuy = inGroup('to-buy')
+  const kept = inGroup('kept')
+  const optional = inGroup('optional')
+  const ticked = inGroup('ticked')
+  const left = rows.filter((row) => !row.ticked && row.group !== 'optional')
+
+  const save = (c: ShoppingChange, options?: { onError?: () => void }) => {
+    setDoneAt(undefined) // moved on, so there's no undoing the last shop
+    change.mutate(c, options)
   }
-  const names = items.map((i) => i.name)
-  const rows = (shown: ShoppingItemResponse[], group: string) => (
+  const showRows = (shown: ShoppingRow[], group: string) => (
     <ul className={styles.list} data-group={group}>
-      {shown.map((item, index) => (
-        <Row
-          key={item.ingredient_id}
-          item={item}
-          names={names}
-          onChange={(c) => {
-            if ('tick' in c)
-              setRefocus({ group, index, id: item.ingredient_id })
-            change.mutate(c)
-          }}
-        />
-      ))}
+      {shown.map((row, index) =>
+        editing ? (
+          <EditRow
+            key={row.key}
+            row={row}
+            names={names}
+            onChange={(c) => {
+              if ('removeOwn' in c) setRefocus({ group, index, key: row.key })
+              if (row.ingredient && ('rename' in c || 'unmerge' in c))
+                setRefocus({ renamed: namesOf(row.ingredient) })
+              save(c)
+            }}
+          />
+        ) : (
+          <Row
+            key={row.key}
+            row={row}
+            // With one recipe, it would say the same on every row.
+            showRecipes={recipes.length > 1}
+            onTick={() => {
+              setHeld((were) => new Map(were).set(row.key, group))
+              save(row.tick)
+            }}
+          />
+        ),
+      )}
     </ul>
+  )
+  const stopEditing = (
+    <button type="button" onClick={() => setEditing(false)}>
+      Stop editing
+    </button>
   )
 
   return (
@@ -72,54 +110,75 @@ export function Shopping() {
       <Header />
       <main className={`${library.page} ${styles.page}`} ref={main}>
         <div className={styles.top}>
-          <h1 className={styles.heading} tabIndex={-1}>
+          <h1 className={styles.heading} tabIndex={-1} ref={heading}>
             Shopping
           </h1>
-          <Link to="/plan">Back to the plan</Link>
+          {editing
+            ? stopEditing
+            : rows.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setHeld(new Map())
+                    setEditing(true)
+                  }}
+                >
+                  Edit
+                </button>
+              )}
         </div>
         {list.isPending && <p className={styles.status}>Loading the list…</p>}
         {list.isError && (
           <p role="alert">The list couldn’t be loaded. Is the API running?</p>
         )}
-        {(change.isError || done.isError) && (
+        {(change.isError || done.isError || undo.isError) && (
           <p role="alert">A change to the list couldn’t be saved.</p>
         )}
-        {list.data && recipes.length === 0 && (
-          <p className={styles.status}>
-            Nothing to shop for. Recipes you <Link to="/plan">plan</Link> show
-            here until you’ve shopped for them.
-          </p>
+        {doneAt && (
+          <ShoppingDone
+            undoing={undo.isPending}
+            onUndo={() =>
+              undo.mutate(doneAt, {
+                onSuccess: () => {
+                  setDoneAt(undefined)
+                  heading.current?.focus()
+                },
+              })
+            }
+          />
         )}
-        {recipes.length > 0 && (
-          <p className={styles.status}>
-            For {recipes.map((r) => r.name).join(', ')}.
-          </p>
+        {list.data && !editing && (
+          <AddItem
+            rows={rows}
+            onAdd={(name, onError) => save({ add: name }, { onError })}
+          />
         )}
         {list.data && list.data.without_ingredients.length > 0 && (
-          <p className={styles.note}>
-            No ingredients were found for{' '}
-            {list.data.without_ingredients.map((recipe, index) => (
-              <Fragment key={recipe.id}>
-                {index > 0 && ', '}
-                <Link
-                  to="/shopping/recipes/$id"
-                  params={{ id: recipe.id }}
-                  resetScroll={false}
-                >
-                  {recipe.name}
-                </Link>
-              </Fragment>
-            ))}
-            : check{' '}
-            {list.data.without_ingredients.length === 1
-              ? 'its recipe'
-              : 'their recipes'}
-            .
+          <WithoutIngredients recipes={list.data.without_ingredients} />
+        )}
+        {list.data && rows.length === 0 && recipes.length === 0 && (
+          <p className={styles.status}>
+            Nothing to buy.
+            {toCook.data === 0 && (
+              <>
+                {' '}
+                Recipes you <Link to="/plan">plan</Link> put what they need
+                here.
+              </>
+            )}
           </p>
         )}
-        {toBuy.length > 0 && rows(toBuy, 'to-buy')}
-        {items.length > 0 && toBuy.length === 0 && (
+        {toBuy.length > 0 && showRows(toBuy, 'to-buy')}
+        {rows.length > 0 && rows.every((row) => row.ticked) && (
           <p className={styles.status}>Everything’s ticked.</p>
+        )}
+        {kept.length > 0 && (
+          <section className={styles.section} aria-labelledby="shopping-kept">
+            <h2 id="shopping-kept" className={styles.subheading}>
+              Left from last time
+            </h2>
+            {showRows(kept, 'kept')}
+          </section>
         )}
         {optional.length > 0 && (
           <section
@@ -129,46 +188,35 @@ export function Shopping() {
             <h2 id="shopping-optional" className={styles.subheading}>
               Optional
             </h2>
-            {rows(optional, 'optional')}
+            {showRows(optional, 'optional')}
           </section>
         )}
-        {got.length > 0 && (
+        {ticked.length > 0 && (
           <details className={styles.section}>
-            <summary className={styles.summary}>Ticked ({got.length})</summary>
-            {rows(got, 'ticked')}
+            <summary className={styles.summary}>
+              Ticked ({ticked.length})
+            </summary>
+            {showRows(ticked, 'ticked')}
           </details>
         )}
-        {recipes.length > 0 && (
-          <div className={styles.done}>
-            {confirming ? (
-              <div role="group" aria-label="Done shopping?">
-                <p>
-                  {toBuy.length === 1
-                    ? '1 thing isn’t ticked.'
-                    : `${toBuy.length} things aren’t ticked.`}{' '}
-                  Done shopping anyway?
-                </p>
-                {/* It replaces the button that had focus. */}
-                <button type="button" autoFocus onClick={finish}>
-                  Done anyway
-                </button>{' '}
-                <button type="button" onClick={() => setConfirming(false)}>
-                  Keep shopping
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                className={styles.primary}
-                disabled={done.isPending}
-                onClick={() =>
-                  toBuy.length > 0 ? setConfirming(true) : finish()
-                }
-              >
-                Done shopping
-              </button>
-            )}
-          </div>
+        {editing && <div className={styles.stop}>{stopEditing}</div>}
+        {/* What's only left from last time isn't a shop to finish yet. */}
+        {!editing && rows.some((row) => row.group !== 'kept' || row.ticked) && (
+          <Finish
+            left={left}
+            saving={done.isPending}
+            onFinish={(keep) =>
+              done.mutate(
+                { keep },
+                {
+                  onSuccess: ({ done_at }) => {
+                    setHeld(new Map())
+                    setDoneAt(done_at)
+                  },
+                },
+              )
+            }
+          />
         )}
       </main>
       <Outlet />
@@ -176,126 +224,219 @@ export function Shopping() {
   )
 }
 
-interface RowProps {
-  item: ShoppingItemResponse
-  /** Every name on the list, to pick one to put this with. */
-  names: string[]
-  onChange: (change: ShoppingChange) => void
+/** Where focus goes once a row leaves its group, or is renamed (by the names it
+ * may then be known from). */
+type Refocus =
+  { group: string; index: number; key: string } | { renamed: string[] }
+
+/** The row with focus, if it's about to leave its group. */
+function leaving(page: HTMLElement | null): Refocus | undefined {
+  const button = document.activeElement
+  const row = button?.closest<HTMLElement>('[data-key]')
+  const group = row?.parentElement?.dataset.group
+  if (!button || !row || !group || !page?.contains(row)) return
+  const isTicked = button.getAttribute('aria-pressed') === 'true'
+  if (isTicked === (group === 'ticked')) return
+  const index = [...row.parentElement!.children].indexOf(row)
+  return { group, index, key: row.dataset.key! }
 }
 
-/** One ingredient: tap it once bought, or say I have it. Its name can be
- * changed, which shows it with any ingredient already called that. */
-function Row({ item, names, onChange }: RowProps) {
-  const [renaming, setRenaming] = useState(false)
-  const renameButton = useRef<HTMLButtonElement>(null)
-  const close = () => {
-    setRenaming(false)
-    renameButton.current?.focus()
+/** What to focus: nothing until the change shows. */
+function refocusTarget(
+  page: HTMLElement,
+  refocus: Refocus,
+): HTMLElement | null | undefined {
+  if ('renamed' in refocus) {
+    const buttons = page.querySelectorAll<HTMLElement>('[data-names]')
+    return [...buttons].find((button) => {
+      const names: string[] = JSON.parse(button.dataset.names!)
+      return (
+        names[0] !== refocus.renamed[0] &&
+        refocus.renamed.some((name) => names.includes(name))
+      )
+    })
   }
-  const [name, setName] = useState(item.name)
-  const tick = (state: ShoppingItemResponse['tick']) =>
-    onChange({ tick: item.ingredient_id, state })
-  const uses = item.recipes
-    .map((use) => (use.amount ? `${use.name}: ${use.amount}` : use.name))
-    .join(' · ')
+  const group = `[data-group="${refocus.group}"]`
+  if (page.querySelector(`${group} > [data-key="${refocus.key}"]`)) return null
+  const rows = page.querySelectorAll(`${group} > li`)
+  const next = rows[Math.min(refocus.index, rows.length - 1)]
+  return next?.querySelector('button') ?? page.querySelector<HTMLElement>('h1')
+}
 
+/** Add anything to the list, kept as typed. */
+function AddItem({
+  rows,
+  onAdd,
+}: {
+  rows: ShoppingRow[]
+  onAdd: (name: string, onError: () => void) => void
+}) {
+  const [name, setName] = useState('')
+  // It may land further down than the screen shows.
+  const [said, setSaid] = useState('')
   return (
-    <li className={styles.row} data-id={item.ingredient_id}>
-      <button
-        type="button"
-        className={styles.item}
-        aria-pressed={!!item.tick}
-        // Read as one phrase; the recipes are read after it.
-        aria-label={[item.name, item.amount, item.tick === 'have' && 'have it']
-          .filter(Boolean)
-          .join(', ')}
-        aria-describedby={`uses-${item.ingredient_id}`}
-        onClick={() => tick(item.tick ? null : 'bought')}
-      >
-        <span className={styles.check} aria-hidden>
-          {item.tick ? '✓' : ''}
-        </span>
-        <span className={styles.what}>
-          <span className={styles.name}>{item.name}</span>
-          {item.amount && <span className={styles.amount}> {item.amount}</span>}
-          {item.tick === 'have' && (
-            <span className={styles.amount}> · have it</span>
-          )}
-          <span id={`uses-${item.ingredient_id}`} className={styles.uses}>
-            {uses}
-          </span>
-        </span>
+    <form
+      className={styles.add}
+      onSubmit={(event) => {
+        event.preventDefault()
+        const typed = name.trim()
+        if (!typed) return
+        setName('')
+        const same = rows.some(
+          (row) =>
+            !row.ingredient &&
+            !row.ticked &&
+            row.name.toLowerCase() === typed.toLowerCase(),
+        )
+        setSaid(same ? `${typed} is already on the list` : `Added ${typed}`)
+        if (same) return
+        // Put back if it couldn't be saved, unless another has been started.
+        onAdd(typed, () => {
+          setName((now) => now || typed)
+          setSaid('')
+        })
+      }}
+    >
+      <input
+        type="text"
+        aria-label="Add something to the list"
+        placeholder="Add something, such as bin bags"
+        value={name}
+        maxLength={100}
+        enterKeyHint="done"
+        onChange={(event) => {
+          setName(event.target.value)
+          setSaid('')
+        }}
+      />
+      {name.trim() && <button type="submit">Add</button>}
+      <p role="status">{said}</p>
+    </form>
+  )
+}
+
+/** The recipes whose shopping isn't on the list until I write it. */
+function WithoutIngredients({ recipes }: { recipes: RecipeNameResponse[] }) {
+  return (
+    <p className={styles.note}>
+      No ingredient list for{' '}
+      {recipes.map((recipe, index) => (
+        <Fragment key={recipe.id}>
+          {index > 0 && (index === recipes.length - 1 ? ' or ' : ', ')}
+          <Link
+            to="/shopping/recipes/$id"
+            params={{ id: recipe.id }}
+            resetScroll={false}
+          >
+            {recipe.name}
+          </Link>
+        </Fragment>
+      ))}
+      . Tap {recipes.length === 1 ? 'it' : 'one'} to write it.
+    </p>
+  )
+}
+
+/** Said once the shop is finished, with a way back. */
+function ShoppingDone({
+  undoing,
+  onUndo,
+}: {
+  undoing: boolean
+  onUndo: () => void
+}) {
+  // The button that was tapped has gone, so focus comes here.
+  const said = useRef<HTMLParagraphElement>(null)
+  useEffect(() => {
+    said.current?.focus()
+    said.current?.scrollIntoView?.({ block: 'center' })
+  }, [])
+  return (
+    <div className={styles.finished}>
+      <p ref={said} tabIndex={-1} role="status">
+        Shopping done
+      </p>
+      <button type="button" disabled={undoing} onClick={onUndo}>
+        Undo
       </button>
-      {!item.tick && (
+    </div>
+  )
+}
+
+const NAMED = 5
+
+/** Finish the shop, asking what to do with anything not ticked. */
+function Finish({
+  left,
+  saving,
+  onFinish,
+}: {
+  left: ShoppingRow[]
+  saving: boolean
+  onFinish: (keep: boolean) => void
+}) {
+  const [asking, setAsking] = useState(false)
+  // So "Keep shopping" leaves focus on the button it brings back.
+  const [asked, setAsked] = useState(false)
+  // The rest was ticked from the list above while it asked: that's an answer.
+  if (asking && left.length === 0) setAsking(false)
+  // It's taller than the button it replaces, so it may start below the screen.
+  const question = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (asking) question.current?.scrollIntoView?.({ block: 'nearest' })
+  }, [asking])
+  if (asking && left.length > 0) {
+    const named = left.slice(0, NAMED).map((row) => row.name)
+    const more = left.length - named.length
+    return (
+      <div
+        ref={question}
+        className={styles.asking}
+        role="group"
+        aria-label="What isn’t ticked"
+      >
+        <p>
+          {left.length === 1
+            ? '1 thing isn’t ticked: '
+            : `${left.length} things aren’t ticked: `}
+          {named.join(', ')}
+          {more > 0 && ` and ${more} more`}
+        </p>
+        {/* It replaces the button that had focus. */}
         <button
           type="button"
-          className={styles.small}
-          aria-label={`Have it: ${item.name}`}
-          onClick={() => tick('have')}
+          autoFocus
+          className={styles.primary}
+          disabled={saving}
+          onClick={() => onFinish(true)}
         >
-          Have it
+          Keep {left.length === 1 ? 'it' : 'them'} for next time
         </button>
-      )}
-      <button
-        type="button"
-        className={styles.small}
-        ref={renameButton}
-        aria-label={`Rename ${item.name}`}
-        aria-expanded={renaming}
-        onClick={() => {
-          setName(item.name)
-          setRenaming(!renaming)
-        }}
-      >
-        ✎
-      </button>
-      {renaming && (
-        <form
-          className={styles.rename}
-          onSubmit={(event) => {
-            event.preventDefault()
-            if (name.trim() && name.trim() !== item.name) {
-              onChange({ rename: item.ingredient_id, name })
-            }
-            close()
+        <button type="button" disabled={saving} onClick={() => onFinish(false)}>
+          I don’t need {left.length === 1 ? 'it' : 'them'}
+        </button>
+        <button
+          type="button"
+          className={styles.quiet}
+          onClick={() => {
+            setAsking(false)
+            setAsked(true)
           }}
         >
-          <label>
-            Show {item.name} as{' '}
-            <input
-              value={name}
-              list={`names-${item.ingredient_id}`}
-              maxLength={100}
-              onChange={(event) => setName(event.target.value)}
-            />
-          </label>{' '}
-          <datalist id={`names-${item.ingredient_id}`}>
-            {names
-              .filter((n) => n !== item.name)
-              .map((n) => (
-                <option key={n} value={n} />
-              ))}
-          </datalist>
-          <button type="submit">Save</button>
-          <p className={styles.hint}>
-            Pick a name already on the list to put the two together.
-          </p>
-          {item.merged.length > 0 && (
-            <p className={styles.hint}>
-              With {item.merged.join(', ')}.{' '}
-              <button
-                type="button"
-                onClick={() => {
-                  onChange({ unmerge: item.ingredient_id })
-                  close()
-                }}
-              >
-                Show apart
-              </button>
-            </p>
-          )}
-        </form>
-      )}
-    </li>
+          Keep shopping
+        </button>
+      </div>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className={`${styles.primary} ${styles.finish}`}
+      autoFocus={asked}
+      disabled={saving}
+      onClick={() => (left.length > 0 ? setAsking(true) : onFinish(false))}
+    >
+      Done shopping
+    </button>
   )
 }

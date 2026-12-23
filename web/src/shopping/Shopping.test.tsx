@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 
-import { fakePlan } from '../test/plan'
 import { fakeRatings } from '../test/ratings'
-import { card, renderApp } from '../test/render'
-import { plan, shopping } from '../test/server'
+import { renderApp } from '../test/render'
+import { emptyList, plan, server, shopping } from '../test/server'
 import { fakeShopping } from '../test/shopping'
 
 const row = (name: string) =>
@@ -32,7 +32,7 @@ describe('the shopping list', () => {
       name: 'Spicy seitan sausage',
     })
     expect(link.parentElement).toHaveTextContent(
-      'No ingredients were found for Spicy seitan sausage: check its recipe.',
+      'No ingredient list for Spicy seitan sausage. Tap it to write it.',
     )
 
     await user.click(link)
@@ -55,7 +55,7 @@ describe('the shopping list', () => {
       await screen.findByRole('link', { name: 'Spicy seitan sausage' }),
     )
     const dialog = within(await screen.findByRole('dialog'))
-    const verdict = await dialog.findByRole('combobox', { name: /^Verdict/ })
+    const verdict = await dialog.findByRole('combobox', { name: /^Rate/ })
     // The API leaves out a cooked recipe.
     fakeShopping({
       ...shopping,
@@ -63,15 +63,15 @@ describe('the shopping list', () => {
       without_ingredients: [],
     })
 
-    await user.selectOptions(verdict, 'regularly')
+    await user.selectOptions(verdict, 'Regularly')
     await user.click(dialog.getByRole('button', { name: 'Close' }))
 
     await waitFor(() =>
-      expect(screen.queryByText(/No ingredients were found/)).toBeNull(),
+      expect(screen.queryByText(/No ingredient list for/)).toBeNull(),
     )
   })
 
-  it('keeps optional ones apart, and ticked ones folded at the bottom', async () => {
+  it('keeps optional ones and those left from last time apart, and ticked ones folded', async () => {
     fakeShopping()
     renderApp('/shopping')
 
@@ -79,99 +79,195 @@ describe('the shopping list', () => {
     expect(
       within(optional).getByRole('button', { name: 'Sriracha' }),
     ).toBeVisible()
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Left from last time' }),
+      ).getByRole('button', { name: 'Milk' }),
+    ).toBeVisible()
     const ticked = screen.getByText('Ticked (2)').closest('details')!
     expect(ticked).not.toHaveAttribute('open')
     expect(
-      within(ticked).getByRole('button', { name: 'Garlic, 9 cloves, have it' }),
-    ).toHaveTextContent('have it')
+      within(ticked).getByRole('button', { name: 'Garlic, 9 cloves' }),
+    ).toBeInTheDocument()
   })
 
-  it('ticks a row as bought when tapped, and unticks it', async () => {
+  it('names the recipe alone when only one needs it', async () => {
+    fakeShopping()
+    renderApp('/shopping')
+
+    expect(await row('Passata')).toHaveTextContent(/Hearty vegan lasagne$/)
+  })
+
+  it('ticks a row when tapped, and unticks it', async () => {
     const sent = fakeShopping()
     renderApp('/shopping')
     const id = shopping.items.find((i) => i.name === 'Olive oil')!.ingredient_id
 
     await userEvent.click(await row('Olive oil'))
 
-    expect(await screen.findByText('Ticked (3)')).toBeInTheDocument()
+    // Held where it is, in case it was a mistake, then folded away.
     expect(await row('Olive oil')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('Ticked (2)')).toBeInTheDocument()
+    expect(
+      await screen.findByText('Ticked (3)', undefined, { timeout: 3000 }),
+    ).toBeInTheDocument()
     // Focus stays where the row was, on the row after it.
     await waitFor(() =>
       expect(document.activeElement).toHaveAccessibleName(/^Onions/),
     )
     await userEvent.click(await row('Olive oil'))
-    await waitFor(() => expect(sent).toEqual([`bought ${id}`, `untick ${id}`]))
+    await waitFor(() => expect(sent).toEqual([`tick ${id}`, `untick ${id}`]))
   })
 
-  it('ticks a row as one I have', async () => {
-    const sent = fakeShopping()
+  it('adds anything, even with nothing planned, and removes it in Edit', async () => {
+    const sent = fakeShopping(emptyList)
+    const user = userEvent.setup()
     renderApp('/shopping')
-    const id = shopping.items.find((i) => i.name === 'Olive oil')!.ingredient_id
+    await screen.findByText(/Nothing to buy/)
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Have it: Olive oil' }),
+    await user.type(
+      screen.getByRole('textbox', { name: 'Add something to the list' }),
+      'kitchen roll{Enter}',
     )
 
-    await waitFor(() => expect(sent).toEqual([`have ${id}`]))
+    expect(await row('kitchen roll')).toBeVisible()
+    expect(screen.getByRole('textbox')).toHaveValue('')
+    expect(screen.getByText('Added kitchen roll')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox'), 'Kitchen roll{Enter}')
+    expect(
+      screen.getByText('Kitchen roll is already on the list'),
+    ).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Edit' }))
+    await user.click(
+      screen.getByRole('button', { name: 'Remove kitchen roll' }),
+    )
+    expect(await screen.findByText(/Nothing to buy/)).toBeInTheDocument()
+    expect(sent).toEqual(['add kitchen roll', 'remove own 100'])
   })
 
-  it('renames a row, and can show what it was merged with apart again', async () => {
+  it('puts back what I typed when it can’t be saved', async () => {
+    server.use(
+      http.post('/api/shopping/items', () =>
+        HttpResponse.json({}, { status: 500 }),
+      ),
+    )
+    renderApp('/shopping')
+
+    await userEvent.type(
+      await screen.findByRole('textbox'),
+      'kitchen roll{Enter}',
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'couldn’t be saved',
+    )
+    expect(screen.getByRole('textbox')).toHaveValue('kitchen roll')
+  })
+
+  it('renames a row in Edit, and can show what it was merged with apart', async () => {
     const sent = fakeShopping()
+    const user = userEvent.setup()
     renderApp('/shopping')
     const id = shopping.items.find((i) => i.name === 'Passata')!.ingredient_id
+    await user.click(await screen.findByRole('button', { name: 'Edit' }))
 
-    await userEvent.click(
-      await screen.findByRole('button', { name: 'Rename Passata' }),
-    )
+    await user.click(screen.getByRole('button', { name: 'Rename Passata' }))
     const box = screen.getByRole('combobox', { name: 'Show Passata as' })
-    await userEvent.clear(box)
-    await userEvent.type(box, 'Tomato passata{Enter}')
+    // What it was called is selected, so typing replaces it.
+    await user.type(box, 'Tomato passata{Enter}', {
+      initialSelectionStart: 0,
+      initialSelectionEnd: 7,
+    })
 
-    expect(await row('Tomato passata')).toBeInTheDocument()
-    await userEvent.click(
-      screen.getAllByRole('button', { name: 'Rename Tomato passata' })[0],
-    )
-    await userEvent.click(screen.getByRole('button', { name: 'Show apart' }))
-    expect(await row('Passata')).toBeInTheDocument()
+    const rename = await screen.findByRole('button', {
+      name: 'Rename Tomato passata',
+    })
+    await waitFor(() => expect(rename).toHaveFocus())
+    await user.click(rename)
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(
+      await screen.findByRole('button', { name: 'Rename Passata' }),
+    ).toBeInTheDocument()
     await waitFor(() =>
       expect(sent).toEqual([`rename ${id} Tomato passata`, `unmerge ${id}`]),
     )
   })
 
-  it('asks before Done shopping with rows unticked', async () => {
-    const sent = fakeShopping(shopping, plan)
+  it('links to a row’s recipes in Edit', async () => {
+    fakeShopping()
     renderApp('/shopping')
 
-    await userEvent.click(
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }))
+
+    expect(
+      screen.getByRole('link', { name: 'Hearty vegan lasagne: 1 tbsp' }),
+    ).toHaveAttribute('href', expect.stringContaining('/shopping/recipes/'))
+  })
+
+  it('keeps what isn’t ticked for next time, and undoes it', async () => {
+    const sent = fakeShopping(shopping, plan)
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    await user.click(
       await screen.findByRole('button', { name: 'Done shopping' }),
     )
-    const toBuy = shopping.items.filter((i) => !i.tick && !i.optional).length
-    const asking = screen.getByRole('group', { name: 'Done shopping?' })
-    expect(asking).toHaveTextContent(`${toBuy} things aren’t ticked.`)
+    const asking = screen.getByRole('group', { name: 'What isn’t ticked' })
+    expect(asking).toHaveTextContent(/things aren’t ticked: .+ and \d+ more/)
     expect(sent).toEqual([])
 
-    await userEvent.click(
-      within(asking).getByRole('button', { name: 'Done anyway' }),
+    await user.click(
+      within(asking).getByRole('button', { name: 'Keep them for next time' }),
     )
 
-    expect(await screen.findByText(/Nothing to shop for/)).toBeInTheDocument()
+    expect(await screen.findByText('Shopping done')).toHaveFocus()
+    expect(
+      within(
+        screen.getByRole('region', { name: 'Left from last time' }),
+      ).getByRole('button', { name: /^Passata/ }),
+    ).toBeInTheDocument()
+    // Nothing new to shop for yet.
+    expect(screen.queryByRole('button', { name: 'Done shopping' })).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+    expect(await screen.findByText('Ticked (2)')).toBeInTheDocument()
+    expect(screen.queryByText('Shopping done')).toBeNull()
+    expect(sent).toEqual(['done, keeping', 'undo done'])
+  })
+
+  it('stops asking once the rest is ticked', async () => {
+    fakeShopping({ ...emptyList, own_items: shopping.own_items })
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    await user.click(
+      await screen.findByRole('button', { name: 'Done shopping' }),
+    )
+
+    await user.click(await row('bin bags'))
+    await user.click(await row('Milk'))
+    await user.type(screen.getByRole('textbox'), 'bread{Enter}')
+
+    expect(await row('bread')).toBeInTheDocument()
+    expect(screen.queryByText(/isn’t ticked/)).toBeNull()
+    expect(screen.getByRole('textbox')).toHaveFocus()
+  })
+
+  it('drops what isn’t ticked if I don’t need it', async () => {
+    const sent = fakeShopping(shopping, plan)
+    const user = userEvent.setup()
+    renderApp('/shopping')
+    await user.click(
+      await screen.findByRole('button', { name: 'Done shopping' }),
+    )
+
+    await user.click(screen.getByRole('button', { name: 'I don’t need them' }))
+
+    expect(await screen.findByText(/Nothing to buy/)).toBeInTheDocument()
     expect(sent).toEqual(['done'])
   })
 
-  it('is opened from the plan, which marks what’s to shop for', async () => {
-    fakePlan()
-    fakeShopping()
+  it('is one tap from any page', async () => {
     renderApp('/plan')
-    expect(
-      (await card('Raspberry oat bars')).getByText('To shop for'),
-    ).toBeInTheDocument()
-    expect(
-      (await card('Tofu enchiladas')).queryByText('To shop for'),
-    ).toBeNull()
 
-    await userEvent.click(
-      await screen.findByRole('link', { name: 'Shopping list' }),
-    )
+    await userEvent.click(await screen.findByRole('link', { name: 'Shopping' }))
 
     expect(
       await screen.findByRole('heading', { level: 1, name: 'Shopping' }),
