@@ -12,24 +12,36 @@ from recipes.storage.fetched import (
     videos_to_fill,
 )
 from recipes.storage.finding import find_recipes, get_recipe
-from recipes.storage.ingredients import recipes_to_read, save_reading
+from recipes.storage.ingredients import (
+    HasIngredientsError,
+    recipes_to_read,
+    save_reading,
+    write_ingredients,
+)
 from recipes.storage.plan import (
     add_to_plan,
     clear_cooked,
     get_plan,
     remove_from_plan,
+    restore_to_plan,
     set_cooked,
 )
 from recipes.storage.ratings import set_interest, set_notes, set_starred, set_verdict
 from recipes.storage.shopping import (
     NoSuchIngredientError,
+    NoSuchItemError,
+    add_own_item,
     done_shopping,
+    get_own_items,
     get_ticks,
     merge_ingredient,
     recipes_to_shop_for,
+    remove_own_item,
     remove_tick,
     set_tick,
     shopping_lines,
+    tick_own_item,
+    undo_done_shopping,
     unmerge_ingredients,
 )
 from recipes.storage.stats import library_stats
@@ -52,6 +64,7 @@ from recipes.storage.tables import (
     recipe_links,
     recipe_ratings,
     recipes,
+    shopping_items,
     shopping_ticks,
     videos,
 )
@@ -60,10 +73,13 @@ __all__ = [
     "INTERESTS",
     "PYPROJECT",
     "VERDICTS",
+    "HasIngredientsError",
     "NoSuchIngredientError",
+    "NoSuchItemError",
     "NoSuchRecipeError",
     "NotOnPlanError",
     "SaveSummary",
+    "add_own_item",
     "add_to_plan",
     "channels",
     "chapters",
@@ -72,6 +88,7 @@ __all__ = [
     "creator_comments",
     "done_shopping",
     "find_recipes",
+    "get_own_items",
     "get_plan",
     "get_recipe",
     "get_ticks",
@@ -89,7 +106,9 @@ __all__ = [
     "recipes_to_read",
     "recipes_to_shop_for",
     "remove_from_plan",
+    "remove_own_item",
     "remove_tick",
+    "restore_to_plan",
     "save_details",
     "save_pages",
     "save_playlist",
@@ -101,11 +120,15 @@ __all__ = [
     "set_starred",
     "set_tick",
     "set_verdict",
+    "shopping_items",
     "shopping_lines",
     "shopping_ticks",
+    "tick_own_item",
+    "undo_done_shopping",
     "unmerge_ingredients",
     "videos",
     "videos_to_build",
     "videos_to_fetch_pages",
     "videos_to_fill",
+    "write_ingredients",
 ]

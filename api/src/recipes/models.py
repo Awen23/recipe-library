@@ -24,9 +24,6 @@ type Verdict = Literal[
 # Where a recipe's ingredients and method were found.
 type Source = Literal["link", "description", "comment"]
 
-# A shopping list's tick: something I already have, or have bought.
-type Tick = Literal["have", "bought"]
-
 # What a list of recipes can be sorted by.
 type Sort = Literal["added", "name", "interest", "verdict"]
 
@@ -168,6 +165,7 @@ class RecipeDetails:
     method: list[Line] | None
     source: Source | None
     source_url: str | None
+    ingredients_by_me: bool  # whether I wrote `ingredients` myself
 
 
 @dataclass(frozen=True)
@@ -255,12 +253,6 @@ class ShoppingLine:
 
 
 @dataclass(frozen=True)
-class ShoppingTick:
-    state: Tick
-    ticked_at: datetime
-
-
-@dataclass(frozen=True)
 class RecipeUse:
     """How much of an ingredient one recipe needs."""
 
@@ -278,15 +270,28 @@ class ShoppingItem:
     name: str
     amount: str  # "7 cloves", "1 tin (400 g) + 200 g"; blank when none is given
     optional: bool  # every recipe that uses it says it's optional
-    tick: Tick | None
+    ticked: bool
     recipes: list[RecipeUse]
     merged: list[str]  # the names merged into it, as they were read
 
 
 @dataclass(frozen=True)
+class OwnItem:
+    """Something on the shopping list that isn't from a recipe on it."""
+
+    id: int
+    name: str
+    amount: str  # what a kept ingredient's was; blank for what I typed
+    ticked: bool
+    kept: bool  # left from the last shop
+
+
+@dataclass(frozen=True)
 class ShoppingList:
-    """What to buy for the planned recipes not shopped for or cooked yet."""
+    """What to buy: for the planned recipes not shopped for or cooked yet, and what
+    I've added myself."""
 
     items: list[ShoppingItem]  # by name
+    own_items: list[OwnItem]  # by name
     recipes: list[RecipeName]  # the recipes it's for
     without_ingredients: list[RecipeName]  # those with no ingredient lines read

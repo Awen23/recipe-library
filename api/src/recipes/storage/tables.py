@@ -183,7 +183,8 @@ recipes = Table(
     Column("details_by", String, nullable=True),
     Column("details_confidence", Integer, nullable=True),  # 0-100, how sure
     # Set once its ingredient lines have been read into `recipe_ingredients`, so a
-    # recipe whose lines hold no ingredients isn't read again.
+    # recipe whose lines hold no ingredients isn't read again. "hand" when I wrote the
+    # lines myself, which building leaves alone.
     Column("ingredients_read_by", String, nullable=True),
     UniqueConstraint("video_id", "position"),
     ForeignKeyConstraint(
@@ -275,6 +276,9 @@ plan_recipes = Table(
     # When "Done shopping" was tapped with it on the shopping list; null while it's
     # to shop for.
     Column("shopped_at", DateTime, nullable=True),
+    # The verdict it had when it was marked cooked, to put back if it wasn't.
+    Column("verdict_before", String, nullable=True),
+    _one_of("verdict_before", VERDICTS),
 )
 
 # A recipe is on the plan once at a time: unique among the rows not cleared. SQLite and
@@ -294,17 +298,27 @@ TO_SHOP_FOR = and_(
     ON_PLAN, plan_recipes.c.shopped_at.is_(None), plan_recipes.c.cooked_at.is_(None)
 )
 
-TICKS = ("have", "bought")
-
-# The shopping list's ticks, by the ingredient the list shows. "Done shopping"
-# empties it. A tick older than a recipe that uses its ingredient doesn't count.
+# What I don't need to buy, by the ingredient the list shows. A tick from before the
+# last "Done shopping", or older than a recipe that uses its ingredient, doesn't count.
 shopping_ticks = Table(
     "shopping_ticks",
     metadata,
     Column("ingredient_id", Integer, ForeignKey("ingredients.id"), primary_key=True),
-    Column("state", String, nullable=False),  # one of TICKS
     Column("ticked_at", DateTime, nullable=False),
-    _one_of("state", TICKS),
+)
+
+# What's on the shopping list besides its recipes' ingredients: what I add myself, and
+# what "Done shopping" kept for next time.
+shopping_items = Table(
+    "shopping_items",
+    metadata,
+    Column("id", Integer, primary_key=True),
+    Column("name", String, nullable=False),  # as typed, or as the list showed it
+    Column("amount", String, nullable=False),  # as the list showed it, or blank
+    Column("added_at", DateTime, nullable=False),
+    Column("ticked_at", DateTime, nullable=True),  # null while it's to buy
+    Column("kept_at", DateTime, nullable=True),  # when "Done shopping" first kept it
+    Column("done_at", DateTime, nullable=True),  # null while it's on the list
 )
 
 # An ingredient I've chosen to see as another on the shopping list: merged into it,

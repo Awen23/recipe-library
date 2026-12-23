@@ -9,18 +9,27 @@ from sqlalchemy import Engine, select
 from recipes.ai import Claude
 from recipes.building import read_ingredients
 from recipes.models import ShoppingItem, ShoppingLine
-from recipes.shopping import added_up, current_list, shopping_list
+from recipes.shopping import (
+    added_up,
+    current_list,
+    done_shopping,
+    shopping_list,
+)
 from recipes.storage import (
     NoSuchIngredientError,
+    NoSuchItemError,
+    add_own_item,
     add_to_plan,
-    done_shopping,
     get_plan,
     get_ticks,
     merge_ingredient,
     recipes,
+    remove_own_item,
     remove_tick,
     set_cooked,
     set_tick,
+    tick_own_item,
+    undo_done_shopping,
     unmerge_ingredients,
 )
 from recipes.units import SizeUnit, Unit
@@ -127,31 +136,31 @@ def test_a_tick_is_kept(read: Engine) -> None:
     plan(read, STEW)
     garlic = item(read, "Garlic").ingredient_id
 
-    set_tick(read, garlic, "bought", now=SATURDAY)
+    set_tick(read, garlic, now=SATURDAY)
 
-    assert item(read, "Garlic").tick == "bought"
+    assert item(read, "Garlic").ticked
     remove_tick(read, garlic)
-    assert item(read, "Garlic").tick is None
+    assert not item(read, "Garlic").ticked
 
 
 def test_planning_another_recipe_that_uses_a_ticked_ingredient_unticks_it(
     read: Engine,
 ) -> None:
     plan(read, STEW)
-    set_tick(read, item(read, "Garlic").ingredient_id, "have", now=SATURDAY)
-    set_tick(read, item(read, "Chickpeas").ingredient_id, "have", now=SATURDAY)
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
+    set_tick(read, item(read, "Chickpeas").ingredient_id, now=SATURDAY)
 
     plan(read, LASAGNE, now=SUNDAY)
 
-    assert item(read, "Garlic").tick is None  # the lasagne needs 3 more cloves
-    assert item(read, "Chickpeas").tick == "have"
+    assert not item(read, "Garlic").ticked  # the lasagne needs 3 more cloves
+    assert item(read, "Chickpeas").ticked
 
 
 def test_done_shopping_starts_the_next_list(read: Engine) -> None:
     plan(read, STEW)
-    set_tick(read, item(read, "Garlic").ingredient_id, "bought", now=SATURDAY)
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
 
-    done_shopping(read, now=SATURDAY)
+    done_shopping(read, keep=False, now=SATURDAY)
     plan(read, LASAGNE, now=SUNDAY)
 
     assert [r.name for r in current_list(read).recipes] == [LASAGNE]
@@ -197,11 +206,11 @@ def test_a_merge_follows_the_ingredient_it_was_merged_into(read: Engine) -> None
 
 def test_a_ticked_ingredient_keeps_its_tick_when_merged(read: Engine) -> None:
     plan(read, STEW)
-    set_tick(read, item(read, "Garlic").ingredient_id, "have", now=SATURDAY)
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
 
     merge_ingredient(read, item(read, "Garlic").ingredient_id, "Garlic cloves")
 
-    assert item(read, "Garlic cloves").tick == "have"
+    assert item(read, "Garlic cloves").ticked
 
 
 def test_merges_can_be_undone(read: Engine) -> None:
@@ -229,12 +238,12 @@ def test_a_merge_keeps_the_later_tick(read: Engine) -> None:
     plan(read, STEW, LASAGNE)
     fire_roasted = item(read, "Fire roasted tomatoes").ingredient_id
     crushed = item(read, "Crushed tomatoes").ingredient_id
-    set_tick(read, crushed, "have", now=SATURDAY)
-    set_tick(read, fire_roasted, "bought", now=SUNDAY)
+    set_tick(read, crushed, now=SATURDAY)
+    set_tick(read, fire_roasted, now=SUNDAY)
 
     merge_ingredient(read, fire_roasted, "Crushed tomatoes")
 
-    assert item(read, "Crushed tomatoes").tick == "bought"
+    assert item(read, "Crushed tomatoes").ticked
 
 
 def test_done_shopping_includes_a_cooked_recipe(read: Engine) -> None:
@@ -243,8 +252,95 @@ def test_done_shopping_includes_a_cooked_recipe(read: Engine) -> None:
     stew = recipe_id(read, STEW)
     set_cooked(read, stew, True, now=SATURDAY)
 
-    done_shopping(read, now=SATURDAY)
+    done_shopping(read, keep=False, now=SATURDAY)
     set_cooked(read, stew, False)
+
+    assert current_list(read).recipes == []
+
+
+def own(engine: Engine) -> list[tuple[str, str, bool]]:
+    """What I've added, or kept: its name, its amount and whether it was kept."""
+    return [(i.name, i.amount, i.kept) for i in current_list(engine).own_items]
+
+
+def test_anything_can_be_added_as_typed_with_nothing_planned(read: Engine) -> None:
+    add_own_item(read, "milk", now=FRIDAY)
+    add_own_item(read, "bin bags", now=FRIDAY)
+
+    assert own(read) == [("bin bags", "", False), ("milk", "", False)]
+
+
+def test_what_i_add_can_be_ticked_and_removed(read: Engine) -> None:
+    add_own_item(read, "milk", now=FRIDAY)
+    [milk] = current_list(read).own_items
+
+    tick_own_item(read, milk.id, True)
+    assert current_list(read).own_items[0].ticked
+    tick_own_item(read, milk.id, False)
+    assert not current_list(read).own_items[0].ticked
+    remove_own_item(read, milk.id)
+    assert own(read) == []
+    with pytest.raises(NoSuchItemError):
+        tick_own_item(read, milk.id, True)
+
+
+def test_done_shopping_can_keep_what_isnt_ticked(read: Engine) -> None:
+    """Ticked ones, and optional ones, are dropped."""
+    plan(read, STEW)
+    add_own_item(read, "milk", now=FRIDAY)
+    add_own_item(read, "bin bags", now=FRIDAY)
+    for needed in current_list(read).items:
+        if needed.name != "Garlic" and not needed.optional:
+            set_tick(read, needed.ingredient_id, now=SATURDAY)
+    tick_own_item(read, current_list(read).own_items[0].id, True, now=SATURDAY)
+
+    done_shopping(read, keep=True, now=SATURDAY)
+
+    assert current_list(read).items == []
+    assert own(read) == [("Garlic", "6 cloves", True), ("milk", "", True)]
+
+
+def test_done_shopping_can_drop_what_isnt_ticked(read: Engine) -> None:
+    plan(read, STEW)
+    add_own_item(read, "milk", now=FRIDAY)
+
+    done_shopping(read, keep=False, now=SATURDAY)
+
+    assert (names(read), own(read)) == ([], [])
+
+
+@pytest.mark.parametrize("keep", [True, False])
+def test_undoing_done_shopping_brings_back_the_list_and_its_ticks(
+    read: Engine, keep: bool
+) -> None:
+    plan(read, STEW)
+    add_own_item(read, "milk", now=FRIDAY)
+    add_own_item(read, "bin bags", now=FRIDAY)
+    set_tick(read, item(read, "Garlic").ingredient_id, now=SATURDAY)
+    tick_own_item(read, current_list(read).own_items[0].id, True, now=SATURDAY)
+    before = current_list(read)
+
+    done_shopping(read, keep=keep, now=SUNDAY)
+    undo_done_shopping(read)
+
+    assert current_list(read) == before
+
+
+def test_undoing_done_shopping_leaves_the_shop_before_it(read: Engine) -> None:
+    plan(read, STEW)
+    done_shopping(read, keep=True, now=FRIDAY)
+    kept = own(read)
+    plan(read, LASAGNE, now=SATURDAY)
+
+    done_shopping(read, keep=True, now=SUNDAY)
+    undo_done_shopping(read)
+
+    assert own(read) == kept
+    assert [r.name for r in current_list(read).recipes] == [LASAGNE]
+
+
+def test_undoing_with_nothing_done_changes_nothing(read: Engine) -> None:
+    undo_done_shopping(read)
 
     assert current_list(read).recipes == []
 
@@ -255,7 +351,7 @@ def test_an_optional_ingredient_another_recipe_needs_counts_only_the_need() -> N
     needed = line(2)
     extra = ShoppingLine(**{**needed.__dict__, "recipe_id": 2, "optional": True})
 
-    [shown] = shopping_list([needed, extra], {}, [], []).items
+    [shown] = shopping_list([needed, extra], {}, [], [], []).items
 
     assert (shown.amount, shown.optional) == ("2", False)
     assert [use.amount for use in shown.recipes] == ["2", "2"]
@@ -265,14 +361,14 @@ def test_an_ingredient_only_optional_recipes_use_is_optional() -> None:
     """Not from the data."""
     extra = ShoppingLine(**{**line(1).__dict__, "optional": True})
 
-    [shown] = shopping_list([extra], {}, [], []).items
+    [shown] = shopping_list([extra], {}, [], [], []).items
 
     assert (shown.amount, shown.optional) == ("1", True)
 
 
 def test_an_unknown_ingredient_is_refused(read: Engine) -> None:
     with pytest.raises(NoSuchIngredientError):
-        set_tick(read, 9999, "have")
+        set_tick(read, 9999)
     with pytest.raises(NoSuchIngredientError):
         merge_ingredient(read, 9999, "Garlic")
 

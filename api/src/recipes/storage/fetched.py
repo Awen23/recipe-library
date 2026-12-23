@@ -285,14 +285,21 @@ def videos_to_fill(engine: Engine) -> list[VideoToFill]:
 
 def save_details(engine: Engine, found: dict[int, Details]) -> None:
     """Store what was found for each recipe, by ID, in one transaction. A recipe
-    whose details have already been looked for is left as it is."""
+    whose details have already been looked for is left as it is, and so are
+    ingredients I wrote."""
     with engine.begin() as connection:
+        written = set(
+            connection.scalars(
+                select(recipes.c.id).where(recipes.c.ingredients_read_by == "hand")
+            )
+        )
         for recipe_id, details in found.items():
+            ingredients = {"ingredients": _lines(details.ingredients)}
             connection.execute(
                 update(recipes)
                 .where(recipes.c.id == recipe_id, recipes.c.details_by.is_(None))
                 .values(
-                    ingredients=_lines(details.ingredients),
+                    **({} if recipe_id in written else ingredients),
                     method=_lines(details.method),
                     source=details.source,
                     source_url=details.source_url,

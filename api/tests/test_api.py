@@ -531,6 +531,7 @@ def test_the_shopping_list_starts_empty(read: Engine) -> None:
     with TestClient(app) as client:
         assert client.get("/api/shopping").json() == {
             "items": [],
+            "own_items": [],
             "recipes": [],
             "without_ingredients": [],
         }
@@ -556,37 +557,97 @@ def test_ticks_answer_with_the_list(read: Engine) -> None:
         oats = client.get("/api/shopping").json()["items"][0]
         path = f"/api/shopping/ticks/{oats['ingredient_id']}"
 
-        ticked = client.put(path, json={"state": "have"})
+        ticked = client.put(path)
         unticked = client.delete(path)
 
-    assert item(ticked.json(), oats["name"])["tick"] == "have"
-    assert item(unticked.json(), oats["name"])["tick"] is None
-
-
-@pytest.mark.parametrize("body", [{"state": "eaten"}, {}])
-def test_a_tick_that_isnt_have_or_bought_is_refused(
-    read: Engine, body: dict[str, str]
-) -> None:
-    with TestClient(app) as client:
-        assert client.put("/api/shopping/ticks/1", json=body).status_code == 422
+    assert item(ticked.json(), oats["name"])["ticked"] is True
+    assert item(unticked.json(), oats["name"])["ticked"] is False
 
 
 def test_ticking_an_ingredient_that_isnt_stored_is_not_found(read: Engine) -> None:
     with TestClient(app) as client:
-        response = client.put("/api/shopping/ticks/9999", json={"state": "have"})
+        response = client.put("/api/shopping/ticks/9999")
 
     assert response.status_code == 404
     assert response.json() == {"detail": "No ingredient has the ID 9999."}
 
 
-def test_done_shopping_answers_with_the_plan(read: Engine) -> None:
+def test_what_i_add_to_the_list_can_be_ticked_and_removed(
+    client: TestClient, split: Engine
+) -> None:
+    [milk] = client.post("/api/shopping/items", json={"name": " milk "}).json()[
+        "own_items"
+    ]
+    path = f"/api/shopping/items/{milk['id']}"
+
+    ticked = client.patch(path, json={"ticked": True}).json()
+    removed = client.delete(path).json()
+
+    assert milk["name"] == "milk"
+    assert ticked["own_items"][0]["ticked"] is True
+    assert removed["own_items"] == []
+    assert client.patch(path, json={"ticked": True}).status_code == 404
+
+
+def test_done_shopping_answers_with_the_plan_and_can_be_undone(read: Engine) -> None:
     with TestClient(app) as client:
         client.put(f"/api/plan/recipes/{recipe_id(read, 'Overnight oats')}")
+        before = client.get("/api/shopping").json()
 
-        plan = client.post("/api/shopping/done").json()
+        plan = client.post("/api/shopping/done", json={"keep": True}).json()
+        after = client.get("/api/shopping").json()
+        undone = client.delete("/api/shopping/done").json()
 
         assert plan[0]["shopped_at"] is not None
-        assert client.get("/api/shopping").json()["items"] == []
+        assert after["items"] == []
+        assert all(kept["kept"] for kept in after["own_items"])
+        assert undone[0]["shopped_at"] is None
+        assert client.get("/api/shopping").json() == before
+
+
+def test_taking_a_recipe_off_the_plan_can_be_undone(
+    client: TestClient, split: Engine
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    [planned] = client.put(f"/api/plan/recipes/{oats}").json()
+    client.delete(f"/api/plan/recipes/{oats}")
+
+    assert client.post(f"/api/plan/recipes/{oats}/restore").json() == [planned]
+    bars = recipe_id(split, "Raspberry oat bars")
+    assert client.post(f"/api/plan/recipes/{bars}/restore").status_code == 404
+
+
+def test_a_recipe_without_ingredients_can_be_given_some(read: Engine) -> None:
+    """Blank lines are dropped, and no lines clears them."""
+    sausage = recipe_id(read, "Spicy seitan sausage")
+    path = f"/api/recipes/{sausage}/ingredients"
+    with TestClient(app) as client:
+        client.put(f"/api/plan/recipes/{sausage}")
+
+        written = client.put(path, json={"lines": ["2 garlic cloves", " ", "salt"]})
+        shopping = client.get("/api/shopping").json()
+        cleared = client.put(path, json={"lines": []}).json()
+        after = client.get("/api/shopping").json()
+
+    assert [line["text"] for line in written.json()["ingredients"]] == [
+        "2 garlic cloves",
+        "salt",
+    ]
+    assert written.json()["ingredients_by_me"] is True
+    assert item(shopping, "Garlic")["amount"] == "2 cloves"
+    assert shopping["without_ingredients"] == []
+    assert (cleared["ingredients"], cleared["ingredients_by_me"]) == (None, False)
+    assert [r["id"] for r in after["without_ingredients"]] == [sausage]
+
+
+def test_a_recipe_that_came_with_ingredients_keeps_them(read: Engine) -> None:
+    oats = recipe_id(read, "Overnight oats")
+    with TestClient(app) as client:
+        response = client.put(
+            f"/api/recipes/{oats}/ingredients", json={"lines": ["1 egg"]}
+        )
+
+    assert response.status_code == 409
 
 
 def test_renaming_an_ingredient_merges_it(read: Engine) -> None:
@@ -612,8 +673,10 @@ def test_a_blank_name_is_refused(read: Engine) -> None:
 
 def test_the_uis_shopping_list_is_what_the_api_sends(read: Engine) -> None:
     """Two recipes that share garlic, one with optional toppings, one with no
-    ingredient lines, and a tick of each kind."""
+    ingredient lines, two ticks, and something added and something kept."""
     with TestClient(app) as client:
+        client.post("/api/shopping/items", json={"name": "Milk"})
+        client.post("/api/shopping/done", json={"keep": True})
         for name in [
             "Peanut sweet potato stew",
             "Hearty vegan lasagne",
@@ -621,9 +684,10 @@ def test_the_uis_shopping_list_is_what_the_api_sends(read: Engine) -> None:
         ]:
             client.put(f"/api/plan/recipes/{recipe_id(read, name)}")
         shopping = client.get("/api/shopping").json()
-        for name, state in [("Garlic", "have"), ("Chickpeas", "bought")]:
+        for name in ["Garlic", "Chickpeas"]:
             ingredient = item(shopping, name)["ingredient_id"]
-            client.put(f"/api/shopping/ticks/{ingredient}", json={"state": state})
+            client.put(f"/api/shopping/ticks/{ingredient}")
+        client.post("/api/shopping/items", json={"name": "bin bags"})
         _check_ui_test_data("shopping.json", client.get("/api/shopping").json())
 
 

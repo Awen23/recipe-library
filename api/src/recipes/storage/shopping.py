@@ -1,14 +1,24 @@
-"""The shopping list: what the planned recipes need, its ticks, and the names I've
-merged. The list itself is worked out in `recipes.shopping`."""
+"""The shopping list: what the planned recipes need, what I've added, its ticks, and
+the names I've merged. The list itself is worked out in `recipes.shopping`."""
 
+from collections.abc import Sequence
 from datetime import datetime
 
-from sqlalchemy import Connection, Engine, delete, exists, func, select, update
+from sqlalchemy import (
+    Connection,
+    Engine,
+    delete,
+    exists,
+    func,
+    or_,
+    select,
+    update,
+)
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.orm import aliased
 
 from recipes.ingredient_names import tidy_name
-from recipes.models import RecipeName, ShoppingLine, ShoppingTick, Tick
+from recipes.models import OwnItem, RecipeName, ShoppingLine
 from recipes.storage.tables import (
     ON_PLAN,
     TO_SHOP_FOR,
@@ -17,6 +27,7 @@ from recipes.storage.tables import (
     plan_recipes,
     recipe_ingredients,
     recipes,
+    shopping_items,
     shopping_ticks,
     utc_now,
 )
@@ -24,6 +35,13 @@ from recipes.storage.tables import (
 
 class NoSuchIngredientError(LookupError):
     """There's no ingredient with that ID."""
+
+
+class NoSuchItemError(LookupError):
+    """Nothing I added to the shopping list has that ID, or it's no longer there."""
+
+
+_ON_LIST = shopping_items.c.done_at.is_(None)
 
 
 def shopping_lines(engine: Engine) -> list[ShoppingLine]:
@@ -78,24 +96,30 @@ def recipes_to_shop_for(engine: Engine) -> tuple[list[RecipeName], list[RecipeNa
     return every, [RecipeName(row.id, row.name) for row in rows if not row.has_any]
 
 
-def get_ticks(engine: Engine) -> dict[int, ShoppingTick]:
-    """The list's ticks, by ingredient."""
+def get_ticks(engine: Engine) -> dict[int, datetime]:
+    """When each ingredient was ticked, since the last "Done shopping"."""
+    last_done = select(func.max(plan_recipes.c.shopped_at)).scalar_subquery()
+    query = select(shopping_ticks).where(
+        or_(last_done.is_(None), shopping_ticks.c.ticked_at > last_done)
+    )
     with engine.connect() as connection:
-        rows = connection.execute(select(shopping_ticks)).all()
-    return {row.ingredient_id: ShoppingTick(row.state, row.ticked_at) for row in rows}
+        rows = connection.execute(query).all()
+    return {row.ingredient_id: row.ticked_at for row in rows}
 
 
 def set_tick(
-    engine: Engine, ingredient_id: int, state: Tick, *, now: datetime | None = None
+    engine: Engine, ingredient_id: int, *, now: datetime | None = None
 ) -> None:
-    """Tick an ingredient as one I have or have bought, replacing any tick it has."""
+    """Tick an ingredient as one I don't need to buy."""
     with engine.begin() as connection:
         _check_stored(connection, ingredient_id)
-        values = {"state": state, "ticked_at": now or utc_now()}
+        ticked_at = now or utc_now()
         connection.execute(
             sqlite_insert(shopping_ticks)
-            .values(ingredient_id=ingredient_id, **values)
-            .on_conflict_do_update(index_elements=["ingredient_id"], set_=values)
+            .values(ingredient_id=ingredient_id, ticked_at=ticked_at)
+            .on_conflict_do_update(
+                index_elements=["ingredient_id"], set_={"ticked_at": ticked_at}
+            )
         )
 
 
@@ -109,16 +133,119 @@ def remove_tick(engine: Engine, ingredient_id: int) -> None:
         )
 
 
-def done_shopping(engine: Engine, *, now: datetime | None = None) -> None:
+def get_own_items(engine: Engine) -> list[OwnItem]:
+    """What's on the list besides its recipes' ingredients."""
+    with engine.connect() as connection:
+        rows = connection.execute(select(shopping_items).where(_ON_LIST)).all()
+    return [
+        OwnItem(
+            row.id,
+            row.name,
+            row.amount,
+            ticked=row.ticked_at is not None,
+            kept=row.kept_at is not None,
+        )
+        for row in rows
+    ]
+
+
+def add_own_item(engine: Engine, name: str, *, now: datetime | None = None) -> None:
+    """Put something on the list, named as I typed it."""
+    with engine.begin() as connection:
+        connection.execute(
+            shopping_items.insert().values(
+                name=name, amount="", added_at=now or utc_now()
+            )
+        )
+
+
+def tick_own_item(
+    engine: Engine, item_id: int, ticked: bool, *, now: datetime | None = None
+) -> None:
+    """Tick something I added, or untick it. Raises `NoSuchItemError` if it isn't on
+    the list."""
+    with engine.begin() as connection:
+        changed = connection.execute(
+            update(shopping_items)
+            .where(shopping_items.c.id == item_id, _ON_LIST)
+            .values(ticked_at=(now or utc_now()) if ticked else None)
+        ).rowcount
+    if not changed:
+        raise NoSuchItemError(item_id)
+
+
+def remove_own_item(engine: Engine, item_id: int) -> None:
+    """Take something I added off the list. One already off it is left alone."""
+    with engine.begin() as connection:
+        connection.execute(
+            delete(shopping_items).where(shopping_items.c.id == item_id, _ON_LIST)
+        )
+
+
+def done_shopping(
+    engine: Engine,
+    left: Sequence[tuple[str, str]] | None,
+    *,
+    now: datetime | None = None,
+) -> None:
     """Mark the planned recipes as shopped for, cooked ones too so they don't come
-    back if they're marked not cooked, and start the next list with no ticks."""
+    back if they're marked not cooked, and what I added as done. `left` keeps what
+    isn't ticked for next time: the recipes' ingredients in it, by name and amount,
+    and what I added. None drops it all."""
+    now = now or utc_now()
     with engine.begin() as connection:
         connection.execute(
             update(plan_recipes)
             .where(ON_PLAN, plan_recipes.c.shopped_at.is_(None))
-            .values(shopped_at=now or utc_now())
+            .values(shopped_at=now)
         )
-        connection.execute(delete(shopping_ticks))
+        finished = [_ON_LIST]
+        if left is not None:
+            finished.append(shopping_items.c.ticked_at.is_not(None))
+            connection.execute(
+                update(shopping_items)
+                .where(_ON_LIST, shopping_items.c.ticked_at.is_(None))
+                .values(kept_at=func.coalesce(shopping_items.c.kept_at, now))
+            )
+        connection.execute(update(shopping_items).where(*finished).values(done_at=now))
+        if left:
+            connection.execute(
+                shopping_items.insert(),
+                [
+                    {"name": name, "amount": amount, "added_at": now, "kept_at": now}
+                    for name, amount in left
+                ],
+            )
+
+
+def undo_done_shopping(engine: Engine) -> None:
+    """Bring back the list the last "Done shopping" finished. Its ticks come back
+    with it, since `get_ticks` counts those since the one before."""
+    with engine.begin() as connection:
+        times = [
+            connection.scalar(select(func.max(column)))
+            for column in (
+                plan_recipes.c.shopped_at,
+                shopping_items.c.done_at,
+                shopping_items.c.kept_at,
+            )
+        ]
+        last = max((time for time in times if time is not None), default=None)
+        if last is None:
+            return
+        connection.execute(
+            delete(shopping_items).where(
+                shopping_items.c.added_at == last, shopping_items.c.kept_at == last
+            )
+        )
+        for column in (
+            plan_recipes.c.shopped_at,
+            shopping_items.c.done_at,
+            shopping_items.c.kept_at,
+        ):
+            connection.execute(
+                update(column.table).where(column == last).values({column: None})
+            )
 
 
 def merge_ingredient(engine: Engine, ingredient_id: int, name: str) -> int:
@@ -197,10 +324,10 @@ def _move_tick(connection: Connection, from_id: int, into_id: int) -> None:
     if tick is not None:
         connection.execute(
             sqlite_insert(shopping_ticks)
-            .values(ingredient_id=into_id, state=tick.state, ticked_at=tick.ticked_at)
+            .values(ingredient_id=into_id, ticked_at=tick.ticked_at)
             .on_conflict_do_update(
                 index_elements=["ingredient_id"],
-                set_={"state": tick.state, "ticked_at": tick.ticked_at},
+                set_={"ticked_at": tick.ticked_at},
                 where=shopping_ticks.c.ticked_at < tick.ticked_at,
             )
         )

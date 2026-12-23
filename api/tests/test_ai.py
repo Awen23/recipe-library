@@ -12,8 +12,8 @@ from recipes.ai import (
     AILine,
     Claude,
     VideoText,
-    numbers_in,
 )
+from recipes.amounts import numbers_in
 from recipes.chapters import parse_chapters
 
 from fakes import FakeClaudeApi, read_fixture

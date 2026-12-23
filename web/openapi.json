@@ -218,6 +218,62 @@
         }
       }
     },
+    "/api/recipes/{recipe_id}/ingredients": {
+      "put": {
+        "summary": "Write Ingredients",
+        "description": "Write the ingredient list of a recipe that came without one, or change it. No\nlines clears it. Answers with the recipe.",
+        "operationId": "write_ingredients",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngredientsBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecipeDetailsResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID."
+          },
+          "409": {
+            "description": "The recipe came with its own ingredient list."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/stats": {
       "get": {
         "summary": "Get Stats",
@@ -507,7 +563,7 @@
     "/api/plan/recipes/{recipe_id}": {
       "put": {
         "summary": "Add To Plan",
-        "description": "Put a recipe on the plan, if it isn't on it already. Answers with the plan.",
+        "description": "Put a recipe on the plan, if it isn't on it already, or plan a cooked one\nagain. Answers with the plan.",
         "operationId": "add_to_plan",
         "parameters": [
           {
@@ -597,7 +653,7 @@
       },
       "patch": {
         "summary": "Set Cooked",
-        "description": "Mark a recipe on the plan cooked, or not. Answers with the plan.",
+        "description": "Mark a recipe on the plan cooked, or not after all, which puts back the\nverdict it had before. Answers with the plan.",
         "operationId": "set_cooked",
         "parameters": [
           {
@@ -631,6 +687,53 @@
                     "$ref": "#/components/schemas/PlannedRecipeResponse"
                   },
                   "title": "Response Set Cooked"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No recipe has this ID, or it isn't planned."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/plan/recipes/{recipe_id}/restore": {
+      "post": {
+        "summary": "Restore To Plan",
+        "description": "Undo taking a recipe off the plan. Answers with the plan.",
+        "operationId": "restore_to_plan",
+        "parameters": [
+          {
+            "name": "recipe_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Recipe Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "title": "Response Restore To Plan"
                 }
               }
             }
@@ -696,7 +799,7 @@
     "/api/shopping/ticks/{ingredient_id}": {
       "put": {
         "summary": "Set Tick",
-        "description": "Tick an ingredient as one I have or have bought. Answers with the list.",
+        "description": "Tick an ingredient as one I don't need to buy. Answers with the list.",
         "operationId": "set_tick",
         "parameters": [
           {
@@ -709,16 +812,6 @@
             }
           }
         ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/TickBody"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -787,11 +880,151 @@
         }
       }
     },
+    "/api/shopping/items": {
+      "post": {
+        "summary": "Add Own Item",
+        "description": "Put something that isn't from a recipe on the list. Answers with the list.",
+        "operationId": "add_own_item",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NameBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/shopping/items/{item_id}": {
+      "patch": {
+        "summary": "Tick Own Item",
+        "description": "Tick something I added, or untick it. Answers with the list.",
+        "operationId": "tick_own_item",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TickedBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Nothing I added to the list has this ID."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Remove Own Item",
+        "description": "Take something I added off the list. Answers with the list.",
+        "operationId": "remove_own_item",
+        "parameters": [
+          {
+            "name": "item_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Item Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShoppingListResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/shopping/done": {
       "post": {
         "summary": "Done Shopping",
-        "description": "Mark the recipes on the list as shopped for, and empty the list's ticks.\nAnswers with the plan.",
+        "description": "Finish the shop: mark its recipes as shopped for, and start the next list with\nwhat isn't ticked, or empty. Answers with the plan.",
         "operationId": "done_shopping",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoneShoppingBody"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -803,6 +1036,37 @@
                   },
                   "type": "array",
                   "title": "Response Done Shopping"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "summary": "Undo Done Shopping",
+        "description": "Undo the last \"Done shopping\", bringing back its list and ticks. Answers with\nthe plan.",
+        "operationId": "undo_done_shopping",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlannedRecipeResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Undo Done Shopping"
                 }
               }
             }
@@ -972,6 +1236,19 @@
         ],
         "title": "CountedRecipeResponse"
       },
+      "DoneShoppingBody": {
+        "properties": {
+          "keep": {
+            "type": "boolean",
+            "title": "Keep"
+          }
+        },
+        "type": "object",
+        "required": [
+          "keep"
+        ],
+        "title": "DoneShoppingBody"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -984,6 +1261,24 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "IngredientsBody": {
+        "properties": {
+          "lines": {
+            "items": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Lines"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lines"
+        ],
+        "title": "IngredientsBody"
       },
       "Interest": {
         "type": "string",
@@ -1122,6 +1417,39 @@
           "notes"
         ],
         "title": "NotesBody"
+      },
+      "OwnItemResponse": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "amount": {
+            "type": "string",
+            "title": "Amount"
+          },
+          "ticked": {
+            "type": "boolean",
+            "title": "Ticked"
+          },
+          "kept": {
+            "type": "boolean",
+            "title": "Kept"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "amount",
+          "ticked",
+          "kept"
+        ],
+        "title": "OwnItemResponse"
       },
       "PlannedRecipeResponse": {
         "properties": {
@@ -1444,6 +1772,10 @@
               }
             ],
             "title": "Source Url"
+          },
+          "ingredients_by_me": {
+            "type": "boolean",
+            "title": "Ingredients By Me"
           }
         },
         "type": "object",
@@ -1465,7 +1797,8 @@
           "ingredients",
           "method",
           "source",
-          "source_url"
+          "source_url",
+          "ingredients_by_me"
         ],
         "title": "RecipeDetailsResponse"
       },
@@ -1632,15 +1965,9 @@
             "type": "boolean",
             "title": "Optional"
           },
-          "tick": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Tick"
-              },
-              {
-                "type": "null"
-              }
-            ]
+          "ticked": {
+            "type": "boolean",
+            "title": "Ticked"
           },
           "recipes": {
             "items": {
@@ -1663,7 +1990,7 @@
           "name",
           "amount",
           "optional",
-          "tick",
+          "ticked",
           "recipes",
           "merged"
         ],
@@ -1677,6 +2004,13 @@
             },
             "type": "array",
             "title": "Items"
+          },
+          "own_items": {
+            "items": {
+              "$ref": "#/components/schemas/OwnItemResponse"
+            },
+            "type": "array",
+            "title": "Own Items"
           },
           "recipes": {
             "items": {
@@ -1696,6 +2030,7 @@
         "type": "object",
         "required": [
           "items",
+          "own_items",
           "recipes",
           "without_ingredients"
         ],
@@ -1823,24 +2158,18 @@
         "title": "StatsResponse",
         "description": "Counts over the library. Apart from `recipes`, \"not for me\" recipes count only\nunder their interest, so each count matches the library's list for it."
       },
-      "Tick": {
-        "type": "string",
-        "enum": [
-          "have",
-          "bought"
-        ]
-      },
-      "TickBody": {
+      "TickedBody": {
         "properties": {
-          "state": {
-            "$ref": "#/components/schemas/Tick"
+          "ticked": {
+            "type": "boolean",
+            "title": "Ticked"
           }
         },
         "type": "object",
         "required": [
-          "state"
+          "ticked"
         ],
-        "title": "TickBody"
+        "title": "TickedBody"
       },
       "TopVideoResponse": {
         "properties": {

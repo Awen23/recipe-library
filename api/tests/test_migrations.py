@@ -30,6 +30,7 @@ TABLES = {
     "ingredients",
     "recipe_ingredients",
     "shopping_ticks",
+    "shopping_items",
     "ingredient_merges",
 }
 

@@ -6,15 +6,18 @@ from typing import Any
 import pytest
 from sqlalchemy import Engine, select, update
 
+from recipes.models import Verdict
 from recipes.storage import (
     NoSuchRecipeError,
     NotOnPlanError,
     add_to_plan,
     clear_cooked,
     get_plan,
+    get_recipe,
     plan_recipes,
     recipes,
     remove_from_plan,
+    restore_to_plan,
     set_cooked,
     set_interest,
     set_verdict,
@@ -249,3 +252,65 @@ def test_a_recipe_stays_planned_after_its_video_leaves_the_playlist(
         )
 
     assert planned(split) == [("Overnight oats", None)]
+
+
+def verdict(engine: Engine, name: str) -> str | None:
+    return get_recipe(engine, recipe_id(engine, name)).summary.verdict
+
+
+@pytest.mark.parametrize("before", ["with_changes", None])
+def test_a_recipe_not_cooked_after_all_gets_its_verdict_back(
+    split: Engine, before: Verdict | None
+) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    set_verdict(split, oats, before, now=FRIDAY)
+    add_to_plan(split, oats, now=FRIDAY)
+    set_verdict(split, oats, "regularly", now=SATURDAY)
+    set_verdict(split, oats, "not_again", now=SATURDAY)
+
+    set_cooked(split, oats, False, now=SUNDAY)
+
+    assert planned(split) == [("Overnight oats", None)]
+    assert verdict(split, "Overnight oats") == before
+
+
+def test_a_recipe_never_cooked_keeps_its_verdict(split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    set_verdict(split, oats, "regularly", now=FRIDAY)
+    add_to_plan(split, oats, now=FRIDAY)
+
+    set_cooked(split, oats, False, now=SUNDAY)
+
+    assert verdict(split, "Overnight oats") == "regularly"
+
+
+def test_a_cooked_recipe_can_be_planned_again(split: Engine) -> None:
+    oats = recipe_id(split, "Overnight oats")
+    add_to_plan(split, oats, now=FRIDAY)
+    set_cooked(split, oats, True, now=SATURDAY)
+
+    add_to_plan(split, oats, now=SUNDAY)
+
+    assert planned(split) == [("Overnight oats", None)]
+    assert [(row["cooked_at"], row["cleared_at"]) for row in rows(split)] == [
+        (SATURDAY, SUNDAY),
+        (None, None),
+    ]
+
+
+def test_taking_a_recipe_off_can_be_undone(split: Engine) -> None:
+    """The same row comes back, so it's still shopped for if it was."""
+    oats = recipe_id(split, "Overnight oats")
+    add_to_plan(split, oats, now=FRIDAY)
+    before = rows(split)
+    remove_from_plan(split, oats, now=SATURDAY)
+
+    restore_to_plan(split, oats)
+    restore_to_plan(split, oats)
+
+    assert rows(split) == before
+
+
+def test_a_recipe_never_planned_cant_be_restored(split: Engine) -> None:
+    with pytest.raises(NotOnPlanError):
+        restore_to_plan(split, recipe_id(split, "Overnight oats"))
