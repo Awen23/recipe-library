@@ -13,12 +13,6 @@
   -webkit-line-clamp: 4;
 }
 
-/* Straight after the text, not at the bottom like the library's: they'd drop as
-   the card beside them grew. */
-.controls {
-  padding-top: 0.3rem;
-}
-
 /* A button that reads as a link, since it's within a sentence. */
 .edit {
   padding: 0.3rem;
@@ -34,6 +28,7 @@
   .line > a,
   .edit {
     display: inline-block;
+    margin-block: -0.7rem; /* easier to tap, without moving its line apart */
     padding: 0.7rem 0.4rem;
   }
 }

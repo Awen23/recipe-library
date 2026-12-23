@@ -47,12 +47,12 @@ export function PlanCard({ recipe }: { recipe: PlannedRecipeResponse }) {
             </button>
           </p>
         )}
-        <div className={styles.controls}>
-          <CookMenu recipe={recipe} onCooked={() => setWriting('cooked')} />
-        </div>
         {cooked && writing && (
           <NotesBox recipe={recipe} autoFocus={writing === 'editing'} />
         )}
+        <div className={card.controls}>
+          <CookMenu recipe={recipe} onCooked={() => setWriting('cooked')} />
+        </div>
       </div>
     </article>
   )
